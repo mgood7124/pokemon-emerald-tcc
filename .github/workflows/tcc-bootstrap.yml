@@ -45,6 +45,13 @@ on:
       - "Makefile"
       - ".github/workflows/tcc-bootstrap.yml"
 
+# Keep only the newest run for each branch or pull request.
+# A push and its PR event use distinct refs; within each event stream,
+# newer commits cancel obsolete in-progress builds.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   linux-native-bootstrap:
     runs-on: ubuntu-latest
@@ -60,7 +67,7 @@ jobs:
         shell: bash
         run: |
           TCC=build/tcc-bootstrap/bin/tcc
-          printf '%s\n' 'void _start(void) {}' > build/tcc-smoke.c
+          printf '%s\\n' 'void _start(void) {}' > build/tcc-smoke.c
           "$TCC" -c build/tcc-smoke.c -o build/tcc-smoke.o
           cat > build/tcc-asm-smoke.S <<'EOF'
           .globl asm_probe
