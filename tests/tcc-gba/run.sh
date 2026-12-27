@@ -34,7 +34,7 @@ readelf -h "$OUT/abi.o" | grep -qi 'little endian' ||
     fail "output is not little-endian"
 readelf -A "$OUT/abi.o" > "$OUT/attributes.txt" 2>&1 || true
 readelf -s "$OUT/abi.o" > "$OUT/symbols.txt"
-grep -Eq '\\$t' "$OUT/symbols.txt" ||
+grep -Eq '\$t' "$OUT/symbols.txt" ||
     fail "object has no Thumb mapping symbol; compiler may have emitted ARM-state code"
 readelf -r "$OUT/abi.o" > "$OUT/relocations.txt"
 
