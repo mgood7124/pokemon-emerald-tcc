@@ -8,11 +8,12 @@ POKEEMERALD_DIR := vendor/pokeemerald
 POKEEMERALD_TCC_DIR := work/pokeemerald-tcc
 TCC_DIR := vendor/tcc
 TCC_PREFIX := $(CURDIR)/build/tcc-host
+TCC_GBA_BIN ?= $(CURDIR)/build/tcc-gba/bin/tcc
 TCC_GBA_PREFIX := $(CURDIR)/build/tcc-gba
 MGBA_DIR := vendor/mgba
 MGBA_BUILD := $(CURDIR)/build/mgba
 
-.PHONY: all setup pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom tcc-source tcc tcc-arm tcc-gba-check test mgba-source mgba run-mgba modern clean
+.PHONY: all setup pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc tcc-arm tcc-gba-check test mgba-source mgba run-mgba modern clean
 
 all: modern
 
@@ -39,10 +40,20 @@ agbcc: pokeemerald
 baseline-rom: agbcc
 	cd "$(POKEEMERALD_DIR)" && make compare
 
-# Verify original source against upstream rom.sha1, then build the separate
-# modified copy using the modern TinyCC integration.
-verify-rom: agbcc
-	sh ./scripts/verify-rom-builds.sh "$(POKEEMERALD_DIR)" "$(POKEEMERALD_TCC_DIR)" "build/upstream-rom.json"
+# Preserve the already-built modified-source Clang modern ROM as the comparison baseline.
+# Supply CLANG_BASELINE_ROM, CLANG_BASELINE_ELF and CLANG_BASELINE_MAP.
+clang-baseline:
+	sh ./scripts/preserve-clang-modern-baseline.sh build/clang-baseline
+
+# Build the same modified source tree with TCC; never recreate or overwrite that tree.
+tcc-modern: clang-baseline
+	@test -n "$(MODIFIED_SOURCE_DIR)" || { echo "Set MODIFIED_SOURCE_DIR to the edited Emerald source tree" >&2; exit 2; }
+	@test -x "$(TCC_GBA_BIN)" || { echo "Set TCC_GBA_BIN to the GBA TinyCC compiler" >&2; exit 2; }
+	cd "$(MODIFIED_SOURCE_DIR)" && TCC_GBA_BIN="$(TCC_GBA_BIN)" make modern
+	@echo "TCC output: $(MODIFIED_SOURCE_DIR)/pokeemerald_modern.gba"
+
+# Independent optional upstream retail-ROM checksum test.
+verify-rom: baseline-rom
 
 mgba-source:
 	@if [ ! -d "$(MGBA_DIR)/.git" ]; then \
@@ -81,7 +92,7 @@ test:
 	python3 -m unittest discover -s tests -v
 
 # The modified Emerald build uses make modern, never the original agbcc path.
-modern: verify-rom
+modern: tcc-modern
 
 clean:
 	rm -rf build
