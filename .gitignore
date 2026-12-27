@@ -1,5 +1,6 @@
 /vendor/pokeemerald/
 /vendor/tcc/
+/vendor/mgba/
 /build/
 /.cache/
 *.gba
