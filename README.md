@@ -2,15 +2,19 @@
 
 This repository is being developed into a self-contained, offline-buildable TCC toolchain for Pokémon Emerald.
 
+## Vendored TinyCC source
+
+The complete tracked source tree from `zhyingkun/TinyCC` is included at `vendor/tcc`, pinned to commit `8c2bf2a85174cdc7360a9ba799821f4e617f09b4` (TinyCC 0.9.27). The original `tcc/etc/COPYING` and `tcc/etc/RELICENSING` files are preserved, along with source-level notices. See `vendor/tcc/UPSTREAM-REVISION`.
+
+The fork is stripped down to x86/i386 and x86-64 backend sources; it does not include the ARM backend needed for GBA output. Its CMake files have been adapted to build only the native `tcc` executable and `libtcc` by default. Runtime archive and demo targets are optional and disabled during bootstrap.
+
 ## Source policy
 
-The source trees are intended to be committed directly into this repository:
+- `vendor/tcc`: complete pinned TinyCC source, committed locally.
+- `pokeemerald`: intended pristine upstream pret/pokeemerald source tree; it is not yet present in this repository.
+- `work/pokeemerald-tcc`: separate working copy for Emerald integration and modifications.
 
-- `vendor/tcc`: pinned `zhyingkun/TinyCC`, revision `8c2bf2a85174cdc7360a9ba799821f4e617f09b4`.
-- `pokeemerald`: pristine upstream pret/pokeemerald source.
-- `work/pokeemerald-tcc`: separate working copy for integration and game modifications.
-
-Setup and CMake configuration do not clone or download either source tree. Run `make setup` only after the source trees have been reviewed and checked in. The selected TinyCC fork currently omits a root licence file; its source is not vendored until its redistribution licence and provenance are verified.
+Setup and CMake configuration do not clone or download either source tree. `make setup` checks for the local pristine `pokeemerald` directory and bootstraps TCC; it fails clearly if the game source is absent. The game source/assets have not been copied into this repository yet.
 
 ## Native TCC bootstrap
 
@@ -22,13 +26,13 @@ BOOTSTRAP_CC=clang make tcc-bootstrap
 BOOTSTRAP_CC=gcc make tcc-bootstrap
 ```
 
-CMake builds and installs native TCC under `build/tcc-bootstrap`. The bootstrap compiler is never permitted to compile, assemble, or link Emerald target objects.
+CMake builds and installs native TCC under `build/tcc-bootstrap`. The native compiler is intended to run on the host; the x86-64 backend macro in this fork selects the code-generation target and does not require an x86-64 host CPU. Termux/aarch64 compatibility still needs an actual build test and may require host-specific fixes.
 
-The selected fork's CMake files currently hard-code x86-64 host target definitions and omit Android/aarch64 host support. That must be corrected when the fork is imported; this is a known Termux blocker, not a supported build claim.
+The bootstrap compiler is never permitted to compile, assemble, or link Emerald target objects.
 
 ## Emerald production build
 
-`make tcc-modern` intentionally fails closed until TCC can preprocess, compile ARM7TDMI ARM/Thumb-1, assemble the project's sources, link the required ELF/sections/relocations, provide the runtime, and emit the final GBA image itself. No external compiler, GNU assembler/linker, archive tool, objcopy, devkitARM, or AGBCC may participate in production ROM creation.
+`make tcc-modern` intentionally fails closed until TCC can preprocess, compile ARM7TDMI ARM/Thumb-1, assemble the project's sources, link the required ELF sections and relocations, provide the GBA runtime, and emit the final GBA image itself. No external compiler, GNU assembler/linker, archive tool, objcopy, devkitARM, or AGBCC may participate in production ROM creation.
 
 TinyCC remains a fast, non-optimizing compiler. The priority is correct code generation and a complete GBA toolchain, not expensive optimization passes.
 
