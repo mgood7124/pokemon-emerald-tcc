@@ -1,10 +1,30 @@
 #!/bin/sh
+# Resolve the split PSPSDK/PSPDEV install layout without invoking SDK compilers.
 set -eu
-ROOT=${PSPSDK_ROOT:-${PSPDEV:+$PSPDEV/psp}}
-if [ -z "${ROOT:-}" ]; then echo "Set PSPSDK_ROOT or PSPDEV (expected \$PSPDEV/psp)." >&2; exit 2; fi
-ROOT=$(CDPATH= cd -- "$ROOT" 2>/dev/null && pwd) || { echo "PSPSDK root does not exist: $ROOT" >&2; exit 2; }
-[ -d "$ROOT/include" ] || { echo "Missing PSPSDK include/: $ROOT" >&2; exit 2; }
-[ -d "$ROOT/lib" ] || { echo "Missing PSPSDK lib/: $ROOT" >&2; exit 2; }
-for f in libc.a libm.a libpspuser.a; do [ -f "$ROOT/lib/$f" ] || { echo "Missing $ROOT/lib/$f; install PSPSDK first." >&2; exit 2; }; done
-[ -f "$ROOT/lib/crt0.o" ] || { echo "Missing $ROOT/lib/crt0.o." >&2; exit 2; }
-printf '%s\n' "-I$ROOT/include" "-L$ROOT/lib" "$ROOT/lib/crt0.o" "$ROOT/lib/libc.a" "$ROOT/lib/libm.a" "$ROOT/lib/libpspuser.a"
+if [ -n "${PSPSDK_ROOT:-}" ]; then
+    SDK_ROOT=$PSPSDK_ROOT
+elif [ -n "${PSPDEV:-}" ]; then
+    SDK_ROOT=$PSPDEV/psp/sdk
+else
+    echo "Set PSPSDK_ROOT (the .../psp/sdk prefix) or PSPDEV (the PSPDEV prefix)." >&2
+    exit 2
+fi
+SDK_ROOT=$(CDPATH= cd -- "$SDK_ROOT" 2>/dev/null && pwd) || {
+    echo "PSPSDK root does not exist: $SDK_ROOT" >&2; exit 2;
+}
+PSP_ROOT=$(dirname "$SDK_ROOT")
+SDK_LIB=$SDK_ROOT/lib
+SDK_INCLUDE=$SDK_ROOT/include
+PSP_LIB=$PSP_ROOT/lib
+[ -d "$SDK_INCLUDE" ] || { echo "Missing PSPSDK include/: $SDK_ROOT" >&2; exit 2; }
+[ -d "$SDK_LIB" ] || { echo "Missing PSPSDK lib/: $SDK_ROOT" >&2; exit 2; }
+[ -d "$PSP_LIB" ] || { echo "Missing PSPDEV runtime lib/: $PSP_ROOT" >&2; exit 2; }
+for f in libpspuser.a libcglue.a; do
+    [ -f "$SDK_LIB/$f" ] || { echo "Missing $SDK_LIB/$f; build/install PSPSDK." >&2; exit 2; }
+done
+for f in libc.a libm.a crt0.o crt0_prx.o; do
+    [ -f "$PSP_LIB/$f" ] || { echo "Missing $PSP_LIB/$f; install PSPDEV toolchain/PSPSDK." >&2; exit 2; }
+done
+printf '%s\n' "-I$SDK_INCLUDE" "-L$SDK_LIB" "-L$PSP_LIB" \
+    "$PSP_LIB/crt0.o" "$PSP_LIB/libc.a" "$PSP_LIB/libm.a" \
+    "$SDK_LIB/libpspuser.a" "$SDK_LIB/libcglue.a"
