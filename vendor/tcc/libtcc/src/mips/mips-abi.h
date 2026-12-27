@@ -34,6 +34,11 @@ int tcc_mips_o32_arg_location(unsigned argument_index,
                               unsigned *register_number,
                               uint32_t *stack_offset);
 
+/* Number of bytes required for stack-passed arguments, excluding the
+ * mandatory 16-byte home area already included by frame_size(). */
+int tcc_mips_o32_outgoing_arg_bytes(unsigned argument_count,
+                                    uint32_t *stack_bytes);
+
 /* Compute an aligned frame containing the mandatory argument home area,
  * outgoing stack arguments, locals, and saved registers.
  */
