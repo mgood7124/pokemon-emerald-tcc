@@ -36,7 +36,7 @@ ST_FUNC void gen_le32(int c);
 #include "tcc.h"
 
 /* Compatibility helpers for the 0.9.27 core. */
-static void arm_cstr_printf(CString *cstr, const char *fmt, ...)
+static void arm_arm_cstr_printf(CString *cstr, const char *fmt, ...)
 {
     char buf[256];
     va_list ap;
@@ -1790,7 +1790,7 @@ static void asm_floating_point_reg_arm_reg_transfer_opcode_tail(TCCState *s1, in
         asm_emit_coprocessor_data_transfer(condition_code_of_token(token), coprocessor, ops[0].reg, &ops[1], &ops[2], 0, 0, 0, 1, opcode1);
         break;
     default:
-        tcc_internal_error("unknown coprocessor");
+        tcc_error("ARM assembler internal error: unknown coprocessor");
     }
 }
 
@@ -2645,21 +2645,21 @@ ST_FUNC void subst_asm_operand(CString *add_str, SValue *sv, int modifier)
         val = sv->c.i;
         if (modifier == 'n')
             val = -val;
-        arm_cstr_printf(add_str, "%d", val);
+        arm_arm_cstr_printf(add_str, "%d", val);
       no_offset:;
     } else if ((r & VT_VALMASK) == VT_LOCAL) {
-        arm_cstr_printf(add_str, "[fp,#%d]", (int) sv->c.i);
+        arm_arm_cstr_printf(add_str, "[fp,#%d]", (int) sv->c.i);
     } else if (r & VT_LVAL) {
         reg = r & VT_VALMASK;
         if (reg >= VT_CONST)
             tcc_error("internal error in ARM inline assembly operand");
-        arm_cstr_printf(add_str, "[%s]",
+        arm_arm_cstr_printf(add_str, "[%s]",
                  get_tok_str(TOK_ASM_r0 + reg, NULL));
     } else {
         /* register case */
         reg = r & VT_VALMASK;
         if (reg >= VT_CONST)
-            tcc_internal_error("");
+            tcc_error("ARM assembler internal error: invalid operand");
 
         /* choose register operand size */
         if ((sv->type.t & VT_BTYPE) == VT_BYTE ||
@@ -2683,7 +2683,7 @@ ST_FUNC void subst_asm_operand(CString *add_str, SValue *sv, int modifier)
             reg = TOK_ASM_r0 + reg;
             break;
         }
-        cstr_printf(add_str, "%s", get_tok_str(reg, NULL));
+        arm_cstr_printf(add_str, "%s", get_tok_str(reg, NULL));
     }
 }
 
