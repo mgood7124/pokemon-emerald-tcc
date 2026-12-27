@@ -21,9 +21,22 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build native TCC with the host compiler
         run: make tcc-bootstrap BOOTSTRAP_CC=gcc
-      - name: Smoke-test native TCC compilation
+      - name: Test TCC C compilation, assembly, archive, and link
         shell: bash
         run: |
-          printf '%s\n' 'int smoke(void) { return 0; }' > build/tcc-smoke.c
-          build/tcc-bootstrap/bin/tcc -c build/tcc-smoke.c -o build/tcc-smoke.o
+          TCC=build/tcc-bootstrap/bin/tcc
+          printf '%s\n' 'void _start(void) {}' > build/tcc-smoke.c
+          "$TCC" -c build/tcc-smoke.c -o build/tcc-smoke.o
+          cat > build/tcc-asm-smoke.S <<'EOF'
+          .globl asm_probe
+          asm_probe:
+              ret
+          EOF
+          "$TCC" -c build/tcc-asm-smoke.S -o build/tcc-asm-smoke.o
+          "$TCC" -ar rcs build/libtcc-smoke.a build/tcc-smoke.o build/tcc-asm-smoke.o
+          "$TCC" -nostdlib -Wl,-e,_start -o build/tcc-smoke.elf build/tcc-smoke.o
           test -s build/tcc-smoke.o
+          test -s build/tcc-asm-smoke.o
+          test -s build/libtcc-smoke.a
+          test -s build/tcc-smoke.elf
+          readelf -h build/tcc-smoke.elf
