@@ -21,9 +21,13 @@ The first supported target is the Game Boy Advance ARM7TDMI:
 - CPU: ARM7TDMI, ARMv4T.
 - Code generation: Thumb-1 for ordinary C functions, with explicit ARM-state
   support only where required by startup/runtime code.
-- Integer ABI: 32-bit ARM EABI-compatible object format as required by the
-  selected linker, with the GBA toolchain's actual APCS/GNU calling convention
-  verified against GCC-generated reference objects.
+- Calling convention: the exact APCS/GNU convention selected by the game's
+  `-mabi=apcs-gnu` flags, verified against reference objects emitted by the
+  matching `arm-none-eabi-gcc`. Do not conflate this calling convention with
+  ELF EABI metadata or assume another ARM ABI is interchangeable.
+- Object format: ELF32 little-endian `EM_ARM`, with the correct ARM ELF flags,
+  attributes, Thumb function symbols, mapping symbols, and relocations for the
+  selected assembler/linker.
 - Floating point: software floating point; no FPA or VFP instructions and no
   VFP register argument convention.
 - Object format: ELF32 little-endian ARM with correct Thumb function symbols,
