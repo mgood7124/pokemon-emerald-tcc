@@ -10,6 +10,8 @@ on:
       - "tests/tcc-mips-encode.c"
       - "tests/tcc-mips-reloc.c"
       - "tests/tcc-mips-abi.c"
+      - "tests/tcc-mips-elf32.c"
+      - "tests/tcc-mips-elf32.c"
       - "tests/test-mips-encode.sh"
       - "scripts/build-tcc-arm.sh"
       - "scripts/verify-psp-artifact.py"
