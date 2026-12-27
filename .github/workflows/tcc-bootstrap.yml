@@ -17,10 +17,14 @@ on:
 jobs:
   linux-native-bootstrap:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        bootstrap_cc: [gcc, clang]
     steps:
       - uses: actions/checkout@v4
       - name: Build native TCC with the host compiler
-        run: make tcc-bootstrap BOOTSTRAP_CC=gcc
+        run: make tcc-bootstrap BOOTSTRAP_CC=${{ matrix.bootstrap_cc }}
       - name: Test TCC C compilation, assembly, archive, and link
         shell: bash
         run: |
