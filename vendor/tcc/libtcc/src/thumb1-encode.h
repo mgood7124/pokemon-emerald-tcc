@@ -11,6 +11,9 @@
 #include <stdint.h>
 
 /* ARMv4T Thumb-1 instruction families used by a compact GBA backend. */
+/* ARMv4T two-halfword BL with signed PC-relative byte displacement. */
+int thumb1_bl(uint16_t *first, uint16_t *second, int byte_offset);
+
 int thumb1_cond_branch(uint16_t *out, unsigned condition, int byte_offset);
 int thumb1_add_sub_reg(uint16_t *out, unsigned rd, unsigned rn,
                        unsigned operand, int subtract, int immediate);
