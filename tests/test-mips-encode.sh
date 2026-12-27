@@ -35,8 +35,8 @@ MIPS_DIR="$ROOT/vendor/tcc/libtcc/src/mips"
     "$MIPS_DIR/mips-encode.c" "$MIPS_DIR/mips-codegen.c" \
     "$MIPS_DIR/mips-frame.c" "$ROOT/tests/tcc-mips-frame.c" -o "$FRAME_OUT"
 "$FRAME_OUT"
-"$CC" -std=c99 -Wall -Wextra -Werror -I"$MIPS_DIR" \\
-    "$MIPS_DIR/mips-encode.c" "$MIPS_DIR/mips-codegen.c" \\
+"$CC" -std=c99 -Wall -Wextra -Werror -I"$MIPS_DIR" \
+    "$MIPS_DIR/mips-encode.c" "$MIPS_DIR/mips-codegen.c" \
     "$MIPS_DIR/mips-call.c" "$ROOT/tests/tcc-mips-call.c" -o "$CALL_OUT"
 "$CALL_OUT"
 echo "MIPS Allegrex encoder, codegen, O32 call/frame/ABI, relocation, and ELF32 writer tests passed ($CC)"
