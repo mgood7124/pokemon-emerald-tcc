@@ -34,7 +34,7 @@ jobs:
           EOF
           "$TCC" -c build/tcc-asm-smoke.S -o build/tcc-asm-smoke.o
           "$TCC" -ar rcs build/libtcc-smoke.a build/tcc-smoke.o build/tcc-asm-smoke.o
-          "$TCC" -nostdlib -o build/tcc-smoke.elf build/tcc-smoke.o
+          "$TCC" -static -nostdlib -o build/tcc-smoke.elf build/tcc-smoke.o
           test -s build/tcc-smoke.o
           test -s build/tcc-asm-smoke.o
           test -s build/libtcc-smoke.a
