@@ -27,7 +27,7 @@ pathlib.Path(path).write_text(json.dumps({
   "map": {"file": "pokeemerald_clang.map", "sha256": map_},
   "upstream_rom_sha1_applicable": False,
   "note": "Built from a modified source tree; this is a project baseline, not the pristine upstream ROM."
-}, indent=2) + "\\n")
+}, indent=2) + "\n")
 PY
 echo "Clang modern baseline preserved in $OUT"
 echo "ROM SHA-256: $ROM_SHA"
