@@ -58,6 +58,22 @@ int main(void)
     assert(code[0] == 0x88 && code[1] == 0x43);
     assert(thumb1_codegen_return_binary_args(code, sizeof(code), 7) == 0);
 
+    /* Variable shifts: r0 is value, r1 is shift count. */
+    assert(thumb1_codegen_return_shift_args(code, sizeof(code), 0) == 4);
+    assert(code[0] == 0x88 && code[1] == 0x40); /* lsl r0, r1 */
+    assert(thumb1_codegen_return_shift_args(code, sizeof(code), 1) == 4);
+    assert(code[0] == 0xc8 && code[1] == 0x40); /* lsr r0, r1 */
+    assert(thumb1_codegen_return_shift_args(code, sizeof(code), 2) == 4);
+    assert(code[0] == 0x08 && code[1] == 0x41); /* asr r0, r1 */
+    assert(thumb1_codegen_return_shift_args(code, sizeof(code), 3) == 4);
+    assert(code[0] == 0xc8 && code[1] == 0x41); /* ror r0, r1 */
+    assert(thumb1_codegen_return_shift_args(code, sizeof(code), 4) == 0);
+    assert(thumb1_codegen_return_unary(code, sizeof(code), 0) == 4);
+    assert(code[0] == 0x40 && code[1] == 0x42); /* neg r0, r0 */
+    assert(thumb1_codegen_return_unary(code, sizeof(code), 1) == 4);
+    assert(code[0] == 0xc0 && code[1] == 0x43); /* mvn r0, r0 */
+    assert(thumb1_codegen_return_unary(code, sizeof(code), 2) == 0);
+
     /* Indexed loads: base r0, byte offset r1. */
     assert(thumb1_codegen_return_load_indexed_args(code, sizeof(code), 4, 0) == 4);
     assert(code[0] == 0x40 && code[1] == 0x52); /* ldr r0, [r0, r1] */

@@ -61,6 +61,14 @@ size_t thumb1_codegen_return_load_indexed_args(uint8_t *out, size_t capacity,
 size_t thumb1_codegen_return_store_indexed_args(uint8_t *out, size_t capacity,
                                                  unsigned width);
 
+/* Emit variable LSL, LSR, ASR or ROR: r0 is value, r1 is shift count. */
+size_t thumb1_codegen_return_shift_args(uint8_t *out, size_t capacity,
+                                        unsigned operation);
+
+/* Emit NEG or MVN on r0. operation is 0 for NEG, 1 for MVN. */
+size_t thumb1_codegen_return_unary(uint8_t *out, size_t capacity,
+                                   unsigned operation);
+
 /* Emit ADD, SUB, AND, EOR, ORR, MUL or BIC on AAPCS arguments r0/r1. */
 size_t thumb1_codegen_return_binary_args(uint8_t *out, size_t capacity,
                                          unsigned operation);
