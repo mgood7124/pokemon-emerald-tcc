@@ -1,10 +1,11 @@
 #include <assert.h>
 #include <stdint.h>
 #include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
 #include "mips-psp-elf.h"
 
-int main(void)
+int main(int argc, char **argv)
 {
     static const uint8_t code[8] = {0x00,0x00,0x00,0x00,0x03,0xe0,0x00,0x08};
     TCCMipsPspElf32Config cfg = {0x08800000u, 4u, 0u};
@@ -26,6 +27,12 @@ int main(void)
     assert(image[68] == 8 && image[72] == 8);
     assert(image[76] == 5 && image[80] == 0 && image[81] == 0x10);
     assert(memcmp(image + 0x1000, code, sizeof(code)) == 0);
+    if (argc > 1) {
+        FILE *fp = fopen(argv[1], "wb");
+        assert(fp != NULL);
+        assert(fwrite(image, 1, size, fp) == size);
+        assert(fclose(fp) == 0);
+    }
     cfg.load_address = 0x08800004u;
     assert(tcc_mips_psp_elf32_write(code, sizeof(code), &cfg, image, size,
                                    &size) == TCC_MIPS_PSP_ELF_INVALID);
