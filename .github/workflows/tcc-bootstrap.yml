@@ -1,0 +1,28 @@
+name: Native TCC bootstrap
+
+on:
+  push:
+    paths:
+      - "vendor/tcc/**"
+      - "scripts/bootstrap-tcc.sh"
+      - "Makefile"
+      - ".github/workflows/tcc-bootstrap.yml"
+  pull_request:
+    paths:
+      - "vendor/tcc/**"
+      - "scripts/bootstrap-tcc.sh"
+      - "Makefile"
+      - ".github/workflows/tcc-bootstrap.yml"
+
+jobs:
+  linux-native-bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build native TCC with the host compiler
+        run: make tcc-bootstrap BOOTSTRAP_CC=gcc
+      - name: Smoke-test the native TCC driver
+        shell: bash
+        run: |
+          printf 'int main(void) { return 0; }\n' > build/tcc-smoke.c
+          build/tcc-bootstrap/bin/tcc -run build/tcc-smoke.c
