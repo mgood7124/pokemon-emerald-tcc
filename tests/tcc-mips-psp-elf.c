@@ -31,8 +31,18 @@ int main(int argc, char **argv)
     assert(memcmp(image+0x1000,code,sizeof(code))==0);
     assert(memcmp(image+0x2000,data,sizeof(data))==0);
     if(argc>1){FILE *fp=fopen(argv[1],"wb");assert(fp);assert(fwrite(image,1,size,fp)==size);assert(fclose(fp)==0);}
+    /* A pure BSS segment has no file payload but retains its memory size. */
+    image_cfg.load_address=0x08800000u;
+    assert(tcc_mips_psp_elf32_write_image(code,sizeof(code),NULL,0,16,&image_cfg,image,0x3004u,&size)==TCC_MIPS_PSP_ELF_OK);
+    assert(size==0x2000u);
+    assert(image[100]==0 && image[104]==16);
+
     image_cfg.load_address=0x08800004u;
     assert(tcc_mips_psp_elf32_write_image(code,sizeof(code),data,sizeof(data),16,&image_cfg,image,0x3004u,&size)==TCC_MIPS_PSP_ELF_INVALID);
+
+    /* The data virtual address must not wrap at the ELF32 address boundary. */
+    image_cfg.load_address=0xfffff000u;
+    assert(tcc_mips_psp_elf32_write_image(code,sizeof(code),data,sizeof(data),16,&image_cfg,image,0x3004u,&size)==TCC_MIPS_PSP_ELF_OVERFLOW);
     free(image);
     return 0;
 }
