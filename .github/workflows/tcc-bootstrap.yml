@@ -6,8 +6,6 @@ on:
       - "vendor/tcc/**"
       - "tests/test-thumb1-encode.c"
       - "tests/test-thumb1-encode.sh"
-      - "tests/test-thumb1-encode.c"
-      - "tests/test-thumb1-encode.sh"
       - "scripts/bootstrap-tcc.sh"
       - "scripts/verify-psp-artifact.py"
       - "tests/test_psp_artifact.py"
@@ -34,6 +32,8 @@ on:
       - ".github/workflows/tcc-bootstrap.yml"
   pull_request:
     paths:
+      - "tests/test-thumb1-encode.c"
+      - "tests/test-thumb1-encode.sh"
       - "scripts/psp-sdk-config.sh"
       - "tests/test-psp-sdk-config.sh"
       - "vendor/pspsdk/**"
