@@ -51,11 +51,11 @@ set_target_properties(libtcc PROPERTIES
 # Make installed TCC relocatable to the selected install prefix and discover
 # the host's multiarch system libraries (e.g. x86_64-linux-gnu).
 target_compile_definitions(libtcc PRIVATE
-    "CONFIG_TCCDIR=\\\"${CMAKE_INSTALL_PREFIX}/lib/tcc\\\""
+    "CONFIG_TCCDIR=\"${CMAKE_INSTALL_PREFIX}/lib/tcc\""
 )
 if(CMAKE_LIBRARY_ARCHITECTURE)
     target_compile_definitions(libtcc PRIVATE
-        "CONFIG_TRIPLET=\\\"${CMAKE_LIBRARY_ARCHITECTURE}\\\""
+        "CONFIG_TRIPLET=\"${CMAKE_LIBRARY_ARCHITECTURE}\""
     )
 endif()
 
