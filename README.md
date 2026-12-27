@@ -34,6 +34,11 @@ make tcc-arm
 The ARM smoke test verifies that TinyCC emits an ARM ELF object. It exercises
 the existing ARM-state backend only; it is not evidence of Thumb support.
 
+The source preparers modify the checked-out upstream files directly and are
+idempotent. Run `make prepare-pokeemerald` to install the game's TinyCC `cc1`
+wrapper integration, or `make tcc` to apply the TinyCC source-side safety
+change and build the native compiler. `make test` runs the preparer unit tests.
+
 ## GBA compiler conformance probes
 
 A first compiler ABI probe suite lives in `tests/tcc-gba`. It exercises integer
