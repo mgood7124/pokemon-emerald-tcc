@@ -34,3 +34,18 @@ size_t thumb1_codegen_return_reg(uint8_t *out, size_t capacity, unsigned reg)
     }
     return length;
 }
+
+size_t thumb1_codegen_return_sum_imm8(uint8_t *out, size_t capacity,
+                                      unsigned lhs, unsigned rhs)
+{
+    uint16_t mov, add, bx;
+    if (!out || capacity < 6 ||
+        !thumb1_mov_imm(&mov, 0, lhs) ||
+        !thumb1_add_imm(&add, 0, rhs) ||
+        !thumb1_bx(&bx, 14))
+        return 0;
+    thumb1_write16(out, mov);
+    thumb1_write16(out + 2, add);
+    thumb1_write16(out + 4, bx);
+    return 6;
+}

@@ -15,7 +15,7 @@ MGBA_BUILD := $(CURDIR)/build/mgba
 PSPSDK_ROOT ?= $(if $(PSPDEV),$(PSPDEV)/psp/sdk,)
 PSP_OUTPUT_KIND ?= elf
 
-.PHONY: all optimized clang-optimized thumb1-test thumb1-cmake-test tcc-thumb1-backend setup tcc-emerald-objects tcc-gba-smoke tcc-psp-backend psp-sdk-source psp-sdk-check psp-sdk-flags pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc tcc-arm tcc-gba-check tcc-production-audit test mgba-source mgba run-mgba modern clean
+.PHONY: all optimized clang-optimized thumb1-test thumb1-cmake-test thumb1-codegen-test tcc-thumb1-backend setup tcc-emerald-objects tcc-gba-smoke tcc-psp-backend psp-sdk-source psp-sdk-check psp-sdk-flags pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc tcc-arm tcc-gba-check tcc-production-audit test mgba-source mgba run-mgba modern clean
 
 # Default build uses TCC for Emerald C translation units. This is the fastest
 # useful build until the Thumb-1 backend and native GBA ROM linker are ready.
@@ -118,6 +118,14 @@ tcc-arm: tcc-source
 thumb1-test:
 	sh ./tests/test-thumb1-encode.sh
 
+thumb1-codegen-test: tcc-source
+	mkdir -p build
+	$(BOOTSTRAP_CC) -std=c99 -Wall -Wextra -Werror \
+		$(TCC_DIR)/libtcc/src/thumb1-encode.c \
+		$(TCC_DIR)/libtcc/src/thumb1-codegen.c \
+		tests/test-thumb1-codegen.c -o build/thumb1-codegen-test
+	./build/thumb1-codegen-test
+
 # Exercise the same encoder suite through the vendored project's CTest setup.
 thumb1-cmake-test: tcc-source
 	cmake -S "$(TCC_DIR)" -B "$(CURDIR)/build/thumb1-cmake-test" \
@@ -157,7 +165,7 @@ tcc-psp-prx: tcc-psp
 verify-psp-artifact:
 	python3 ./scripts/verify-psp-artifact.py "$(PSP_ARTIFACT)" --kind "$(PSP_ARTIFACT_KIND)"
 
-test: thumb1-test thumb1-cmake-test
+test: thumb1-test thumb1-codegen-test thumb1-cmake-test
 	python3 -m unittest discover -s tests -v
 	sh ./tests/test-mips-encode.sh
 	sh ./tests/test-mips-psp-elf.sh

@@ -9,6 +9,11 @@ int main(void)
     const uint8_t return_42[] = { 0x2a, 0x20, 0x70, 0x47 };
     const uint8_t return_r3[] = { 0x18, 0x00, 0x70, 0x47 };
     const uint8_t return_r0[] = { 0x70, 0x47 };
+    const uint8_t return_sum[] = {
+        0x05, 0x20, /* mov r0, #5 */
+        0x07, 0x30, /* add r0, #7 */
+        0x70, 0x47  /* bx lr */
+    };
 
     memset(code, 0xcc, sizeof(code));
     assert(thumb1_codegen_return_imm8(code, sizeof(code), 42) == 4);
@@ -22,5 +27,11 @@ int main(void)
     assert(memcmp(code, return_r0, sizeof(return_r0)) == 0);
     assert(thumb1_codegen_return_reg(code, sizeof(code), 8) == 0);
     assert(thumb1_codegen_return_reg(code, 1, 0) == 0);
+
+    assert(thumb1_codegen_return_sum_imm8(code, sizeof(code), 5, 7) == 6);
+    assert(memcmp(code, return_sum, sizeof(return_sum)) == 0);
+    assert(thumb1_codegen_return_sum_imm8(code, 5, 5, 7) == 0);
+    assert(thumb1_codegen_return_sum_imm8(code, sizeof(code), 256, 7) == 0);
+    assert(thumb1_codegen_return_sum_imm8(code, sizeof(code), 5, 256) == 0);
     return 0;
 }
