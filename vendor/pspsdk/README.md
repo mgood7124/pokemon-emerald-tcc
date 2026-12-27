@@ -21,12 +21,15 @@ full PSPSDK source tree and library build are not yet vendored into this repo.
 
 The adjacent TinyCC MIPS backend foundation now includes
 `vendor/tcc/libtcc/src/mips/mips-psp-elf.c`, a small ELF32 little-endian
-`ET_EXEC` writer. It emits one 4 KiB-aligned RX `PT_LOAD` segment at a
-caller-selected load address and entry offset. Its standalone test emits a
-fixture and runs `scripts/verify-psp-artifact.py` against the result.
+`ET_EXEC` writer. It supports both a minimal one-segment RX layout and a two-segment image
+layout: RX text followed by RW data plus zero-fill BSS. Each load segment is
+4 KiB aligned and file/virtual-address congruent. BSS increases the data
+segment's memory size without increasing its file size. The standalone test
+emits the two-segment fixture and runs
+`scripts/verify-psp-artifact.py` against the result.
 
-This is deliberately a narrow first executable-image layout: it does not yet
-place data/BSS, resolve symbols or relocations into a final image, add startup
-code, integrate with TinyCC's `tcc -o` path, or produce a loadable PSP PRX
-module. The separate ELF32 `ET_REL` writer and MIPS instruction/ABI primitives
-are still isolated foundations, not a complete Allegrex compiler backend.
+This is still a layout writer, not a complete executable linker: it does not
+resolve symbols or relocations into a final image, synthesize startup code,
+integrate with TinyCC's `tcc -o` path, or produce a loadable PSP PRX module.
+The separate ELF32 `ET_REL` writer and MIPS instruction/ABI primitives remain
+isolated foundations, not a complete Allegrex compiler backend.
