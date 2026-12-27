@@ -15,7 +15,7 @@ MGBA_BUILD := $(CURDIR)/build/mgba
 PSPSDK_ROOT ?= $(if $(PSPDEV),$(PSPDEV)/psp/sdk,)
 PSP_OUTPUT_KIND ?= elf
 
-.PHONY: all optimized clang-optimized setup tcc-emerald-objects tcc-gba-smoke tcc-psp-backend psp-sdk-source psp-sdk-check psp-sdk-flags pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc tcc-arm tcc-gba-check tcc-production-audit test mgba-source mgba run-mgba modern clean
+.PHONY: all optimized clang-optimized thumb1-test setup tcc-emerald-objects tcc-gba-smoke tcc-psp-backend psp-sdk-source psp-sdk-check psp-sdk-flags pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc tcc-arm tcc-gba-check tcc-production-audit test mgba-source mgba run-mgba modern clean
 
 # Default build uses TCC for Emerald C translation units. This is the fastest
 # useful build until the Thumb-1 backend and native GBA ROM linker are ready.
