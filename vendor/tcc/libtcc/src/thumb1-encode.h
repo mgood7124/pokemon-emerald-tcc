@@ -17,6 +17,8 @@ int thumb1_bl(uint16_t *first, uint16_t *second, int byte_offset);
 int thumb1_cond_branch(uint16_t *out, unsigned condition, int byte_offset);
 /* Software interrupt with the ARMv4T 8-bit comment field. */
 int thumb1_swi(uint16_t *out, unsigned comment);
+/* ARMv4T-compatible NOP alias: MOV r8, r8. */
+int thumb1_nop(uint16_t *out);
 int thumb1_add_sub_reg(uint16_t *out, unsigned rd, unsigned rn,
                        unsigned operand, int subtract, int immediate);
 int thumb1_shift_imm(uint16_t *out, unsigned opcode, unsigned rd,
