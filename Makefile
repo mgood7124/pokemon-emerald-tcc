@@ -1,33 +1,32 @@
 SHELL := /bin/sh
 
-POKEEMERALD_URL ?= https://github.com/pret/pokeemerald.git
-AGBCC_DIR := vendor/agbcc
-TCC_URL ?= https://github.com/TinyCC/tinycc.git
-MGBA_URL ?= https://github.com/mgba-emu/mgba.git
-POKEEMERALD_DIR := vendor/pokeemerald
+# Source is expected to be committed directly into this repository.
+POKEEMERALD_DIR := pokeemerald
 POKEEMERALD_TCC_DIR := work/pokeemerald-tcc
 TCC_DIR := vendor/tcc
+TCC_PIN := 8c2bf2a85174cdc7360a9ba799821f4e617f09b4
 TCC_BOOTSTRAP_PREFIX := $(CURDIR)/build/tcc-bootstrap
+TCC_BOOTSTRAP_BUILD := $(CURDIR)/build/tcc-bootstrap-cmake
 BOOTSTRAP_CC ?= $(shell command -v clang 2>/dev/null || command -v gcc 2>/dev/null || command -v cc 2>/dev/null)
-TCC_GBA_BIN ?= $(CURDIR)/build/tcc-gba/bin/tcc
-TCC_GBA_PREFIX := $(CURDIR)/build/tcc-gba
+TCC_GBA_BIN ?= $(TCC_BOOTSTRAP_PREFIX)/bin/tcc
+MGBA_URL ?= https://github.com/mgba-emu/mgba.git
 MGBA_DIR := vendor/mgba
 MGBA_BUILD := $(CURDIR)/build/mgba
 
 .PHONY: all setup pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc tcc-arm tcc-gba-check tcc-production-audit test mgba-source mgba run-mgba modern clean
 
-# Build a native TCC using the selected host compiler. No self-hosting stage.
 all: tcc-bootstrap
 
-setup: pokeemerald tcc-bootstrap
+# Validate checked-in sources only. These targets never clone or fetch.
+setup: pokeemerald tcc-source tcc-bootstrap
 
 pokeemerald:
-	@if [ ! -d "$(POKEEMERALD_DIR)/.git" ]; then \
-		mkdir -p vendor; \
-		git clone --depth 1 "$(POKEEMERALD_URL)" "$(POKEEMERALD_DIR)"; \
-	else \
-		echo "pokeemerald checkout already exists"; \
-	fi
+	@test -f "$(POKEEMERALD_DIR)/Makefile" || { echo "Missing checked-in pokeemerald source at $(POKEEMERALD_DIR). Add the reviewed upstream source tree; setup never clones it." >&2; exit 2; }
+
+tcc-source:
+	@test -f "$(TCC_DIR)/CMakeLists.txt" || { echo "Missing checked-in TinyCC source at $(TCC_DIR). Import the pinned source tree; setup never clones it." >&2; exit 2; }
+	@test -f "$(TCC_DIR)/UPSTREAM-REVISION" || { echo "Missing $(TCC_DIR)/UPSTREAM-REVISION; source provenance must be recorded." >&2; exit 2; }
+	@grep -q "$(TCC_PIN)" "$(TCC_DIR)/UPSTREAM-REVISION" || { echo "TinyCC source does not match pinned revision $(TCC_PIN)." >&2; exit 2; }
 
 prepare-pokeemerald: emerald-copy
 	python3 ./scripts/prepare-pokeemerald.py "$(POKEEMERALD_TCC_DIR)/Makefile"
@@ -35,37 +34,27 @@ prepare-pokeemerald: emerald-copy
 emerald-copy: pokeemerald
 	python3 ./scripts/copy-emerald.py "$(POKEEMERALD_DIR)" "$(POKEEMERALD_TCC_DIR)"
 
-# The official pret checksum belongs to the original (non-modern) agbcc ROM.
+# The original pret checksum belongs to an unmodified checkout and legacy AGBCC.
 agbcc: pokeemerald
-	POKEEMERALD_DIR="$(CURDIR)/$(POKEEMERALD_DIR)" AGBCC_DIR="$(CURDIR)/$(AGBCC_DIR)" sh ./scripts/build-agbcc-termux.sh
+	POKEEMERALD_DIR="$(CURDIR)/$(POKEEMERALD_DIR)" AGBCC_DIR="$(CURDIR)/vendor/agbcc" sh ./scripts/build-agbcc-termux.sh
 
 baseline-rom: agbcc
 	cd "$(POKEEMERALD_DIR)" && make compare
 
-# Preserve the already-built modified-source Clang modern ROM as the comparison baseline.
-# Supply CLANG_BASELINE_ROM, CLANG_BASELINE_ELF and CLANG_BASELINE_MAP.
 clang-baseline:
 	sh ./scripts/preserve-clang-modern-baseline.sh build/clang-baseline
 
-# GBA production build remains deliberately gated until TCC has real Thumb-1,
-# ABI, integrated assembler, linker-script and ROM-image support. Never delegate
-# to pokeemerald's make modern target: it may invoke external tools.
+# Fail closed until the complete GBA target is implemented in TCC.
 tcc-modern: tcc-bootstrap
 	@echo "TCC-only Emerald production build is not yet implemented." >&2
-	@echo "The current TCC ARM backend lacks the complete ARMv4T Thumb-1/ABI/assembler/linker path." >&2
-	@echo "No external compiler, assembler or linker will be substituted." >&2
+	@echo "No external compiler, assembler, linker, or ROM builder will be substituted." >&2
 	@exit 2
 
-# Independent optional upstream retail-ROM checksum test.
 verify-rom: baseline-rom
 
+# Optional emulator source build; not part of setup or production ROM creation.
 mgba-source:
-	@if [ ! -d "$(MGBA_DIR)/.git" ]; then \
-		mkdir -p vendor; \
-		git clone --depth 1 "$(MGBA_URL)" "$(MGBA_DIR)"; \
-	else \
-		echo "mGBA source checkout already exists"; \
-	fi
+	@if [ ! -d "$(MGBA_DIR)/.git" ]; then mkdir -p vendor; git clone --depth 1 "$(MGBA_URL)" "$(MGBA_DIR)"; else echo "mGBA source checkout already exists"; fi
 
 mgba: mgba-source
 	cmake -S "$(MGBA_DIR)" -B "$(MGBA_BUILD)" -DBUILD_QT=OFF -DBUILD_SDL=ON -DBUILD_LIBRETRO=OFF -DBUILD_TEST=OFF
@@ -74,22 +63,12 @@ mgba: mgba-source
 run-mgba: mgba
 	sh ./scripts/run-mgba.sh "$(ROM)"
 
-tcc-source:
-	@if [ ! -d "$(TCC_DIR)/.git" ]; then \
-		mkdir -p vendor; \
-		git clone --depth 1 "$(TCC_URL)" "$(TCC_DIR)"; \
-	else \
-		echo "TinyCC checkout already exists"; \
-	fi
-
-# BOOTSTRAP_CC is used only to build the native TCC executable for this host.
-# It is never used to compile, assemble, or link the Emerald production ROM.
+# The host compiler is used only by CMake to build native TCC.
 tcc-bootstrap: tcc-source
-	BOOTSTRAP_CC="$(BOOTSTRAP_CC)" sh ./scripts/bootstrap-tcc.sh "$(TCC_DIR)" "$(TCC_BOOTSTRAP_PREFIX)" "$(BOOTSTRAP_CC)"
+	BOOTSTRAP_CC="$(BOOTSTRAP_CC)" sh ./scripts/bootstrap-tcc.sh "$(TCC_DIR)" "$(TCC_BOOTSTRAP_PREFIX)" "$(TCC_BOOTSTRAP_BUILD)" "$(BOOTSTRAP_CC)"
 
 tcc: tcc-bootstrap
 
-# Existing TinyCC ARM-state backend only; not a GBA Thumb compiler.
 tcc-arm: tcc
 	sh ./scripts/build-tcc-arm.sh "$(TCC_DIR)"
 
@@ -103,7 +82,6 @@ TCC_BUILD_LOG ?= build/tcc-emerald-build.log
 tcc-production-audit:
 	sh ./scripts/check-tcc-production-deps.sh "$(TCC_BUILD_LOG)"
 
-# The modified Emerald build uses make modern, never the original agbcc path.
 modern: tcc-modern
 
 clean:
