@@ -12,7 +12,7 @@ TCC_GBA_BIN ?= $(TCC_BOOTSTRAP_PREFIX)/bin/tcc
 MGBA_URL ?= https://github.com/mgba-emu/mgba.git
 MGBA_DIR := vendor/mgba
 MGBA_BUILD := $(CURDIR)/build/mgba
-PSPSDK_ROOT ?= $(PSPDEV)/psp
+PSPSDK_ROOT ?= $(if $(PSPDEV),$(PSPDEV)/psp,)
 
 .PHONY: all setup psp-sdk-source psp-sdk-check psp-sdk-flags pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc tcc-arm tcc-gba-check tcc-production-audit test mgba-source mgba run-mgba modern clean
 
