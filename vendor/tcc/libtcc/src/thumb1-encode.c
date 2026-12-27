@@ -187,6 +187,15 @@ int thumb1_push(uint16_t *out, uint16_t low_regs, int include_lr)
     return 1;
 }
 
+int thumb1_ldm_stm(uint16_t *out, int load, unsigned rb, uint16_t low_regs)
+{
+    if (!out || rb > 7 || low_regs == 0 || (low_regs & 0xff00u))
+        return 0;
+    *out = (uint16_t)((load ? 0xc800u : 0xc000u) |
+                      (rb << 8) | low_regs);
+    return 1;
+}
+
 int thumb1_pop(uint16_t *out, uint16_t low_regs, int include_pc)
 {
     if (!out || (low_regs & 0xff00u)) return 0;
