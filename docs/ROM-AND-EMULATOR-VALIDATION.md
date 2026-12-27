@@ -2,7 +2,7 @@
 
 ## Source and bootstrap policy
 
-The complete tracked source tree for `zhyingkun/TinyCC` is vendored at `vendor/tcc`, pinned to commit `8c2bf2a85174cdc7360a9ba799821f4e617f09b4`. Its `tcc/etc/COPYING` and `tcc/etc/RELICENSING` materials and source notices are preserved. The fork's CMake files are patched to build the native compiler and shared libtcc without attempting to build a host runtime archive or demo applications. `TCC_TARGET` selects the code-generation CPU separately from the host platform, and `TCC_TARGET_OS` selects ELF/Mach-O/PE output. `TCC_TARGET=ARM` currently fails closed because this fork omitted `arm-gen.c`, `arm-link.c`, `arm-asm.c`, and `arm-tok.h`; these must be ported before an ARM-target driver can be built.
+The complete tracked source tree for `zhyingkun/TinyCC` is vendored at `vendor/tcc`, pinned to commit `8c2bf2a85174cdc7360a9ba799821f4e617f09b4`. Its `tcc/etc/COPYING` and `tcc/etc/RELICENSING` materials and source notices are preserved. The fork's CMake files are patched to build the native compiler and shared libtcc without attempting to build a host runtime archive or demo applications. `TCC_TARGET` selects the code-generation CPU separately from the host platform, and `TCC_TARGET_OS` selects ELF/Mach-O/PE output. The fork originally omitted `arm-gen.c`, `arm-link.c`, `arm-asm.c`, and `arm-tok.h`. Those files are now imported from official TinyCC 0.9.28rc and being ported against the pinned 0.9.27 core; the ARM-target build is not yet green.
 
 The pristine pret/pokeemerald tree is not yet present in this repository. The Makefile requires it at `pokeemerald/` and does not clone it. This keeps setup offline but means `make setup` cannot complete until the user-reviewed game source is added.
 
@@ -12,7 +12,7 @@ A host compiler is allowed only to bootstrap the native TCC executable:
 BOOTSTRAP_CC=clang make tcc-bootstrap
 ```
 
-CMake performs the native host build. The host compiler must never compile, assemble, or link Emerald production objects. The selected fork currently contains x86/i386 and x86-64 code-generation sources, not ARM7TDMI; its native bootstrap is distinct from the future GBA target backend. The existing upstream ARM code generator is not a Thumb-1 backend, so even restoring it would not satisfy Emerald's `-mthumb -mthumb-interwork -mabi=apcs-gnu -mtune=arm7tdmi -march=armv4t` build requirements.
+CMake performs the native host build. The host compiler must never compile, assemble, or link Emerald production objects. The native bootstrap is distinct from the GBA target backend. The imported upstream ARM code generator emits ARM-state code and is not a Thumb-1 backend, so even a successful ARM-state build will not satisfy Emerald's `-mthumb -mthumb-interwork -mabi=apcs-gnu -mtune=arm7tdmi -march=armv4t` build requirements.
 
 ## TCC production ROM requirements
 
