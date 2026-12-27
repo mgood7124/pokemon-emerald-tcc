@@ -63,6 +63,29 @@ An initial MIPS32/Allegrex backend foundation now exists at `vendor/tcc/libtcc/s
 Format references: [PSPSDK psp-prxgen](https://github.com/pspdev/pspsdk/blob/master/tools/psp-prxgen.c), [PSP PRX format](https://www.psdevwiki.com/psp/index.php?title=PRX_File_Format), and [PSP PRX module overview](https://reverseengineering.wiki/index.php/Format:PRX_%28PSP_module%29).
 
 
+## Default build target
+
+The default `make` / `make all` target is now `tcc-emerald-objects`.
+It builds the ARM-target TCC executable and uses it to compile the Emerald C
+translation units; it no longer stops after bootstrapping the native host
+compiler. This is deliberately the current maximum supported TCC build stage:
+the ARM backend is still ARM-state only, so these objects are not yet suitable
+for a normal GBA ROM. Thumb-1 code generation, the complete GBA ABI/runtime,
+and TCC-native ROM linking remain required before the default target can
+produce a playable ROM.
+
+Prepare the source trees once (the working copy is preserved between builds):
+
+```sh
+# Add the reviewed pristine pret/pokeemerald checkout under pokeemerald/
+make emerald-copy
+make
+```
+
+If the working copy already exists, simply run `make`; do not rerun
+`make emerald-copy` after modifying the working tree because that command
+recreates the copy from the pristine baseline.
+
 ## Fast TCC Emerald C iteration (experimental)
 
 When a pristine source checkout is available at `pokeemerald/`, create the
