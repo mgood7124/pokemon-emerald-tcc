@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-TMP=$(mktemp -d "\${TMPDIR:-/tmp}/pspsdk-config.XXXXXX")
+TMP=$(mktemp -d "${TMPDIR:-/tmp}/pspsdk-config.XXXXXX")
 trap 'rm -rf "$TMP"' EXIT HUP INT TERM
 mkdir -p "$TMP/psp/sdk/include" "$TMP/psp/sdk/lib" "$TMP/psp/lib"
 for f in libpspuser.a libcglue.a; do : > "$TMP/psp/sdk/lib/$f"; done
