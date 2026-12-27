@@ -34,6 +34,23 @@ make tcc-arm
 The ARM smoke test verifies that TinyCC emits an ARM ELF object. It exercises
 the existing ARM-state backend only; it is not evidence of Thumb support.
 
+## GBA compiler conformance probes
+
+A first compiler ABI probe suite lives in `tests/tcc-gba`. It exercises integer
+argument passing, 64-bit values, aggregate arguments/returns, software
+floating-point operations, and volatile memory access. Run it against a
+candidate compiler with:
+
+```sh
+TCC_GBA_CC=/path/to/tcc-gba make tcc-gba-check
+```
+
+The runner checks ARM ELF output and records disassembly, symbols, and
+relocations. Passing this initial probe set is necessary but not sufficient:
+full instruction-set auditing, GCC reference comparisons, mixed-state
+interworking, and ROM/emulator tests remain required. See `DESIGN.md` for the
+rewrite architecture and acceptance gates.
+
 ## Current status
 
 A valid modern ROM build is **not yet implemented**.
