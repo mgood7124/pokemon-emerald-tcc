@@ -25,6 +25,21 @@ int tcc_mips_o32_arg_location(unsigned argument_index,
     return 1;
 }
 
+int tcc_mips_o32_outgoing_arg_bytes(unsigned argument_count,
+                                    uint32_t *stack_bytes)
+{
+    uint64_t count;
+    if (!stack_bytes)
+        return 0;
+    count = argument_count > TCC_MIPS_O32_ARG_REGS
+          ? argument_count - TCC_MIPS_O32_ARG_REGS : 0;
+    count *= TCC_MIPS_O32_WORD_BYTES;
+    if (count > UINT32_MAX)
+        return 0;
+    *stack_bytes = (uint32_t)count;
+    return 1;
+}
+
 int tcc_mips_o32_frame_size(uint32_t outgoing_stack_bytes,
                             uint32_t local_bytes,
                             uint32_t saved_register_bytes,
