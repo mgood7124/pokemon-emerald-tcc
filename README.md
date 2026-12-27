@@ -82,6 +82,17 @@ make emerald-copy
 make
 ```
 
+For a forced rebuild using TinyCC's lightweight `-O1` mode, run:
+
+```sh
+make optimized -j4
+```
+
+The optimized target forces recompilation so existing default-mode objects
+cannot silently be reused. TinyCC remains deliberately quick and does not
+provide the aggressive optimization pipeline of GCC or Clang; `-O1` only
+enables the optimization level supported by this TinyCC build.
+
 If the working copy already exists, simply run `make`; do not rerun
 `make emerald-copy` after modifying the working tree because that command
 recreates the copy from the pristine baseline.
