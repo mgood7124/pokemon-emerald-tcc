@@ -36,6 +36,11 @@ int main(void)
     assert(thumb1_bx(&op, 14) && op == 0x4770);
     assert(thumb1_push(&op, 0x000f, 1) && op == 0xb50f);
     assert(thumb1_pop(&op, 0x000f, 1) && op == 0xbd0f);
+    assert(thumb1_ldm_stm(&op, 0, 3, 0x0081) && op == 0xc381);
+    assert(thumb1_ldm_stm(&op, 1, 7, 0x00ff) && op == 0xcfff);
+    assert(!thumb1_ldm_stm(&op, 1, 8, 1));
+    assert(!thumb1_ldm_stm(&op, 0, 0, 0));
+    assert(!thumb1_ldm_stm(&op, 0, 0, 0x0100));
     assert(thumb1_branch(&op, -4) && op == 0xe7fe);
     assert(thumb1_ldr_str_imm(&op, 1, 0, 1, 124, 4) && op == 0x6fc8);
     assert(thumb1_add_sp(&op, 3, 1020) && op == 0xabff);
