@@ -13,7 +13,7 @@ set(CMAKE_INSTALL_RPATH_USE_LINK_PATH FALSE)
 
 # Build the host runtime with the just-built TCC driver. This is still part of
 # the native bootstrap; no external assembler or archive tool is involved.
-option(TCC_BUILD_RUNTIME "Build the TCC runtime archive with TCC" ON)
+option(TCC_BUILD_RUNTIME "Build the TCC runtime archive with TCC" OFF)
 option(TCC_BUILD_DEMOS "Build libtcc demonstration programs" OFF)
 
 add_subdirectory(libtcc)
