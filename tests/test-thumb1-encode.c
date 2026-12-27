@@ -5,6 +5,13 @@
 int main(void)
 {
     uint16_t op;
+    {
+        uint16_t first, second;
+        assert(thumb1_bl(&first, &second, 0) && first == 0xf000 && second == 0xf800);
+        assert(thumb1_bl(&first, &second, -2) && first == 0xf7ff && second == 0xffff);
+        assert(!thumb1_bl(&first, &second, 4194304));
+        assert(!thumb1_bl(&first, &second, 3));
+    }
     assert(thumb1_cond_branch(&op, 0, -4) && op == 0xd0fe);
     assert(thumb1_cond_branch(&op, 1, 254) && op == 0xd17f);
     assert(!thumb1_cond_branch(&op, 14, 0));
