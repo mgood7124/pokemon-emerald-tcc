@@ -10,6 +10,17 @@
 
 #include <stdint.h>
 
+/* ARMv4T Thumb-1 instruction families used by a compact GBA backend. */
+int thumb1_cond_branch(uint16_t *out, unsigned condition, int byte_offset);
+int thumb1_add_sub_reg(uint16_t *out, unsigned rd, unsigned rn,
+                       unsigned operand, int subtract, int immediate);
+int thumb1_shift_imm(uint16_t *out, unsigned opcode, unsigned rd,
+                     unsigned rm, unsigned amount);
+int thumb1_cmp_imm(uint16_t *out, unsigned rn, unsigned imm8);
+int thumb1_hi_reg(uint16_t *out, unsigned opcode, unsigned rd, unsigned rm);
+int thumb1_ldr_literal(uint16_t *out, unsigned rd, unsigned byte_offset);
+int thumb1_adr(uint16_t *out, unsigned rd, unsigned byte_offset);
+
 int thumb1_mov_imm(uint16_t *out, unsigned rd, unsigned imm8);
 int thumb1_add_imm(uint16_t *out, unsigned rd, unsigned imm8);
 int thumb1_sub_imm(uint16_t *out, unsigned rd, unsigned imm8);
