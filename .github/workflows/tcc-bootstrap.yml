@@ -24,6 +24,6 @@ jobs:
       - name: Smoke-test native TCC compilation
         shell: bash
         run: |
-          printf 'int smoke(void) { return 0; }\\n' > build/tcc-smoke.c
+          printf '%s\n' 'int smoke(void) { return 0; }' > build/tcc-smoke.c
           build/tcc-bootstrap/bin/tcc -c build/tcc-smoke.c -o build/tcc-smoke.o
           test -s build/tcc-smoke.o
