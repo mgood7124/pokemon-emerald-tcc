@@ -71,7 +71,7 @@ static int thumb1_frame_size(uint16_t saved_regs, unsigned local_bytes,
                              unsigned *frame_bytes)
 {
     unsigned count = 1, frame, i;
-    if (!frame_bytes || (saved_regs & 0xff00u) || local_bytes > 508u) return 0;
+    if (!frame_bytes || (saved_regs & 0xff00u) || local_bytes > 508u ||\n        (local_bytes & 3u) != 0) return 0;
     for (i = 0; i < 8; ++i)
         if (saved_regs & (1u << i)) ++count;
     frame = local_bytes;
