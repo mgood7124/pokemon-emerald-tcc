@@ -70,11 +70,10 @@ size_t thumb1_codegen_return_sum_args(uint8_t *out, size_t capacity)
 static int thumb1_frame_size(uint16_t saved_regs, unsigned local_bytes,
                              unsigned *frame_bytes)
 {
-    unsigned count = 1, total, frame, i;
+    unsigned count = 1, frame, i;
     if (!frame_bytes || (saved_regs & 0xff00u)) return 0;
     for (i = 0; i < 8; ++i)
         if (saved_regs & (1u << i)) ++count;
-    total = count * 4u + local_bytes;
     frame = local_bytes;
     while (((count * 4u + frame) & 7u) != 0) frame += 4u;
     if (frame > 508u || frame < local_bytes) return 0;
