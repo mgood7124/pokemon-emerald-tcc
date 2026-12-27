@@ -6,7 +6,7 @@ This repository is being developed into a self-contained, offline-buildable TCC 
 
 The complete tracked source tree from `zhyingkun/TinyCC` is included at `vendor/tcc`, pinned to commit `8c2bf2a85174cdc7360a9ba799821f4e617f09b4` (TinyCC 0.9.27). The original `tcc/etc/COPYING` and `tcc/etc/RELICENSING` files are preserved, along with source-level notices. See `vendor/tcc/UPSTREAM-REVISION`.
 
-The fork is stripped down to x86/i386 and x86-64 backend sources; it does not include the ARM backend needed for GBA output. Its CMake files have been adapted to build only the native `tcc` executable and `libtcc` by default. Runtime archive and demo targets are optional and disabled during bootstrap.
+The fork is stripped down to x86/i386 and x86-64 backend sources; it does not include the ARM backend needed for GBA output. Its CMake files now select TCC's code-generation CPU and output OS independently from the host compiler platform (`TCC_TARGET=X86_64|I386|ARM`, `TCC_TARGET_OS=ELF|MACHO|PE`). Requesting `TCC_TARGET=ARM` currently fails closed until the ARM backend files are ported. The default native build compiles the `tcc` executable and `libtcc`; the host runtime archive and demo targets are optional and disabled during bootstrap.
 
 ## Source policy
 
