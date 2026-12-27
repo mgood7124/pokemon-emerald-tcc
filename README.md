@@ -65,6 +65,9 @@ builds the untouched GCC baseline, records its SHA-256 and source commit in
 requires a byte-identical ROM hash. The hash is derived from the actual
 baseline build rather than guessed in advance.
 
+Build the full-system emulator from source with `make mgba`, then launch a ROM
+with `make run-mgba ROM=work/pokeemerald-tcc/pokeemerald_modern.gba`.
+
 The assembly test uses Capstone for ARMv4T Thumb-1 instruction verification
 and Unicorn to execute compiled functions and check their results. Install
 with `python3 -m pip install capstone unicorn`. Unicorn is an instruction-level
