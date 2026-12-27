@@ -13,6 +13,14 @@ int thumb1_bl(uint16_t *first, uint16_t *second, int byte_offset)
     return 1;
 }
 
+/* SWI comment field is carried unchanged in bits 7:0. */
+int thumb1_swi(uint16_t *out, unsigned comment)
+{
+    if (!out || comment > 255) return 0;
+    *out = (uint16_t)(0xdf00u | comment);
+    return 1;
+}
+
 int thumb1_cond_branch(uint16_t *out, unsigned condition, int byte_offset)
 {
     int displacement;
