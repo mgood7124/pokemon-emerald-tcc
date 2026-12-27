@@ -10,6 +10,11 @@ CC=${CC:-clang}
 CXX=${CXX:-clang++}
 AGBCC_BUILD_HOST=${AGBCC_BUILD_HOST:-}
 
+if [ -n "${DEVKITARM:-}" ] && [ -d "$DEVKITARM/bin" ]; then
+    PATH="$DEVKITARM/bin:$PATH"
+    export PATH
+fi
+
 die() {
     echo "agbcc-termux: $*" >&2
     exit 1
@@ -57,6 +62,21 @@ if old in text:
 elif new not in text:
     raise SystemExit("unsupported agbcc build.sh: expected gcc_arm configure command was not found")
 path.write_text(text)
+
+# The bundled 1998-era config.sub predates AArch64. Add just the native
+# architecture alias needed for the build-host triplet; target remains arm-elf.
+config_sub = path.parent / "gcc_arm" / "config.sub"
+if config_sub.exists():
+    sub = config_sub.read_text()
+    old_cpu = "tahoe | i860 | m32r | m68k | m68000 | m88k | ns32k | arc | arm \\\\"
+    new_cpu = "tahoe | i860 | m32r | m68k | m68000 | m88k | ns32k | arc | arm | aarch64 \\\\"
+    if old_cpu in sub:
+        sub = sub.replace(old_cpu, new_cpu, 1)
+    old_vendor = "| sparclite-* | pdp11-* | sh-* | powerpc-* | powerpcle-* \\\\"
+    new_vendor = "| sparclite-* | pdp11-* | sh-* | powerpc-* | powerpcle-* | aarch64-* \\\\"
+    if old_vendor in sub:
+        sub = sub.replace(old_vendor, new_vendor, 1)
+    config_sub.write_text(sub)
 PY
 
 if [ -z "$AGBCC_BUILD_HOST" ]; then
