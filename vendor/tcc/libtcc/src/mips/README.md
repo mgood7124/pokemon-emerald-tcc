@@ -11,12 +11,12 @@ jump-region constraints, branch displacement range, and preserves the original
 word on failure. HI16 applies the carry adjustment required when its matching
 LO16 is sign-extended.
 
-The encoder, instruction-emitter, relocation, ELF32 writer, and O32
-argument/frame-layout tests run from
+The encoder, instruction-emitter, O32 call/frame emitters, relocation,
+ELF32 writer, and ABI layout tests run from
 `make test` and in the GCC/Clang CI matrix. The O32 helpers describe the four
 argument registers, caller argument home area, stack argument offsets, and
-8-byte stack-frame alignment; they do not yet implement parameter lowering,
-register allocation, prologues/epilogues, or the full ABI.
+8-byte stack-frame alignment. They are not yet connected to TinyCC's
+function lowering, register allocation, or the complete ABI.
 
 A checked integer instruction emitter is now present in `mips-codegen.c`.
 It emits common O32 integer arithmetic/logical operations, immediate
@@ -25,6 +25,16 @@ displacements, direct jumps, and register-indirect calls/returns. It writes
 through a bounded little-endian code buffer and leaves the cursor unchanged
 when an instruction cannot be encoded. Tests cover encodings, branch offsets,
 invalid registers/immediates, and buffer exhaustion.
+
+
+A separate `mips-call.c` helper implements a deliberately simple non-PIC O32
+call sequence: it stores arguments 4+ into the caller's stack argument area,
+copies the first four word arguments into `$a0-$a3`, then emits `jalr $ra,$t9`
+and a delay-slot NOP. It rejects source registers `$a0-$a3` to avoid parallel
+move scheduling, and checks buffer capacity and stack-offset limits before
+emission. The caller is responsible for reserving outgoing stack space.
+This is an isolated call emitter, not yet connected to the compiler's AST or
+register allocator.
 
 The initial ELF32 MIPS relocatable-object writer is now present in
 `mips-elf32.c`. It emits a little-endian `ET_REL` object with `.text`,
