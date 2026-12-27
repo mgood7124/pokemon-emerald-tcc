@@ -4,6 +4,10 @@ on:
   push:
     paths:
       - "vendor/tcc/**"
+      - "tests/test-thumb1-encode.c"
+      - "tests/test-thumb1-encode.sh"
+      - "tests/test-thumb1-encode.c"
+      - "tests/test-thumb1-encode.sh"
       - "scripts/bootstrap-tcc.sh"
       - "scripts/verify-psp-artifact.py"
       - "tests/test_psp_artifact.py"
@@ -146,3 +150,24 @@ jobs:
           sh ./tests/test-mips-encode.sh
           sh ./tests/test-mips-psp-elf.sh
           sh ./tests/test-mips-psp-link.sh
+
+  thumb1-encoder-regression:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        test_cc: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run standalone Thumb-1 encoder tests
+        env:
+          CC: ${{ matrix.test_cc }}
+        run: make thumb1-test
+      - name: Configure and run CTest integration
+        run: |
+          cmake -S vendor/tcc -B build/thumb1-ci \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DTCC_TARGET=X86_64 \
+            -DBUILD_TESTING=ON
+          cmake --build build/thumb1-ci --target test-thumb1-encode --parallel
+          ctest --test-dir build/thumb1-ci --output-on-failure -R '^thumb1-encode$'
