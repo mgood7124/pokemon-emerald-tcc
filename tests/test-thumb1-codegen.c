@@ -1,0 +1,26 @@
+#include <assert.h>
+#include <stdint.h>
+#include <string.h>
+#include "../vendor/tcc/libtcc/src/thumb1-codegen.h"
+
+int main(void)
+{
+    uint8_t code[8];
+    const uint8_t return_42[] = { 0x2a, 0x20, 0x70, 0x47 };
+    const uint8_t return_r3[] = { 0x18, 0x00, 0x70, 0x47 };
+    const uint8_t return_r0[] = { 0x70, 0x47 };
+
+    memset(code, 0xcc, sizeof(code));
+    assert(thumb1_codegen_return_imm8(code, sizeof(code), 42) == 4);
+    assert(memcmp(code, return_42, sizeof(return_42)) == 0);
+    assert(thumb1_codegen_return_imm8(code, 3, 42) == 0);
+    assert(thumb1_codegen_return_imm8(code, sizeof(code), 256) == 0);
+
+    assert(thumb1_codegen_return_reg(code, sizeof(code), 3) == 4);
+    assert(memcmp(code, return_r3, sizeof(return_r3)) == 0);
+    assert(thumb1_codegen_return_reg(code, sizeof(code), 0) == 2);
+    assert(memcmp(code, return_r0, sizeof(return_r0)) == 0);
+    assert(thumb1_codegen_return_reg(code, sizeof(code), 8) == 0);
+    assert(thumb1_codegen_return_reg(code, 1, 0) == 0);
+    return 0;
+}
