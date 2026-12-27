@@ -12,8 +12,9 @@ TCC_GBA_BIN ?= $(TCC_BOOTSTRAP_PREFIX)/bin/tcc
 MGBA_URL ?= https://github.com/mgba-emu/mgba.git
 MGBA_DIR := vendor/mgba
 MGBA_BUILD := $(CURDIR)/build/mgba
+PSPSDK_ROOT ?= $(PSPDEV)/psp
 
-.PHONY: all setup pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc tcc-arm tcc-gba-check tcc-production-audit test mgba-source mgba run-mgba modern clean
+.PHONY: all setup psp-sdk-source psp-sdk-check psp-sdk-flags pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc tcc-arm tcc-gba-check tcc-production-audit test mgba-source mgba run-mgba modern clean
 
 all: tcc-bootstrap
 
@@ -77,8 +78,17 @@ tcc-gba-check: tcc-source
 	sh ./tests/tcc-gba/run.sh
 
 # PSP support is a separate MIPS/Allegrex target; never reuse the GBA ARM backend.
-tcc-psp:
-	@echo "PSP target is not ready: TCC has no MIPS Allegrex code generator or PSP ABI/relocation linker yet." >&2
+psp-sdk-source:
+	@test -f vendor/pspsdk/PSPSDK-REVISION || { echo "PSPSDK source provenance missing." >&2; exit 2; }
+
+psp-sdk-check:
+	@PSPSDK_ROOT="$(PSPSDK_ROOT)" sh ./scripts/psp-sdk-config.sh >/dev/null
+
+psp-sdk-flags:
+	@PSPSDK_ROOT="$(PSPSDK_ROOT)" sh ./scripts/psp-sdk-config.sh
+
+tcc-psp: psp-sdk-check
+	@echo "PSPSDK validated. TCC target remains unavailable: integrated MIPS Allegrex code generation and PSP ABI/linker are incomplete." >&2
 	@echo "The PSP target must emit little-endian MIPS ELF (EM_MIPS), then handle PSP PRX relocations internally." >&2
 	@echo "No external cross compiler, assembler, linker, or psp-prxgen will be substituted." >&2
 	@exit 2
