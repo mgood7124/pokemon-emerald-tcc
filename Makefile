@@ -15,7 +15,7 @@ MGBA_BUILD := $(CURDIR)/build/mgba
 PSPSDK_ROOT ?= $(if $(PSPDEV),$(PSPDEV)/psp/sdk,)
 PSP_OUTPUT_KIND ?= elf
 
-.PHONY: all optimized setup tcc-emerald-objects tcc-gba-smoke tcc-psp-backend psp-sdk-source psp-sdk-check psp-sdk-flags pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc tcc-arm tcc-gba-check tcc-production-audit test mgba-source mgba run-mgba modern clean
+.PHONY: all optimized clang-optimized setup tcc-emerald-objects tcc-gba-smoke tcc-psp-backend psp-sdk-source psp-sdk-check psp-sdk-flags pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc tcc-arm tcc-gba-check tcc-production-audit test mgba-source mgba run-mgba modern clean
 
 # Default build uses TCC for Emerald C translation units. This is the fastest
 # useful build until the Thumb-1 backend and native GBA ROM linker are ready.
@@ -69,6 +69,13 @@ tcc-emerald-objects: tcc-arm
 # Recompile all C units with TinyCC's available low-cost optimization level.
 # TCC is intentionally kept fast; this is not a GCC/Clang-style optimizing
 # pipeline and does not enable expensive whole-program/LTO passes.
+# Comparison build: use the upstream modern build with Clang and its ARM7TDMI
+# Thumb code-generation flags. This is a comparison path, never a TCC fallback.
+clang-optimized:
+	@test -f "$(POKEEMERALD_TCC_DIR)/Makefile" || { echo "Missing Emerald working tree: run make emerald-copy first." >&2; exit 2; }
+	command -v clang >/dev/null 2>&1 || { echo "clang is required for clang-optimized." >&2; exit 2; }
+	cd "$(POKEEMERALD_TCC_DIR)" && $(MAKE) MODERN=1 CC=clang CFLAGS="$(CFLAGS) -O2 -mcpu=arm7tdmi -mthumb" -j$(if $(JOBS),$(JOBS),4)
+
 optimized: tcc-arm
 	TCC_GBA_BIN="$(CURDIR)/build/tcc-arm/bin/tcc" \
 	TCC_EMERALD_CFLAGS="-std=gnu89 -O1" TCC_FORCE_REBUILD=1 \
