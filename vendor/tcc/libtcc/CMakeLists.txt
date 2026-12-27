@@ -29,6 +29,7 @@ elseif(WIN32)
 endif()
 
 aux_source_directory(./src LIBTCC_CORE_SRC)
+list(FILTER LIBTCC_CORE_SRC EXCLUDE REGEX "/thumb1-encode\\.c$")
 if(TCC_TARGET STREQUAL "ARM")
     list(FILTER LIBTCC_CORE_SRC EXCLUDE REGEX "/(i386|x86_64)-.*\\.c$")
 elseif(TCC_TARGET STREQUAL "X86_64")
@@ -112,7 +113,9 @@ if(CMAKE_SYSTEM_NAME MATCHES "Linux")
     target_link_libraries(libtcc PRIVATE m dl)
 endif()
 
-install(TARGETS tcc-thumb1-encoder ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)\n\ninstall(TARGETS libtcc
+install(TARGETS tcc-thumb1-encoder ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
+
+install(TARGETS libtcc
     RUNTIME DESTINATION bin
     LIBRARY DESTINATION lib
     ARCHIVE DESTINATION lib
