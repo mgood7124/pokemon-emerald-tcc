@@ -12,6 +12,7 @@ int main(void)
         assert(!thumb1_bl(&first, &second, 4194304));
         assert(!thumb1_bl(&first, &second, 3));
     }
+    assert(thumb1_nop(&op) && op == 0x46c0);
     assert(thumb1_swi(&op, 0) && op == 0xdf00);
     assert(thumb1_swi(&op, 255) && op == 0xdfff);
     assert(!thumb1_swi(&op, 256));
