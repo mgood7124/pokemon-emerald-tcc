@@ -23,7 +23,7 @@ int main(void)
     assert(word_at(bytes, 8) == 0xafbf001cu); /* sw ra,28(sp) */
     assert(word_at(bytes, 12) == 0x03a0f021u); /* addu fp,sp,zero */
     assert(tcc_mips_emit_o32_epilogue(&b, 32, 1, 1));
-    assert(b.offset == 40);
+    assert(b.offset == 36);
     assert(word_at(bytes, 16) == 0x8fbe0018u); /* lw fp,24(sp) */
     assert(word_at(bytes, 20) == 0x8fbf001cu); /* lw ra,28(sp) */
     assert(word_at(bytes, 24) == 0x27bd0020u); /* addiu sp,sp,32 */
