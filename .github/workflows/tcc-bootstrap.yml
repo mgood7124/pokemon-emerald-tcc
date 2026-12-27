@@ -68,7 +68,11 @@ jobs:
         shell: bash
         run: |
           TCC=build/tcc-arm/bin/tcc
-          printf '%s\n' 'typedef unsigned int u32; u32 add4(u32 a,u32 b,u32 c,u32 d) { return a+b+c+d; }' > build/arm-smoke.c
+          cat > build/arm-smoke.c <<'EOF'
+          typedef unsigned int u32;
+          u32 add4(u32 a,u32 b,u32 c,u32 d) { return a+b+c+d; }
+          void _start(void) {}
+          EOF
           "$TCC" -nostdinc -c build/arm-smoke.c -o build/arm-smoke.o
           cat > build/arm-asm-smoke.S <<'EOF'
           .text
@@ -77,6 +81,6 @@ jobs:
               bx lr
           EOF
           "$TCC" -c build/arm-asm-smoke.S -o build/arm-asm-smoke.o
-          "$TCC" -static -nostdlib -o build/arm-smoke.elf build/arm-smoke.o
+          "$TCC" -static -nostdlib -o build/arm-smoke.elf build/arm-smoke.o build/arm-asm-smoke.o
           readelf -h build/arm-smoke.o | grep -q 'Machine:.*ARM'
           readelf -h build/arm-smoke.elf | grep -q 'Machine:.*ARM'
