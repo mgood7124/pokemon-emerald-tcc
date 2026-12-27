@@ -35,6 +35,8 @@ int thumb1_sub_imm(uint16_t *out, unsigned rd, unsigned imm8);
 int thumb1_alu_reg(uint16_t *out, unsigned opcode, unsigned rd, unsigned rs);
 int thumb1_bx(uint16_t *out, unsigned rm);
 int thumb1_push(uint16_t *out, uint16_t low_regs, int include_lr);
+/* LDMIA/STMIA with a non-empty low-register list (writeback semantics). */
+int thumb1_ldm_stm(uint16_t *out, int load, unsigned rb, uint16_t low_regs);
 int thumb1_pop(uint16_t *out, uint16_t low_regs, int include_pc);
 int thumb1_branch(uint16_t *out, int byte_offset);
 int thumb1_ldr_str_imm(uint16_t *out, int load, unsigned rd,
