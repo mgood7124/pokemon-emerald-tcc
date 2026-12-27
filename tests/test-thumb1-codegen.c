@@ -5,7 +5,7 @@
 
 int main(void)
 {
-    uint8_t code[8];
+    uint8_t code[12];
     const uint8_t return_42[] = { 0x2a, 0x20, 0x70, 0x47 };
     const uint8_t return_r3[] = { 0x18, 0x00, 0x70, 0x47 };
     const uint8_t return_r0[] = { 0x70, 0x47 };
@@ -41,7 +41,7 @@ int main(void)
     assert(thumb1_codegen_return_sum_args(code, sizeof(code)) == 4);
     assert(memcmp(code, return_sum_args, sizeof(return_sum_args)) == 0);
     assert(thumb1_codegen_return_sum_args(code, 3) == 0);
-    assert(thumb1_codegen_return_equal_args(code, sizeof(code)) == 0);
+    assert(thumb1_codegen_return_equal_args(code, 11) == 0);
     assert(thumb1_codegen_return_equal_args(code, 12) == 12);
     assert(memcmp(code, return_equal_args, sizeof(return_equal_args)) == 0);
     assert(thumb1_codegen_return_binary_args(code, sizeof(code), 1) == 4);
