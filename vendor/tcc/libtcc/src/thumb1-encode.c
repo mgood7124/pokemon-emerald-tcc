@@ -1,5 +1,82 @@
 #include "thumb1-encode.h"
 
+int thumb1_cond_branch(uint16_t *out, unsigned condition, int byte_offset)
+{
+    int displacement;
+    if (!out || condition > 13 || (byte_offset & 1)) return 0;
+    displacement = byte_offset >> 1;
+    if (displacement < -128 || displacement > 127) return 0;
+    *out = (uint16_t)(0xd000u | (condition << 8) |
+                      ((unsigned)displacement & 0xffu));
+    return 1;
+}
+
+/* Format 2: ADD/SUB Rd, Rn, Rm or Rd, Rn, #imm3. */
+int thumb1_add_sub_reg(uint16_t *out, unsigned rd, unsigned rn,
+                       unsigned operand, int subtract, int immediate)
+{
+    if (!out || rd > 7 || rn > 7 || operand > (immediate ? 7u : 7u))
+        return 0;
+    *out = (uint16_t)(0x1800u | ((unsigned)!!immediate << 10) |
+                      ((unsigned)!!subtract << 9) | (operand << 6) |
+                      (rn << 3) | rd);
+    return 1;
+}
+
+/* LSL/LSR/ASR immediate. Architectural zero encodes 32 for LSR/ASR. */
+int thumb1_shift_imm(uint16_t *out, unsigned opcode, unsigned rd,
+                     unsigned rm, unsigned amount)
+{
+    unsigned encoded;
+    if (!out || opcode > 2 || rd > 7 || rm > 7 || amount > 32)
+        return 0;
+    if (opcode == 0) {
+        if (amount > 31) return 0;
+        encoded = amount;
+    } else {
+        if (amount == 0) return 0;
+        encoded = amount == 32 ? 0 : amount;
+    }
+    *out = (uint16_t)((opcode << 11) | (encoded << 6) | (rm << 3) | rd);
+    return 1;
+}
+
+int thumb1_cmp_imm(uint16_t *out, unsigned rn, unsigned imm8)
+{
+    if (!out || rn > 7 || imm8 > 255) return 0;
+    *out = (uint16_t)(0x2800u | (rn << 8) | imm8);
+    return 1;
+}
+
+/* High-register ADD/CMP/MOV. opcode is 0, 1, or 2 respectively. */
+int thumb1_hi_reg(uint16_t *out, unsigned opcode, unsigned rd, unsigned rm)
+{
+    if (!out || opcode > 2 || rd > 15 || rm > 15 ||
+        (rd < 8 && rm < 8)) return 0;
+    *out = (uint16_t)(0x4400u | (opcode << 8) |
+                      ((rd & 8u) << 4) | ((rm & 8u) << 3) |
+                      ((rm & 7u) << 3) | (rd & 7u));
+    return 1;
+}
+
+/* PC-relative literal load: byte_offset is from aligned (PC + 4). */
+int thumb1_ldr_literal(uint16_t *out, unsigned rd, unsigned byte_offset)
+{
+    if (!out || rd > 7 || (byte_offset & 3u) || byte_offset > 1020)
+        return 0;
+    *out = (uint16_t)(0x4800u | (rd << 8) | (byte_offset >> 2));
+    return 1;
+}
+
+/* ADR Rd, label: byte_offset is from aligned (PC + 4). */
+int thumb1_adr(uint16_t *out, unsigned rd, unsigned byte_offset)
+{
+    if (!out || rd > 7 || (byte_offset & 3u) || byte_offset > 1020)
+        return 0;
+    *out = (uint16_t)(0xa000u | (rd << 8) | (byte_offset >> 2));
+    return 1;
+}
+
 
 int thumb1_mov_imm(uint16_t *out, unsigned rd, unsigned imm8)
 {
