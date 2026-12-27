@@ -113,6 +113,21 @@ int main(void)
     assert(thumb1_codegen_prologue(code, 2, 0x30, 4) == 0);
     assert(thumb1_codegen_prologue(code, sizeof(code), 0x100, 0) == 0);
 
+    /* Label fixups: offsets are relative to the start of the code buffer. */
+    memset(code, 0, sizeof(code));
+    code[2] = 0x00; code[3] = 0xd0; /* placeholder BEQ */
+    assert(thumb1_codegen_patch_branch(code, 12, 2, 8, 0));
+    assert(code[2] == 0x01 && code[3] == 0xd0); /* BEQ forward */
+    code[8] = 0x00; code[9] = 0xe0; /* placeholder B */
+    assert(thumb1_codegen_patch_branch(code, 12, 8, 2, -1));
+    assert(code[8] == 0xfb && code[9] == 0xe7); /* B backward */
+    assert(!thumb1_codegen_patch_branch(code, 12, 2, 8, 14));
+    assert(!thumb1_codegen_patch_branch(code, 12, 3, 8, 0));
+    assert(!thumb1_codegen_patch_branch(code, 12, 2, 13, 0));
+    assert(!thumb1_codegen_patch_branch(code, 12, 12, 8, 0));
+    assert(!thumb1_codegen_patch_branch(code, 12, 2, 8, -2));
+    assert(code[2] == 0x01 && code[3] == 0xd0); /* failures don't mutate */
+
     assert(thumb1_codegen_return_sum_imm8(code, sizeof(code), 5, 7) == 6);
     assert(memcmp(code, return_sum, sizeof(return_sum)) == 0);
     assert(thumb1_codegen_return_sum_imm8(code, 5, 5, 7) == 0);

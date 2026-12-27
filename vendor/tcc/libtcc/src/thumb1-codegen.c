@@ -241,6 +241,32 @@ size_t thumb1_codegen_return_compare_args(uint8_t *out, size_t capacity,
     return 12;
 }
 
+/*
+ * Patch a forward or backward branch after labels have been laid out.
+ * Validate the complete request before touching the instruction bytes.
+ */
+int thumb1_codegen_patch_branch(uint8_t *code, size_t code_size,
+                                size_t instruction_offset,
+                                size_t target_offset, int condition)
+{
+    uint16_t instruction;
+    int displacement;
+    if (!code || (instruction_offset & 1u) || (target_offset & 1u) ||
+        instruction_offset > code_size || code_size - instruction_offset < 2 ||
+        target_offset > code_size || condition < -1 || condition > 13)
+        return 0;
+    displacement = (int)target_offset - (int)(instruction_offset + 4u);
+    if (condition == -1) {
+        if (!thumb1_branch(&instruction, displacement))
+            return 0;
+    } else if (!thumb1_cond_branch(&instruction, (unsigned)condition,
+                                   displacement)) {
+        return 0;
+    }
+    thumb1_write16(code + instruction_offset, instruction);
+    return 1;
+}
+
 /* Emit (r0 == r1) ? 1 : 0. */
 size_t thumb1_codegen_return_equal_args(uint8_t *out, size_t capacity)
 {

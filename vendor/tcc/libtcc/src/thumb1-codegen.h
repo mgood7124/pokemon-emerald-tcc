@@ -69,6 +69,16 @@ size_t thumb1_codegen_return_shift_args(uint8_t *out, size_t capacity,
 size_t thumb1_codegen_return_unary(uint8_t *out, size_t capacity,
                                    unsigned operation);
 
+/*
+ * Patch an existing 16-bit conditional branch (condition 0..13) or an
+ * unconditional branch (condition == -1). Offsets are byte offsets from
+ * the beginning of code; the encoded displacement is target - (site + 4).
+ * Both locations must be aligned and inside the emitted code buffer.
+ */
+int thumb1_codegen_patch_branch(uint8_t *code, size_t code_size,
+                                size_t instruction_offset,
+                                size_t target_offset, int condition);
+
 /* Emit ADD, SUB, AND, EOR, ORR, MUL or BIC on AAPCS arguments r0/r1. */
 size_t thumb1_codegen_return_binary_args(uint8_t *out, size_t capacity,
                                          unsigned operation);
