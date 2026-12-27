@@ -67,7 +67,7 @@ jobs:
         shell: bash
         run: |
           TCC=build/tcc-bootstrap/bin/tcc
-          printf '%s\\n' 'void _start(void) {}' > build/tcc-smoke.c
+          printf '%s\n' 'void _start(void) {}' > build/tcc-smoke.c
           "$TCC" -c build/tcc-smoke.c -o build/tcc-smoke.o
           cat > build/tcc-asm-smoke.S <<'EOF'
           .globl asm_probe
