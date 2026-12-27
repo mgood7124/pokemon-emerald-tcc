@@ -5,6 +5,7 @@ on:
     paths:
       - "vendor/tcc/**"
       - "scripts/bootstrap-tcc.sh"
+      - "scripts/build-tcc-arm.sh"
       - "Makefile"
       - ".github/workflows/tcc-bootstrap.yml"
   pull_request:
@@ -53,21 +54,8 @@ jobs:
         bootstrap_cc: [gcc, clang]
     steps:
       - uses: actions/checkout@v4
-      - name: Configure ARMv4 target backend
-        run: |
-          cmake -S vendor/tcc -B build/tcc-arm-cmake \
-            -DCMAKE_C_COMPILER=${{ matrix.bootstrap_cc }} \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_INSTALL_PREFIX="$PWD/build/tcc-arm" \
-            -DTCC_TARGET=ARM \
-            -DTCC_TARGET_OS=ELF \
-            -DTCC_ARM_CPU_VERSION=4 \
-            -DTCC_BUILD_RUNTIME=OFF
-      - name: Build ARM-target TCC driver
-        run: |
-          cmake --build build/tcc-arm-cmake --parallel
-          cmake --install build/tcc-arm-cmake
-          build/tcc-arm/bin/tcc -v
+      - name: Build ARM-target TCC driver through Makefile
+        run: make tcc-arm BOOTSTRAP_CC=${{ matrix.bootstrap_cc }}
       - name: Compile ARMv4 C and assembly objects and statically link
         shell: bash
         run: |
