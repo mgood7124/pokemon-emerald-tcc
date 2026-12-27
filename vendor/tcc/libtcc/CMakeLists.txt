@@ -90,7 +90,7 @@ set_target_properties(tcc-thumb1-encoder PROPERTIES
 include(CTest)
 if(BUILD_TESTING)
     add_executable(test-thumb1-encode
-        ${CMAKE_CURRENT_SOURCE_DIR}/../../tests/test-thumb1-encode.c)
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../../tests/test-thumb1-encode.c)
     target_link_libraries(test-thumb1-encode PRIVATE tcc-thumb1-encoder)
     set_target_properties(test-thumb1-encode PROPERTIES
         C_STANDARD 99 C_STANDARD_REQUIRED ON)
