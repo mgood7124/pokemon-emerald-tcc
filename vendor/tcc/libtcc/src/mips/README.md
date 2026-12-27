@@ -17,6 +17,15 @@ argument registers, caller argument home area, stack argument offsets, and
 8-byte stack-frame alignment; they do not yet implement parameter lowering,
 register allocation, prologues/epilogues, or the full ABI.
 
+The initial ELF32 MIPS relocatable-object writer is now present in
+`mips-elf32.c`. It emits a little-endian `ET_REL` object with `.text`,
+`.rel.text`, `.symtab`, `.strtab` and `.shstrtab`; supports undefined
+and `.text`-defined GLOBAL/WEAK symbols; and writes the initial standard
+`R_MIPS_32`, `R_MIPS_26`, `R_MIPS_HI16`, `R_MIPS_LO16` and
+`R_MIPS_PC16` relocation records. Its API is independently unit-tested,
+including sizing, relocation indexing and malformed inputs. It does not yet
+write compound MIPS relocation fields or integrate with TinyCC's linker.
+
 This is **not yet an integrated TinyCC backend**: these sources are not wired
 into libtcc's target code-generation or ELF writer paths. There is no MIPS
 register allocator or instruction selector, complete assembler, full O32 ABI integration,
