@@ -7,6 +7,7 @@ on:
       - "tests/test-thumb1-encode.c"
       - "tests/test-thumb1-encode.sh"
       - "tests/test-thumb1-codegen.c"
+      - "tests/test-arm-thumb-mode.sh"
       - "tests/test-thumb1-codegen.c"
       - "scripts/bootstrap-tcc.sh"
       - "scripts/verify-psp-artifact.py"
@@ -122,6 +123,8 @@ jobs:
           "$TCC" -static -nostdlib -o build/arm-smoke.elf build/arm-smoke.o build/arm-asm-smoke.o
           readelf -h build/arm-smoke.o | grep -q 'Machine:.*ARM'
           readelf -h build/arm-smoke.elf | grep -q 'Machine:.*ARM'
+      - name: Verify Thumb requests fail closed until code generation is integrated
+        run: sh ./tests/test-arm-thumb-mode.sh build/tcc-arm/bin/tcc
 
   psp-artifact-format-tests:
     runs-on: ubuntu-latest
