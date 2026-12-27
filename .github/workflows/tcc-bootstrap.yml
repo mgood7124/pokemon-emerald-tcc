@@ -6,6 +6,8 @@ on:
       - "vendor/tcc/**"
       - "tests/test-thumb1-encode.c"
       - "tests/test-thumb1-encode.sh"
+      - "tests/test-thumb1-codegen.c"
+      - "tests/test-thumb1-codegen.c"
       - "scripts/bootstrap-tcc.sh"
       - "scripts/verify-psp-artifact.py"
       - "tests/test_psp_artifact.py"
@@ -169,5 +171,6 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DTCC_TARGET=X86_64 \
             -DBUILD_TESTING=ON
-          cmake --build build/thumb1-ci --target test-thumb1-encode --parallel
-          ctest --test-dir build/thumb1-ci --output-on-failure -R '^thumb1-encode$'
+          cmake --build build/thumb1-ci --target test-thumb1-encode test-thumb1-codegen --parallel
+          ctest --test-dir build/thumb1-ci --output-on-failure -R '^thumb1-(encode|codegen)
+
