@@ -12,7 +12,10 @@
 ### 1. Original upstream checksum verification
 
 The committed `rom.sha1` describes the original `pokeemerald.gba` ROM,
-not the modern build. Run `make compare` in the pristine checkout. Upstream's
+not the modern build. Run `make agbcc` to build pret/agbcc from source and install it into the
+pristine checkout, then run `make compare`. The Termux helper corrects the
+upstream build script's non-POSIX redirection and i386-only host triplet before
+building. The legacy GCC bootstrap is serial and may take a while. Upstream's
 Makefile builds the non-modern agbcc target and checks the resulting ROM with
 `rom.sha1`. The verification script also invokes the checksum utility
 directly and records the upstream commit and verified digest in
@@ -37,10 +40,13 @@ emulation.
 
 The project targets Termux as its Android build environment. Keep scripts
 POSIX-shell compatible and avoid assumptions about GNU/Linux distribution
-paths. Host prerequisites include Git, Make, Python 3, a C toolchain and
-standard core utilities. The modern GBA build also needs ARM bare-metal
-binutils/toolchain components and libraries compatible with the expected
-ARM7TDMI ABI. Availability and packaging of those cross tools varies by
+paths. Host prerequisites include Git, Make, Python 3, Clang/Clang++, and standard
+core utilities. Building agbcc also requires ARM bare-metal assembler/archive
+tools. Its old configure scripts may not recognise every Android host triplet;
+`AGBCC_BUILD_HOST` is configurable. If the native Termux bootstrap fails, a
+Debian/Ubuntu userspace under `proot-distro` is the compatibility fallback.
+The modern GBA build separately needs ARM bare-metal binutils/toolchain
+components and libraries compatible with the expected ARM7TDMI ABI. Availability and packaging of those cross tools varies by
 Termux repository/device, so verify the actual `arm-none-eabi-*` commands
 before attempting the modern build.
 
