@@ -17,10 +17,16 @@ fail() {
 
 # These are deliberately passed as separate arguments: a compiler that
 # ignores an unsupported target switch must not pass the object checks below.
-"$CC" -c -O2 -mthumb -mthumb-interwork -mabi=apcs-gnu \
+"$CC" -S -O2 -mthumb -mthumb-interwork -mabi=apcs-gnu \
     -mtune=arm7tdmi -march=armv4t -mfloat-abi=soft \
-    -o "$OUT/abi.o" "$ROOT/tests/tcc-gba/abi.c" ||
+    -o "$OUT/abi.s" "$ROOT/tests/tcc-gba/abi.c" ||
     fail "compiler rejected the required GBA target/ABI options"
+test -s "$OUT/abi.s" || fail "compiler emitted no assembly"
+
+AS=${AS:-arm-none-eabi-as}
+command -v "$AS" >/dev/null 2>&1 || fail "missing ARM assembler ($AS)"
+"$AS" -mcpu=arm7tdmi --defsym MODERN=1 -o "$OUT/abi.o" "$OUT/abi.s" ||
+    fail "GNU assembler rejected compiler output"
 
 readelf -h "$OUT/abi.o" | grep -q 'Machine:.*ARM' ||
     fail "output is not an ARM ELF object"
