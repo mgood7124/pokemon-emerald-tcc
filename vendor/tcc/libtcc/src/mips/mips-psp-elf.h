@@ -29,8 +29,6 @@ int tcc_mips_psp_elf32_write(const uint8_t *text, size_t text_size,
                              const TCCMipsPspElf32Config *config,
                              uint8_t *output, size_t capacity,
                              size_t *written);
-#endif
-
 
 typedef struct {
     uint32_t load_address; /* 4 KiB aligned PSP user address for .text. */
@@ -51,3 +49,5 @@ int tcc_mips_psp_elf32_write_image(const uint8_t *text, size_t text_size,
                                    const TCCMipsPspElf32ImageConfig *config,
                                    uint8_t *output, size_t capacity,
                                    size_t *written);
+
+#endif
