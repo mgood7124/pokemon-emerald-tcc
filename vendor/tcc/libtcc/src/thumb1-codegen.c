@@ -55,10 +55,33 @@ size_t thumb1_codegen_return_sum_args(uint8_t *out, size_t capacity)
 {
     uint16_t add, bx;
     if (!out || capacity < 4 ||
-        !thumb1_alu_reg(&add, 12, 0, 1) ||
+        !thumb1_add_sub_reg(&add, 0, 0, 1, 0, 0) ||
         !thumb1_bx(&bx, 14))
         return 0;
     thumb1_write16(out, add);
+    thumb1_write16(out + 2, bx);
+    return 4;
+}
+
+/* operation: 0 ADD, 1 SUB, 2 AND, 3 EOR, 4 ORR, 5 MUL, 6 BIC. */
+size_t thumb1_codegen_return_binary_args(uint8_t *out, size_t capacity,
+                                         unsigned operation)
+{
+    uint16_t op, bx;
+    int valid;
+    if (!out || capacity < 4) return 0;
+    switch (operation) {
+    case 0: valid = thumb1_add_sub_reg(&op, 0, 0, 1, 0, 0); break;
+    case 1: valid = thumb1_add_sub_reg(&op, 0, 0, 1, 1, 0); break;
+    case 2: valid = thumb1_alu_reg(&op, 0, 0, 1); break;
+    case 3: valid = thumb1_alu_reg(&op, 1, 0, 1); break;
+    case 4: valid = thumb1_alu_reg(&op, 12, 0, 1); break;
+    case 5: valid = thumb1_alu_reg(&op, 13, 0, 1); break;
+    case 6: valid = thumb1_alu_reg(&op, 14, 0, 1); break;
+    default: return 0;
+    }
+    if (!valid || !thumb1_bx(&bx, 14)) return 0;
+    thumb1_write16(out, op);
     thumb1_write16(out + 2, bx);
     return 4;
 }

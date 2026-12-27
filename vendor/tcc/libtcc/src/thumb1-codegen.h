@@ -28,4 +28,8 @@ size_t thumb1_codegen_return_sum_imm8(uint8_t *out, size_t capacity,
 /* Emit the AAPCS two-argument leaf: add r0, r0, r1; bx lr. */
 size_t thumb1_codegen_return_sum_args(uint8_t *out, size_t capacity);
 
+/* Emit ADD, SUB, AND, EOR, ORR, MUL or BIC on AAPCS arguments r0/r1. */
+size_t thumb1_codegen_return_binary_args(uint8_t *out, size_t capacity,
+                                         unsigned operation);
+
 #endif
