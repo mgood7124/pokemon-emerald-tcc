@@ -12,6 +12,9 @@ int main(void)
         assert(!thumb1_bl(&first, &second, 4194304));
         assert(!thumb1_bl(&first, &second, 3));
     }
+    assert(thumb1_swi(&op, 0) && op == 0xdf00);
+    assert(thumb1_swi(&op, 255) && op == 0xdfff);
+    assert(!thumb1_swi(&op, 256));
     assert(thumb1_cond_branch(&op, 0, -4) && op == 0xd0fe);
     assert(thumb1_cond_branch(&op, 1, 254) && op == 0xd17f);
     assert(!thumb1_cond_branch(&op, 14, 0));
