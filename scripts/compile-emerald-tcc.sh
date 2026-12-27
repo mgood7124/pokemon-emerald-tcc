@@ -24,4 +24,4 @@ MAKE_REBUILD=
 cd "$SOURCE_DIR"
 make -f Makefile -f "$ROOT/make/tcc-compile-only.mk" \
     MODERN=1 NODEP=1 SETUP_PREREQS=1 TCC="$TCC_BIN" \
-    -j"$JOBS" tcc-objects
+    TCC_EMERALD_CFLAGS="$TCC_CFLAGS" $MAKE_REBUILD -j"$JOBS" tcc-objects
