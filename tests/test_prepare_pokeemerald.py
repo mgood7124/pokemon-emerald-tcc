@@ -4,7 +4,7 @@ import sys
 import tempfile
 import unittest
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 PREPARER = ROOT / "scripts" / "prepare-pokeemerald.py"
 
 UPSTREAM_BLOCK = """  MODERNCC := $(PREFIX)gcc
