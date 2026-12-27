@@ -15,7 +15,7 @@ MGBA_BUILD := $(CURDIR)/build/mgba
 PSPSDK_ROOT ?= $(if $(PSPDEV),$(PSPDEV)/psp/sdk,)
 PSP_OUTPUT_KIND ?= elf
 
-.PHONY: all optimized clang-optimized thumb1-test tcc-thumb1-backend setup tcc-emerald-objects tcc-gba-smoke tcc-psp-backend psp-sdk-source psp-sdk-check psp-sdk-flags pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc tcc-arm tcc-gba-check tcc-production-audit test mgba-source mgba run-mgba modern clean
+.PHONY: all optimized clang-optimized thumb1-test thumb1-cmake-test tcc-thumb1-backend setup tcc-emerald-objects tcc-gba-smoke tcc-psp-backend psp-sdk-source psp-sdk-check psp-sdk-flags pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc tcc-arm tcc-gba-check tcc-production-audit test mgba-source mgba run-mgba modern clean
 
 # Default build uses TCC for Emerald C translation units. This is the fastest
 # useful build until the Thumb-1 backend and native GBA ROM linker are ready.
@@ -117,6 +117,15 @@ tcc-arm: tcc-source
 
 thumb1-test:
 	sh ./tests/test-thumb1-encode.sh
+
+# Exercise the same encoder suite through the vendored project's CTest setup.
+thumb1-cmake-test: tcc-source
+	cmake -S "$(TCC_DIR)" -B "$(CURDIR)/build/thumb1-cmake-test" \
+		-DCMAKE_C_COMPILER="$(BOOTSTRAP_CC)" \
+		-DCMAKE_BUILD_TYPE=Release -DTCC_TARGET=X86_64 \
+		-DBUILD_TESTING=ON
+	cmake --build "$(CURDIR)/build/thumb1-cmake-test" --target test-thumb1-encode --parallel
+	ctest --test-dir "$(CURDIR)/build/thumb1-cmake-test" --output-on-failure -R '^thumb1-encode$'
 
 # Build the checked Thumb-1 instruction encoder alongside the ARM TCC build.
 tcc-thumb1-backend: tcc-arm
