@@ -15,7 +15,7 @@ MGBA_BUILD := $(CURDIR)/build/mgba
 PSPSDK_ROOT ?= $(if $(PSPDEV),$(PSPDEV)/psp/sdk,)
 PSP_OUTPUT_KIND ?= elf
 
-.PHONY: all setup tcc-emerald-objects tcc-gba-smoke tcc-psp-backend psp-sdk-source psp-sdk-check psp-sdk-flags pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc tcc-arm tcc-gba-check tcc-production-audit test mgba-source mgba run-mgba modern clean
+.PHONY: all optimized setup tcc-emerald-objects tcc-gba-smoke tcc-psp-backend psp-sdk-source psp-sdk-check psp-sdk-flags pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc tcc-arm tcc-gba-check tcc-production-audit test mgba-source mgba run-mgba modern clean
 
 # Default build uses TCC for Emerald C translation units. This is the fastest
 # useful build until the Thumb-1 backend and native GBA ROM linker are ready.
@@ -65,6 +65,14 @@ verify-rom: baseline-rom
 # prerequisite, since it may contain user modifications.
 tcc-emerald-objects: tcc-arm
 	TCC_GBA_BIN="$(CURDIR)/build/tcc-arm/bin/tcc" sh ./scripts/compile-emerald-tcc.sh "$(CURDIR)/$(POKEEMERALD_TCC_DIR)"
+
+# Recompile all C units with TinyCC's available low-cost optimization level.
+# TCC is intentionally kept fast; this is not a GCC/Clang-style optimizing
+# pipeline and does not enable expensive whole-program/LTO passes.
+optimized: tcc-arm
+	TCC_GBA_BIN="$(CURDIR)/build/tcc-arm/bin/tcc" \
+	TCC_EMERALD_CFLAGS="-std=gnu89 -O1" TCC_FORCE_REBUILD=1 \
+	sh ./scripts/compile-emerald-tcc.sh "$(CURDIR)/$(POKEEMERALD_TCC_DIR)"
 
 # Fast compiler-only regression: TCC writes the ARM ELF object itself; no GNU as.
 tcc-gba-smoke: tcc-arm
