@@ -11,10 +11,9 @@ set(CMAKE_SKIP_INSTALL_RPATH FALSE)
 set(CMAKE_BUILD_WITH_INSTALL_RPATH FALSE)
 set(CMAKE_INSTALL_RPATH_USE_LINK_PATH FALSE)
 
-# A native TCC executable and libtcc are sufficient for the host bootstrap.
-# Runtime archives are built later by the target toolchain; demo programs are
-# optional and must not complicate a minimal Termux bootstrap.
-option(TCC_BUILD_RUNTIME "Build the host runtime archive" OFF)
+# Build the host runtime with the just-built TCC driver. This is still part of
+# the native bootstrap; no external assembler or archive tool is involved.
+option(TCC_BUILD_RUNTIME "Build the TCC runtime archive with TCC" ON)
 option(TCC_BUILD_DEMOS "Build libtcc demonstration programs" OFF)
 
 add_subdirectory(libtcc)
