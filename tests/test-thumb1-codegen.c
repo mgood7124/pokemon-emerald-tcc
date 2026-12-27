@@ -53,7 +53,11 @@ int main(void)
     assert(code[0] == 0x00 && code[1] == 0xb5); /* push {lr} */
     assert(thumb1_codegen_epilogue(code, sizeof(code), 0, 0) == 2);
     assert(code[0] == 0x00 && code[1] == 0xbd); /* pop {pc} */
-    assert(thumb1_codegen_prologue(code, sizeof(code), 0, 1) == 0);\n    assert(thumb1_codegen_prologue(code, sizeof(code), 0, 2) == 0);\n    assert(thumb1_codegen_prologue(code, sizeof(code), 0, 3) == 0);\n    assert(thumb1_codegen_epilogue(code, sizeof(code), 0, 5) == 0);\n    assert(thumb1_codegen_prologue(code, sizeof(code), 0, 509) == 0);
+    assert(thumb1_codegen_prologue(code, sizeof(code), 0, 1) == 0);
+    assert(thumb1_codegen_prologue(code, sizeof(code), 0, 2) == 0);
+    assert(thumb1_codegen_prologue(code, sizeof(code), 0, 3) == 0);
+    assert(thumb1_codegen_epilogue(code, sizeof(code), 0, 5) == 0);
+    assert(thumb1_codegen_prologue(code, sizeof(code), 0, 509) == 0);
     assert(thumb1_codegen_prologue(code, sizeof(code), 0, 0xffffffffu) == 0);
     assert(thumb1_codegen_prologue(code, 2, 0x30, 4) == 0);
     assert(thumb1_codegen_prologue(code, sizeof(code), 0x100, 0) == 0);
