@@ -5,9 +5,12 @@ a reference and bootstrap source, not a compatibility boundary.
 
 ## Repositories and ownership
 
-- `vendor/pokeemerald` is the game source baseline. Game-specific changes
-  belong in the game tree: build orchestration, compiler flags, runtime/startup
-  integration, linker script, and ROM validation.
+- `vendor/pokeemerald` is the pristine, unmodified source baseline.
+- `work/pokeemerald-tcc` is recreated from the baseline and receives all
+  game-side compiler/build changes. The copy operation refuses a dirty
+  baseline, so upstream is never rewritten in place.
+- Game-specific changes belong in that working copy: build orchestration,
+  compiler flags, runtime/startup integration, linker script, and ROM checks.
 - `vendor/tcc` is the compiler source baseline. Compiler changes belong in
   TinyCC source files and its own tests/build configuration. Do not maintain a
   patch queue or apply generated diffs at build time.
@@ -51,8 +54,12 @@ by the configured `arm-none-eabi-gcc`.
    convention. No floating point operation may silently use VFP/FPA.
 5. Provide a compiler-driver interface usable by the game's actual build
    rules, including dependency generation and assembler/linker handoff.
-6. Modify the game build system to consume the compiler and verify every
-   translation unit, link, ROM checksum, and emulator boot.
+6. Build the pristine source with its original GCC toolchain and record a
+   SHA-256 manifest including source commit and compiler/binutils versions.
+7. Recreate the separate modified Emerald tree, compile with TinyCC, and
+   require the output ROM hash to match the pristine reference.
+8. Verify emitted Thumb assembly with a strict disassembler and Unicorn
+   execution harness; boot the complete ROM in source-built mGBA.
 
 ## Conformance gates
 
@@ -63,8 +70,9 @@ by the configured `arm-none-eabi-gcc`.
   newer than ARMv4T/Thumb-1.
 - Object tests: inspect ELF flags, symbol types, mapping symbols, and all
   relocations; link mixed ARM/Thumb test objects.
-- Integration tests: clean shallow bootstrap, full modern ROM build, expected
-  ROM size/hash, and emulator boot to the title screen.
+- Integration tests: clean shallow bootstrap, unchanged pristine source,
+  full modern ROM build, recorded baseline SHA-256 match, Unicorn assembly
+  execution, and mGBA boot to the title screen.
 
 ## Non-goals
 
