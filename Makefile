@@ -6,7 +6,7 @@ POKEEMERALD_DIR := vendor/pokeemerald
 TCC_DIR := vendor/tcc
 TCC_PREFIX := $(CURDIR)/build/tcc-host
 
-.PHONY: all setup pokeemerald tcc-source tcc tcc-arm modern clean
+.PHONY: all setup pokeemerald tcc-source tcc tcc-arm tcc-gba-check modern clean
 
 all: modern
 
@@ -35,6 +35,11 @@ tcc: tcc-source
 # This is deliberately separate from 'modern': it is not a Thumb compiler.
 tcc-arm: tcc
 	sh ./scripts/build-tcc-arm.sh "$(TCC_DIR)"
+
+# Runs ABI/object conformance probes against an explicitly selected GBA TCC.
+# Set TCC_GBA_CC to the compiler under development; this does not imply support.
+tcc-gba-check: tcc-source
+	sh ./tests/tcc-gba/run.sh
 
 modern: setup tcc
 	sh ./scripts/build-modern.sh "$(POKEEMERALD_DIR)" "$(TCC_PREFIX)/bin/tcc"
