@@ -155,7 +155,7 @@ DEF(TOK___va_arg, "__va_arg")
 
 /* pragma */
 DEF(TOK_pack, "pack")
-#if !defined(TCC_TARGET_I386) && !defined(TCC_TARGET_X86_64)
+#if !defined(TCC_TARGET_I386) && !defined(TCC_TARGET_X86_64) && !defined(TCC_TARGET_ARM)
 /* already defined for assembler */
 DEF(TOK_ASM_push, "push")
 DEF(TOK_ASM_pop, "pop")
