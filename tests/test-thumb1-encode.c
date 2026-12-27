@@ -54,7 +54,7 @@ int main(void)
     assert(thumb1_ldr_str_sp(&op, 0, 0, 0) && op == 0x9000);
     assert(!thumb1_ldr_str_sp(&op, 1, 8, 0));
     assert(!thumb1_ldr_str_sp(&op, 0, 0, 2));
-    assert(thumb1_ldr_str_reg(&op, 0, 1, 2, 3, 4, 0) && op == 0x5091);
+    assert(thumb1_ldr_str_reg(&op, 0, 1, 2, 3, 4, 0) && op == 0x50d1);
     assert(thumb1_ldr_str_reg(&op, 1, 1, 2, 3, 1, 1) && op == 0x56d1);
     assert(thumb1_ldr_str_reg(&op, 1, 1, 2, 3, 2, 1) && op == 0x5ed1);
     assert(!thumb1_ldr_str_reg(&op, 0, 1, 2, 3, 1, 1));
