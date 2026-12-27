@@ -1,15 +1,24 @@
 # MIPS Allegrex backend foundation
 
-This directory starts the PSP MIPS backend with bounds-checked MIPS32 instruction
-encoders and explicit little-endian instruction serialization. It currently
-covers the common R, signed-I, unsigned-I, and J encoding formats.
+This directory contains bounds-checked MIPS32 instruction encoders and
+explicit little-endian instruction serialization. It covers common R, signed-I,
+unsigned-I, and J instruction formats.
 
-This is **not yet an integrated TinyCC backend**: it is not included in
-libtcc's CMake source list, does not perform register allocation or instruction
-selection, and does not implement MIPS ELF relocations, the O32 ABI, Allegrex
-VFPU instructions, or PSP PRX metadata. Keeping it isolated prevents a
-partially implemented target from being advertised as usable.
+It also contains an isolated ELF32 relocation primitive layer for the initial
+PSP linker subset: `R_MIPS_32`, `R_MIPS_26`, `R_MIPS_HI16`,
+`R_MIPS_LO16`, and `R_MIPS_PC16`. The implementation checks alignment,
+jump-region constraints, branch displacement range, and preserves the original
+word on failure. HI16 applies the carry adjustment required when its matching
+LO16 is sign-extended.
 
-The encoder intentionally rejects out-of-range fields and jump targets outside
-the 256 MiB region selected by PC+4. It emits instruction bytes little-endian,
-as required by PSP MIPS ELF.
+The encoder and relocation tests run from `make test` and in the GCC/Clang
+CI matrix.
+
+This is **not yet an integrated TinyCC backend**: these sources are not wired
+into libtcc's target code-generation or ELF writer paths. There is no MIPS
+register allocator or instruction selector, complete assembler, O32 ABI,
+general ELF object writer/linker, Allegrex VFPU support, or PSP PRX metadata
+writer. The isolated primitives are tested, but `make tcc-psp` and
+`make tcc-psp-prx` correctly remain fail-closed until those pieces exist.
+
+The encoder emits instruction bytes little-endian as required by PSP MIPS ELF.
