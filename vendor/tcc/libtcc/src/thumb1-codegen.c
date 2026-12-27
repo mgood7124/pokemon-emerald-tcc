@@ -144,3 +144,27 @@ size_t thumb1_codegen_return_binary_args(uint8_t *out, size_t capacity,
     thumb1_write16(out + 2, bx);
     return 4;
 }
+
+/*
+ * Emit an AAPCS equality predicate: return (r0 == r1) ? 1 : 0.
+ * The conditional branch is local and its displacement is fixed from the
+ * branch instruction's architectural PC (instruction address + 4).
+ */
+size_t thumb1_codegen_return_equal_args(uint8_t *out, size_t capacity)
+{
+    uint16_t cmp, branch, zero, one, bx;
+    if (!out || capacity < 12 ||
+        !thumb1_alu_reg(&cmp, 10, 0, 1) ||
+        !thumb1_cond_branch(&branch, 1, 2) ||
+        !thumb1_mov_imm(&zero, 0, 0) ||
+        !thumb1_mov_imm(&one, 0, 1) ||
+        !thumb1_bx(&bx, 14))
+        return 0;
+    thumb1_write16(out, cmp);
+    thumb1_write16(out + 2, branch);
+    thumb1_write16(out + 4, zero);
+    thumb1_write16(out + 6, bx);
+    thumb1_write16(out + 8, one);
+    thumb1_write16(out + 10, bx);
+    return 12;
+}

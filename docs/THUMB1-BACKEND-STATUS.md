@@ -14,7 +14,8 @@ little-endian instruction streams for these leaf-function shapes:
 - return an existing low register in r0;
 - return the sum of two 8-bit immediates in r0;
 - add the first two AAPCS integer arguments (`r0 += r1`) and return in `r0`;
-- lower two-argument ADD, SUB, AND, EOR, ORR, MUL, and BIC operations.
+- lower two-argument ADD, SUB, AND, EOR, ORR, MUL, and BIC operations;
+- compare the first two AAPCS arguments for equality and return 0/1 using a local conditional branch.
 
 The immediate arithmetic sequence is `MOV r0, #lhs; ADD r0, #rhs; BX LR`.
 The two-argument addition uses the Thumb-1 three-register ADD format
@@ -45,7 +46,8 @@ The next stages are:
    AAPCS/ARM EABI stack alignment.
 3. Add Thumb-1 lowering for general arithmetic, comparisons, memory accesses,
    calls, and compiler-generated helper calls.
-4. Add mode-aware local branch fixups, literal pools, ELF Thumb symbol tagging,
+4. Generalize local branch fixups beyond the fixed equality-predicate example,
+   then add literal pools, ELF Thumb symbol tagging,
    and relocation tests. Existing ARM linker support for some Thumb
    relocations does not make compiler output Thumb-capable.
 5. Add end-to-end C compilation tests that inspect ELF attributes, symbol

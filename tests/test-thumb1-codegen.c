@@ -10,6 +10,14 @@ int main(void)
     const uint8_t return_r3[] = { 0x18, 0x00, 0x70, 0x47 };
     const uint8_t return_r0[] = { 0x70, 0x47 };
     const uint8_t return_sum_args[] = { 0x08, 0x18, 0x70, 0x47 };
+    const uint8_t return_equal_args[] = {
+        0x88, 0x42, /* cmp r0, r1 */
+        0x01, 0xd1, /* bne +2 (to true case) */
+        0x00, 0x20, /* mov r0, #0 */
+        0x70, 0x47, /* bx lr */
+        0x01, 0x20, /* mov r0, #1 */
+        0x70, 0x47  /* bx lr */
+    };
     const uint8_t return_sub_args[] = { 0x08, 0x1a, 0x70, 0x47 };
     const uint8_t return_sum[] = {
         0x05, 0x20, /* mov r0, #5 */
@@ -33,6 +41,9 @@ int main(void)
     assert(thumb1_codegen_return_sum_args(code, sizeof(code)) == 4);
     assert(memcmp(code, return_sum_args, sizeof(return_sum_args)) == 0);
     assert(thumb1_codegen_return_sum_args(code, 3) == 0);
+    assert(thumb1_codegen_return_equal_args(code, sizeof(code)) == 0);
+    assert(thumb1_codegen_return_equal_args(code, 12) == 12);
+    assert(memcmp(code, return_equal_args, sizeof(return_equal_args)) == 0);
     assert(thumb1_codegen_return_binary_args(code, sizeof(code), 1) == 4);
     assert(memcmp(code, return_sub_args, sizeof(return_sub_args)) == 0);
     assert(thumb1_codegen_return_binary_args(code, sizeof(code), 2) == 4);
