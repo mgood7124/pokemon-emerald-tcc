@@ -86,7 +86,7 @@ psp-sdk-check:
 	@PSPSDK_ROOT="$(PSPSDK_ROOT)" PSP_OUTPUT_KIND="$(PSP_OUTPUT_KIND)" sh ./scripts/psp-sdk-config.sh >/dev/null
 
 psp-sdk-flags:
-	@PSPSDK_ROOT="$(PSPSDK_ROOT)" sh ./scripts/psp-sdk-config.sh
+	@PSPSDK_ROOT="$(PSPSDK_ROOT)" PSP_OUTPUT_KIND="$(PSP_OUTPUT_KIND)" sh ./scripts/psp-sdk-config.sh
 
 tcc-psp: psp-sdk-check
 	@echo "PSPSDK validated. TCC target remains unavailable: integrated MIPS Allegrex code generation and PSP ABI/linker are incomplete." >&2
