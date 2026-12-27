@@ -175,6 +175,6 @@ jobs:
             -DTCC_TARGET=X86_64 \
             -DBUILD_TESTING=ON
           cmake --build build/thumb1-ci --target test-thumb1-encode test-thumb1-codegen --parallel
-          ctest --test-dir build/thumb1-ci --output-on-failure -R '^thumb1-(encode|codegen)
+          ctest --test-dir build/thumb1-ci --output-on-failure -R "^thumb1-(encode|codegen)$"
 
 
