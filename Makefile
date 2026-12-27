@@ -11,7 +11,7 @@ TCC_GBA_PREFIX := $(CURDIR)/build/tcc-gba
 MGBA_DIR := vendor/mgba
 MGBA_BUILD := $(CURDIR)/build/mgba
 
-.PHONY: all setup pokeemerald prepare-pokeemerald emerald-copy baseline-rom verify-rom tcc-source tcc tcc-arm tcc-gba-check test mgba-source mgba modern clean
+.PHONY: all setup pokeemerald prepare-pokeemerald emerald-copy baseline-rom verify-rom tcc-source tcc tcc-arm tcc-gba-check test mgba-source mgba run-mgba modern clean
 
 all: modern
 
@@ -50,6 +50,9 @@ mgba-source:
 mgba: mgba-source
 	cmake -S "$(MGBA_DIR)" -B "$(MGBA_BUILD)" -DBUILD_QT=OFF -DBUILD_SDL=ON -DBUILD_LIBRETRO=OFF -DBUILD_TEST=OFF
 	cmake --build "$(MGBA_BUILD)" --parallel
+
+run-mgba: mgba
+	sh ./scripts/run-mgba.sh "$(ROM)"
 
 tcc-source:
 	@if [ ! -d "$(TCC_DIR)/.git" ]; then \
