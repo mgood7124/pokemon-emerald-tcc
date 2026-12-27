@@ -15,7 +15,7 @@ TCC_GBA_PREFIX := $(CURDIR)/build/tcc-gba
 MGBA_DIR := vendor/mgba
 MGBA_BUILD := $(CURDIR)/build/mgba
 
-.PHONY: all setup pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc-selfhost tcc tcc-arm tcc-gba-check test mgba-source mgba run-mgba modern clean
+.PHONY: all setup pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc-selfhost tcc tcc-arm tcc-gba-check tcc-production-audit test mgba-source mgba run-mgba modern clean
 
 # Default development setup builds a native TCC; it does not pretend the
 # unfinished GBA backend can already produce an Emerald ROM.
