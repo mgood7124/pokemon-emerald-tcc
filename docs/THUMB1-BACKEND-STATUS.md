@@ -17,7 +17,9 @@ little-endian instruction streams for these leaf-function shapes:
 - lower two-argument ADD, SUB, AND, EOR, ORR, MUL, and BIC operations;
 - compare the first two AAPCS arguments with any Thumb condition code (EQ through LE) and return 0/1 using a local conditional branch;
 - perform indexed byte, halfword, and word loads (including signed byte/halfword loads) using AAPCS base/offset arguments;
-- perform indexed byte, halfword, and word stores using AAPCS base/offset/value arguments, returning the stored value;\n- lower variable LSL, LSR, ASR and ROR operations on the first two AAPCS arguments;\n- lower unary NEG and MVN operations on r0.
+- perform indexed byte, halfword, and word stores using AAPCS base/offset/value arguments, returning the stored value;
+- lower variable LSL, LSR, ASR and ROR operations on the first two AAPCS arguments;
+- lower unary NEG and MVN operations on r0.
 
 The immediate arithmetic sequence is `MOV r0, #lhs; ADD r0, #rhs; BX LR`.
 The two-argument addition uses the Thumb-1 three-register ADD format
