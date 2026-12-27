@@ -64,8 +64,7 @@ int thumb1_cmp_imm(uint16_t *out, unsigned rn, unsigned imm8)
 /* High-register ADD/CMP/MOV. opcode is 0, 1, or 2 respectively. */
 int thumb1_hi_reg(uint16_t *out, unsigned opcode, unsigned rd, unsigned rm)
 {
-    if (!out || opcode > 2 || rd > 15 || rm > 15 ||
-        (rd < 8 && rm < 8)) return 0;
+    if (!out || opcode > 2 || rd > 15 || rm > 15) return 0;
     *out = (uint16_t)(0x4400u | (opcode << 8) |
                       ((rd & 8u) << 4) | ((rm & 8u) << 3) |
                       ((rm & 7u) << 3) | (rd & 7u));
