@@ -4,7 +4,7 @@
 #define MIPS_FP 30u
 #define MIPS_RA 31u
 #define MIPS_O32_MIN_FRAME 16u
-#define MIPS_MAX_FRAME 32768u
+#define MIPS_MAX_FRAME 32760u
 
 static int valid_frame(const TCCMipsCodeBuffer *buffer, unsigned frame_size)
 {
@@ -46,7 +46,7 @@ int tcc_mips_emit_o32_epilogue(TCCMipsCodeBuffer *buffer,
     size_t start;
     if (!valid_frame(buffer, frame_size) ||
         buffer->capacity - buffer->offset <
-            8u + (restore_fp ? 4u : 0u) + (restore_ra ? 4u : 0u))
+            12u + (restore_fp ? 4u : 0u) + (restore_ra ? 4u : 0u))
         return 0;
     start = buffer->offset;
     if ((restore_fp && !tcc_mips_emit_lw(buffer, MIPS_FP, MIPS_SP,
