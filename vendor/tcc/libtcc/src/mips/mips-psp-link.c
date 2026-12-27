@@ -163,7 +163,8 @@ int tcc_mips_psp_link_text(const uint8_t *text, size_t text_size,
     }
 
     image.load_address = config->load_address;
-    image.entry_address = config->load_address + config->entry_offset;
+    image.machine_flags = 0;
+    image.entry_offset = config->entry_offset;
     result = tcc_mips_psp_elf32_write_image(linked, text_size, NULL, 0, 0,
                                              &image, output, capacity, written);
 done:
