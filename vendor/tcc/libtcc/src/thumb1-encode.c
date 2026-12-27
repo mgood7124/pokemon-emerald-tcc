@@ -90,6 +90,60 @@ int thumb1_adr(uint16_t *out, unsigned rd, unsigned byte_offset)
 }
 
 
+
+/* ADD Rd, SP, #imm: imm is a byte offset, scaled by four. */
+int thumb1_add_sp(uint16_t *out, unsigned rd, unsigned byte_offset)
+{
+    if (!out || rd > 7 || (byte_offset & 3u) || byte_offset > 1020)
+        return 0;
+    *out = (uint16_t)(0xa800u | (rd << 8) | (byte_offset >> 2));
+    return 1;
+}
+
+/* ADD/SUB SP, #imm7*4. */
+int thumb1_adjust_sp(uint16_t *out, unsigned byte_offset, int subtract)
+{
+    if (!out || (byte_offset & 3u) || byte_offset > 508)
+        return 0;
+    *out = (uint16_t)(0xb000u | (subtract ? 0x0080u : 0) |
+                      (byte_offset >> 2));
+    return 1;
+}
+
+/* LDR/STR Rd, [SP, #imm8*4]. */
+int thumb1_ldr_str_sp(uint16_t *out, int load, unsigned rd,
+                      unsigned byte_offset)
+{
+    if (!out || rd > 7 || (byte_offset & 3u) || byte_offset > 1020)
+        return 0;
+    *out = (uint16_t)((load ? 0x9800u : 0x9000u) |
+                      (rd << 8) | (byte_offset >> 2));
+    return 1;
+}
+
+/* Register-offset transfers: STR/STRH/STRB/LDRSB/LDR/LDRH/LDRB/LDRSH. */
+int thumb1_ldr_str_reg(uint16_t *out, int load, unsigned rd, unsigned rb,
+                       unsigned ro, unsigned width, int sign_extend)
+{
+    unsigned opcode;
+    if (!out || rd > 7 || rb > 7 || ro > 7 ||
+        (width != 1 && width != 2 && width != 4))
+        return 0;
+    if (sign_extend) {
+        if (!load || width == 4) return 0;
+        opcode = width == 1 ? 3u : 7u;
+    } else if (width == 1) {
+        opcode = load ? 6u : 4u;
+    } else if (width == 2) {
+        opcode = load ? 5u : 2u;
+    } else {
+        opcode = load ? 1u : 0u;
+    }
+    *out = (uint16_t)(0x5000u | (opcode << 9) |
+                      (ro << 6) | (rb << 3) | rd);
+    return 1;
+}
+
 int thumb1_mov_imm(uint16_t *out, unsigned rd, unsigned imm8)
 {
     if (!out || rd > 7 || imm8 > 255) return 0;
