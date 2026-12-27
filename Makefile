@@ -133,7 +133,7 @@ thumb1-cmake-test: tcc-source
 		-DCMAKE_BUILD_TYPE=Release -DTCC_TARGET=X86_64 \
 		-DBUILD_TESTING=ON
 	cmake --build "$(CURDIR)/build/thumb1-cmake-test" --target test-thumb1-encode test-thumb1-codegen --parallel
-	ctest --test-dir "$(CURDIR)/build/thumb1-cmake-test" --output-on-failure -R '^thumb1-(encode|codegen)
+	ctest --test-dir "$(CURDIR)/build/thumb1-cmake-test" --output-on-failure -R '^thumb1-(encode|codegen)$'
 arm-thumb-mode-test: tcc-arm
 	sh ./tests/test-arm-thumb-mode.sh "$(CURDIR)/build/tcc-arm/bin/tcc"
 
