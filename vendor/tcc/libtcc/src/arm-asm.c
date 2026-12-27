@@ -35,6 +35,20 @@ ST_FUNC void gen_le32(int c);
 #define USING_GLOBALS
 #include "tcc.h"
 
+/* Compatibility helpers for the 0.9.27 core. */
+static void arm_cstr_printf(CString *cstr, const char *fmt, ...)
+{
+    char buf[256];
+    va_list ap;
+    int len;
+    va_start(ap, fmt);
+    len = vsnprintf(buf, sizeof(buf), fmt, ap);
+    va_end(ap);
+    if (len < 0)
+        tcc_error("failed to format ARM assembly operand");
+    cstr_cat(cstr, buf, len < (int)sizeof(buf) ? len : (int)sizeof(buf) - 1);
+}
+
 enum {
     OPT_REG32,
     OPT_REGSET32,
@@ -2631,15 +2645,15 @@ ST_FUNC void subst_asm_operand(CString *add_str, SValue *sv, int modifier)
         val = sv->c.i;
         if (modifier == 'n')
             val = -val;
-        cstr_printf(add_str, "%d", val);
+        arm_cstr_printf(add_str, "%d", val);
       no_offset:;
     } else if ((r & VT_VALMASK) == VT_LOCAL) {
-        cstr_printf(add_str, "[fp,#%d]", (int) sv->c.i);
+        arm_cstr_printf(add_str, "[fp,#%d]", (int) sv->c.i);
     } else if (r & VT_LVAL) {
         reg = r & VT_VALMASK;
         if (reg >= VT_CONST)
-            tcc_internal_error("");
-        cstr_printf(add_str, "[%s]",
+            tcc_error("internal error in ARM inline assembly operand");
+        arm_cstr_printf(add_str, "[%s]",
                  get_tok_str(TOK_ASM_r0 + reg, NULL));
     } else {
         /* register case */
