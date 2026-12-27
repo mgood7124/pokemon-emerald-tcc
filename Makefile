@@ -69,8 +69,8 @@ tcc-bootstrap: tcc-source
 
 tcc: tcc-bootstrap
 
-tcc-arm: tcc
-	sh ./scripts/build-tcc-arm.sh "$(TCC_DIR)"
+tcc-arm: tcc-source
+	BOOTSTRAP_CC="$(BOOTSTRAP_CC)" sh ./scripts/build-tcc-arm.sh "$(TCC_DIR)" "$(CURDIR)/build/tcc-arm" "$(CURDIR)/build/tcc-arm-cmake" "$(BOOTSTRAP_CC)"
 
 tcc-gba-check: tcc-source
 	sh ./tests/tcc-gba/run.sh
