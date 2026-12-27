@@ -85,6 +85,14 @@ separately and put its binaries on `PATH`. Check availability with:
 command -v arm-none-eabi-as arm-none-eabi-ar arm-none-eabi-ld arm-none-eabi-objcopy
 ```
 
+If you have devkitARM installed outside `PATH`, set `DEVKITARM` before
+building; the helper prepends its `bin` directory automatically:
+
+```sh
+export DEVKITARM=/path/to/devkitARM
+make agbcc
+```
+
 Some upstream host utilities or emulator frontends may need Termux-specific
 dependency adjustments; a desktop mGBA SDL/Qt frontend is not required for the
 core compiler/ROM build. Do not assume that a successful host TinyCC build
