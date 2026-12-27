@@ -28,7 +28,19 @@ size_t thumb1_codegen_return_sum_imm8(uint8_t *out, size_t capacity,
 /* Emit the AAPCS two-argument leaf: add r0, r0, r1; bx lr. */
 size_t thumb1_codegen_return_sum_args(uint8_t *out, size_t capacity);
 
-/*\n * Emit an AAPCS Thumb function frame. saved_regs is the r0-r7 mask to\n * preserve; LR is always saved and restored through PC. local_bytes is\n * rounded up as needed so SP remains 8-byte aligned at calls. The frame\n * adjustment is limited to one Thumb-1 ADD/SUB SP immediate (0..508).\n * Returns total bytes emitted, or 0 for invalid input/capacity.\n */\nsize_t thumb1_codegen_prologue(uint8_t *out, size_t capacity,\n                               uint16_t saved_regs, unsigned local_bytes);\nsize_t thumb1_codegen_epilogue(uint8_t *out, size_t capacity,\n                               uint16_t saved_regs, unsigned local_bytes);\n\n/* Emit ADD, SUB, AND, EOR, ORR, MUL or BIC on AAPCS arguments r0/r1. */
+/*
+ * Emit an AAPCS Thumb function frame. saved_regs is the r0-r7 mask to
+ * preserve; LR is always saved and restored through PC. local_bytes is
+ * rounded up as needed so SP remains 8-byte aligned at calls. The frame
+ * adjustment is limited to one Thumb-1 ADD/SUB SP immediate (0..508).
+ * Returns total bytes emitted, or 0 for invalid input/capacity.
+ */
+size_t thumb1_codegen_prologue(uint8_t *out, size_t capacity,
+                               uint16_t saved_regs, unsigned local_bytes);
+size_t thumb1_codegen_epilogue(uint8_t *out, size_t capacity,
+                               uint16_t saved_regs, unsigned local_bytes);
+
+/* Emit ADD, SUB, AND, EOR, ORR, MUL or BIC on AAPCS arguments r0/r1. */
 size_t thumb1_codegen_return_binary_args(uint8_t *out, size_t capacity,
                                          unsigned operation);
 
