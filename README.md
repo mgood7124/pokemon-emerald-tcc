@@ -23,10 +23,12 @@ from the pristine checkout before the modified build.
 
 There are deliberately two different build paths:
 
-1. **Original verification:** `make verify-rom` runs upstream's original
-   non-modern `make compare` target in `vendor/pokeemerald`. That target
-   builds `pokeemerald.gba` with the original agbcc path and checks it against
-   upstream's committed `rom.sha1` (`f3ae088181bf583e55daf962a92bb46f4f1d07b7`).
+1. **Original verification:** `make verify-rom` first builds pret/agbcc from
+   source using the Termux helper, installs it into the pristine
+   `vendor/pokeemerald` checkout, then runs upstream's original non-modern
+   `make compare` target. That builds `pokeemerald.gba` with agbcc and checks
+   it against upstream's committed `rom.sha1`
+   (`f3ae088181bf583e55daf962a92bb46f4f1d07b7`).
 2. **Modified Emerald:** after the original checksum passes, the project
    recreates `work/pokeemerald-tcc`, applies the modern Makefile integration,
    and runs `make modern` there using `TCC_GBA_BIN`.
@@ -39,6 +41,7 @@ assembly, link, and emulator checks independently.
 Useful commands:
 
 ```sh
+make agbcc              # build/install pret/agbcc into pristine checkout
 make baseline-rom       # upstream original build + official SHA-1 check
 make prepare-pokeemerald
 make verify-rom         # original verification, then modified modern build
@@ -58,15 +61,28 @@ pkg install git make python clang binutils coreutils
 ```
 
 The project scripts use POSIX shell, Python 3, Make, Git and standard checksum
-utilities. The original upstream comparison additionally needs pret's
-agbcc build prerequisites. The modified modern path needs an ARM bare-metal
-GNU toolchain (assembler, linker, objcopy and related runtime libraries) and
-the in-development GBA TinyCC backend. Install the ARM toolchain packages
+utilities. The original verification now has a dedicated
+`scripts/build-agbcc-termux.sh` helper. It clones the official pret/agbcc
+source, fixes its POSIX-shell redirection and hard-coded i386 host setting,
+builds its legacy GCC components, and installs the resulting tools into the
+pristine checkout. It requires `clang`, `clang++`, and ARM bare-metal
+assembler/archive tools (`arm-none-eabi-as` and `arm-none-eabi-ar`). The
+legacy GCC bootstrap is serial in upstream's build script and can take a
+while; this is not a quick compiler build.
+
+The old configure scripts may still reject a modern Android host triplet.
+Override `AGBCC_BUILD_HOST` if the configure host needs adjustment. If the
+native Termux bootstrap fails on an unsupported host/configuration, use a
+Debian/Ubuntu environment under `proot-distro` as the compatibility fallback;
+the helper does not silently substitute another compiler. The modified modern
+path separately needs an ARM bare-metal GNU toolchain (assembler, linker,
+objcopy and related runtime libraries) and the in-development GBA TinyCC
+backend. Install the ARM toolchain packages
 available for your Termux repository, or build/provide that toolchain
 separately and put its binaries on `PATH`. Check availability with:
 
 ```sh
-command -v arm-none-eabi-gcc arm-none-eabi-as arm-none-eabi-ld arm-none-eabi-objcopy
+command -v arm-none-eabi-as arm-none-eabi-ar arm-none-eabi-ld arm-none-eabi-objcopy
 ```
 
 Some upstream host utilities or emulator frontends may need Termux-specific
