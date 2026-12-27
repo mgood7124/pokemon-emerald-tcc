@@ -42,6 +42,40 @@ if(WIN32)
     list(APPEND LIBTCC_CORE_SRC ./src/win32/tccpe.c)
 endif()
 
+# Keep the standalone Allegrex backend primitives in the native CMake
+# build even before the backend is wired into libtcc's compiler pipeline.
+# This makes their headers/objects consumable by TCC-side integration work
+# without requiring a PSP cross toolchain.
+option(TCC_BUILD_MIPS_PSP_BACKEND "Build the standalone MIPS/Allegrex backend foundation" ON)
+if(TCC_BUILD_MIPS_PSP_BACKEND)
+    add_library(tcc-mips-psp-backend STATIC
+        src/mips/mips-encode.c
+        src/mips/mips-reloc.c
+        src/mips/mips-abi.c
+        src/mips/mips-codegen.c
+        src/mips/mips-frame.c
+        src/mips/mips-call.c
+        src/mips/mips-param.c
+        src/mips/mips-return.c
+        src/mips/mips-elf32.c
+        src/mips/mips-psp-elf.c
+    )
+    target_include_directories(tcc-mips-psp-backend
+        PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/mips
+    )
+    set_target_properties(tcc-mips-psp-backend PROPERTIES
+        C_STANDARD 99
+        C_STANDARD_REQUIRED ON
+        POSITION_INDEPENDENT_CODE ON
+        OUTPUT_NAME tcc-mips-psp
+    )
+    install(TARGETS tcc-mips-psp-backend
+        ARCHIVE DESTINATION lib
+        LIBRARY DESTINATION lib
+        RUNTIME DESTINATION bin
+    )
+endif()
+
 add_library(libtcc SHARED
     ${LIBTCC_CORE_SRC}
     ${LIBTCC_CORE_HEADERS}
