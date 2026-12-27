@@ -15,7 +15,7 @@ MGBA_BUILD := $(CURDIR)/build/mgba
 PSPSDK_ROOT ?= $(if $(PSPDEV),$(PSPDEV)/psp/sdk,)
 PSP_OUTPUT_KIND ?= elf
 
-.PHONY: all setup psp-sdk-source psp-sdk-check psp-sdk-flags pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc tcc-arm tcc-gba-check tcc-production-audit test mgba-source mgba run-mgba modern clean
+.PHONY: all setup tcc-psp-backend psp-sdk-source psp-sdk-check psp-sdk-flags pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc tcc-arm tcc-gba-check tcc-production-audit test mgba-source mgba run-mgba modern clean
 
 all: tcc-bootstrap
 
@@ -69,6 +69,16 @@ run-mgba: mgba
 # The host compiler is used only by CMake to build native TCC.
 tcc-bootstrap: tcc-source
 	BOOTSTRAP_CC="$(BOOTSTRAP_CC)" sh ./scripts/bootstrap-tcc.sh "$(TCC_DIR)" "$(TCC_BOOTSTRAP_PREFIX)" "$(TCC_BOOTSTRAP_BUILD)" "$(BOOTSTRAP_CC)"
+
+# Build the isolated Allegrex encoder/ABI/ELF foundation as a native static
+# library. This does not claim that libtcc's C compiler can target MIPS yet.
+tcc-psp-backend: tcc-source
+	cmake -S "$(TCC_DIR)" -B "$(CURDIR)/build/tcc-psp-backend-cmake" \
+		-DCMAKE_C_COMPILER="$(BOOTSTRAP_CC)" \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DTCC_TARGET=X86_64 \
+		-DTCC_BUILD_MIPS_PSP_BACKEND=ON
+	cmake --build "$(CURDIR)/build/tcc-psp-backend-cmake" --target tcc-mips-psp-backend --parallel
 
 tcc: tcc-bootstrap
 
