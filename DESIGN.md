@@ -30,8 +30,6 @@ The first supported target is the Game Boy Advance ARM7TDMI:
   selected assembler/linker.
 - Floating point: software floating point; no FPA or VFP instructions and no
   VFP register argument convention.
-- Object format: ELF32 little-endian ARM with correct Thumb function symbols,
-  mapping symbols, relocations, and interworking semantics.
 - Link: GNU-compatible ELF objects and the game's linker script. The linker
   remains a separate tool initially; compiler and assembler output must agree
   on relocations and symbol state.
