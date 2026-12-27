@@ -5,6 +5,21 @@
 int main(void)
 {
     uint16_t op;
+    assert(thumb1_cond_branch(&op, 0, -4) && op == 0xd0fe);
+    assert(thumb1_cond_branch(&op, 1, 254) && op == 0xd17f);
+    assert(!thumb1_cond_branch(&op, 14, 0));
+    assert(!thumb1_cond_branch(&op, 0, 256));
+    assert(thumb1_add_sub_reg(&op, 0, 1, 2, 0, 0) && op == 0x1888);
+    assert(thumb1_add_sub_reg(&op, 0, 1, 7, 1, 1) && op == 0x1fC8);
+    assert(thumb1_shift_imm(&op, 0, 0, 1, 4) && op == 0x0108);
+    assert(thumb1_shift_imm(&op, 1, 2, 3, 32) && op == 0x0a1a);
+    assert(!thumb1_shift_imm(&op, 0, 0, 1, 32));
+    assert(thumb1_cmp_imm(&op, 3, 255) && op == 0x2bff);
+    assert(thumb1_hi_reg(&op, 2, 8, 14) && op == 0x46f0);
+    assert(thumb1_ldr_literal(&op, 2, 1020) && op == 0x4aff);
+    assert(thumb1_adr(&op, 7, 4) && op == 0xa701);
+    assert(!thumb1_ldr_literal(&op, 8, 0));
+    assert(!thumb1_adr(&op, 0, 2));
     assert(thumb1_mov_imm(&op, 0, 42) && op == 0x202a);
     assert(thumb1_add_imm(&op, 7, 255) && op == 0x37ff);
     assert(thumb1_sub_imm(&op, 1, 3) && op == 0x3903);
