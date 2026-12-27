@@ -104,14 +104,15 @@ int tcc_mips_psp_elf32_write_image(const uint8_t *text, size_t text_size,
         return TCC_MIPS_PSP_ELF_OVERFLOW;
     data_memsz = data_size + bss_size;
     if (config->load_address > UINT32_MAX - (uint32_t)text_size ||
-        config->load_address + (uint32_t)text_size > UINT32_MAX - (uint32_t)(data_off - (ELF_LOAD_OFFSET + text_size)))
+        data_off > UINT32_MAX - config->load_address ||
+        data_size > UINT32_MAX - data_off)
         return TCC_MIPS_PSP_ELF_OVERFLOW;
-    data_vaddr = (config->load_address + (uint32_t)data_off);
+    data_vaddr = config->load_address + (uint32_t)data_off;
     /* Keep virtual and file offsets congruent and place data on a page boundary. */
     if ((data_vaddr & (ELF_ALIGN - 1u)) != 0 ||
         data_vaddr > UINT32_MAX - (uint32_t)data_memsz ||
         config->load_address > UINT32_MAX - config->entry_offset)
-        return TCC_MIPS_PSP_ELF_INVALID;
+        return TCC_MIPS_PSP_ELF_OVERFLOW;
     total = data_off + data_size;
     *written = total;
     if (output == NULL || capacity < total)
