@@ -1,10 +1,5 @@
 #include "mips-reloc.h"
 
-static int fits_signed16(int32_t value)
-{
-    return value >= -32768 && value <= 32767;
-}
-
 int tcc_mips_reloc_apply(unsigned type, uint32_t *word,
                          uint32_t value, uint32_t place)
 {
