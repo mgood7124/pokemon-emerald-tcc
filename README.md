@@ -34,10 +34,11 @@ make tcc-arm
 The ARM smoke test verifies that TinyCC emits an ARM ELF object. It exercises
 the existing ARM-state backend only; it is not evidence of Thumb support.
 
-The source preparers modify the checked-out upstream files directly and are
-idempotent. Run `make prepare-pokeemerald` to install the game's TinyCC `cc1`
-wrapper integration, or `make tcc` to apply the TinyCC source-side safety
-change and build the native compiler. `make test` runs the preparer unit tests.
+The source preparers modify the TinyCC checkout and a separate Emerald copy
+in place; both transformations are idempotent. Run `make prepare-pokeemerald`
+to create and prepare `work/pokeemerald-tcc`, or `make tcc` to apply the
+TinyCC source-side safety change and build the native compiler. `make test`
+runs the source-preparer and copy-isolation tests.
 
 ## GBA compiler conformance probes
 
@@ -91,9 +92,9 @@ stdout). The remaining work is the compiler itself: ARMv4T Thumb-1 code
 generation, the APCS/GNU soft-float calling convention, ELF/relocation
 correctness, and a compatible runtime. `make modern` looks for a dedicated
 `build/tcc-gba/bin/tcc`; it will not substitute the native host compiler or
-GCC for game C compilation. The `make modern` wrapper
-deliberately fails with a diagnostic until that work is complete; it will not
-silently substitute GCC.
+GCC for game C compilation. `make modern` first builds and hashes the untouched GCC baseline, then prepares
+the isolated TinyCC copy. It stops with a clear diagnostic if the dedicated GBA
+compiler is absent; it will not silently substitute GCC.
 
 ## Build the modern ROM
 
@@ -103,8 +104,8 @@ Once the missing backend and integration are implemented:
 make modern
 ```
 
-The expected output from the upstream modern target is
-`vendor/pokeemerald/pokeemerald_modern.gba`.
+The pristine reference ROM is `vendor/pokeemerald/pokeemerald_modern.gba`;
+the TinyCC candidate is `work/pokeemerald-tcc/pokeemerald_modern.gba`.
 
 ## Licensing
 
