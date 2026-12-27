@@ -24,9 +24,14 @@ An installed host compiler is permitted only to build the native TCC executable.
 BOOTSTRAP_CC=clang make tcc-bootstrap
 # or
 BOOTSTRAP_CC=gcc make tcc-bootstrap
+
+# Build a native TCC driver that emits 32-bit ARM-state ELF objects
+BOOTSTRAP_CC=clang make tcc-arm
 ```
 
 CMake builds and installs native TCC under `build/tcc-bootstrap`. The native compiler is intended to run on the host; the x86-64 backend macro in this fork selects the code-generation target and does not require an x86-64 host CPU. Termux/aarch64 compatibility still needs an actual build test and may require host-specific fixes.
+
+`make tcc-arm` uses the same host compiler only to build a native TCC executable configured for the ARM target. The current smoke test covers ARM-state C compilation, ARM assembly, and static ELF linking. It does not yet generate Thumb-1 code.
 
 The bootstrap compiler is never permitted to compile, assemble, or link Emerald target objects.
 
