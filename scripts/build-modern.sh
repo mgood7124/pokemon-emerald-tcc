@@ -10,6 +10,9 @@ if [ ! -f "$POKE_SRC/Makefile" ]; then
     echo "pokeemerald source not found at $POKE_SRC; run 'make pokeemerald' first." >&2
     exit 1
 fi
+# Apply the game-side source rewrite before attempting the compiler build.
+python3 "$ROOT/scripts/prepare-pokeemerald.py" "$POKE_SRC/Makefile"
+
 if [ ! -x "$TCC_GBA_BIN" ]; then
     cat >&2 <<EOF
 GBA-targeting TinyCC not found at $TCC_GBA_BIN.
@@ -20,10 +23,6 @@ soft-float ABI. This script will not fall back to arm-none-eabi-gcc.
 EOF
     exit 2
 fi
-
-# Modify the checked-out game source in place. The preparer is idempotent and
-# checks the expected upstream Makefile block before changing anything.
-python3 "$ROOT/scripts/prepare-pokeemerald.py" "$POKE_SRC/Makefile"
 
 (
     cd "$POKE_SRC"
