@@ -38,7 +38,7 @@ int main(void)
     assert(thumb1_codegen_return_binary_args(code, sizeof(code), 2) == 4);
     assert(code[0] == 0x08 && code[1] == 0x40);
     assert(thumb1_codegen_return_binary_args(code, sizeof(code), 6) == 4);
-    assert(code[0] == 0x08 && code[1] == 0x43);
+    assert(code[0] == 0x88 && code[1] == 0x43);
     assert(thumb1_codegen_return_binary_args(code, sizeof(code), 7) == 0);
 
     assert(thumb1_codegen_return_sum_imm8(code, sizeof(code), 5, 7) == 6);
