@@ -4,6 +4,7 @@ set -eu
 POKE_SRC=${1:-vendor/pokeemerald}
 TCC_GBA_BIN=${2:-build/tcc-gba/bin/tcc}
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+case "$TCC_GBA_BIN" in /*) ;; *) TCC_GBA_BIN="$ROOT/$TCC_GBA_BIN" ;; esac
 
 if [ ! -f "$POKE_SRC/Makefile" ]; then
     echo "pokeemerald source not found at $POKE_SRC; run 'make pokeemerald' first." >&2
