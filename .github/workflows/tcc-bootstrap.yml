@@ -15,6 +15,7 @@ on:
       - "tests/tcc-mips-frame.c"
       - "tests/tcc-mips-call.c"
       - "tests/tcc-mips-param.c"
+      - "tests/tcc-mips-return.c"
       - "tests/test-mips-encode.sh"
       - "scripts/build-tcc-arm.sh"
       - "Makefile"
