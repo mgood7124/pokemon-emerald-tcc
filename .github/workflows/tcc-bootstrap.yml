@@ -11,7 +11,7 @@ on:
       - "tests/tcc-mips-reloc.c"
       - "tests/tcc-mips-abi.c"
       - "tests/tcc-mips-elf32.c"
-      - "tests/tcc-mips-codegen.c"
+      - "tests/tcc-mips-codegen.c"\n      - "tests/tcc-mips-frame.c"
       - "tests/test-mips-encode.sh"
       - "scripts/build-tcc-arm.sh"
       - "Makefile"
