@@ -77,6 +77,13 @@ if(TCC_BUILD_MIPS_PSP_BACKEND)
     )
 endif()
 
+# ARMv4T Thumb-1 encoding primitives are isolated until the C backend,
+# assembler parser, mode-aware relocations and interworking are integrated.
+add_library(tcc-thumb1-encoder STATIC src/thumb1-encode.c)
+target_include_directories(tcc-thumb1-encoder PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+set_target_properties(tcc-thumb1-encoder PROPERTIES
+    C_STANDARD 99 C_STANDARD_REQUIRED ON POSITION_INDEPENDENT_CODE ON)
+
 add_library(libtcc SHARED
     ${LIBTCC_CORE_SRC}
     ${LIBTCC_CORE_HEADERS}
@@ -105,7 +112,7 @@ if(CMAKE_SYSTEM_NAME MATCHES "Linux")
     target_link_libraries(libtcc PRIVATE m dl)
 endif()
 
-install(TARGETS libtcc
+install(TARGETS tcc-thumb1-encoder ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)\n\ninstall(TARGETS libtcc
     RUNTIME DESTINATION bin
     LIBRARY DESTINATION lib
     ARCHIVE DESTINATION lib
