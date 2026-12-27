@@ -37,7 +37,7 @@ The bootstrap compiler is never permitted to compile, assemble, or link Emerald 
 
 ## Emerald production build
 
-`make tcc-modern` intentionally fails closed until TCC can preprocess, compile ARM7TDMI ARM/Thumb-1, assemble the project's sources, link the required ELF sections and relocations, provide the GBA runtime, and emit the final GBA image itself. No external compiler, GNU assembler/linker, archive tool, objcopy, devkitARM, or AGBCC may participate in production ROM creation.
+`make tcc-modern` first builds the ARM-state TCC driver, then intentionally fails closed until Thumb-1 code generation, the Emerald ABI, complete assembly, the GBA runtime, linker layout, and direct ROM image generation are implemented. No external compiler, GNU assembler/linker, archive tool, objcopy, devkitARM, or AGBCC may participate in production ROM creation.
 
 TinyCC remains a fast, non-optimizing compiler. The priority is correct code generation and a complete GBA toolchain, not expensive optimization passes.
 
