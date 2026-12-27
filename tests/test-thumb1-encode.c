@@ -12,7 +12,7 @@ int main(void)
     assert(thumb1_add_sub_reg(&op, 0, 1, 2, 0, 0) && op == 0x1888);
     assert(thumb1_add_sub_reg(&op, 0, 1, 7, 1, 1) && op == 0x1fC8);
     assert(thumb1_shift_imm(&op, 0, 0, 1, 4) && op == 0x0108);
-    assert(thumb1_shift_imm(&op, 1, 2, 3, 32) && op == 0x0a1a);
+    assert(thumb1_shift_imm(&op, 1, 2, 3, 32) && op == 0x081a);
     assert(!thumb1_shift_imm(&op, 0, 0, 1, 32));
     assert(thumb1_cmp_imm(&op, 3, 255) && op == 0x2bff);
     assert(thumb1_hi_reg(&op, 2, 8, 14) && op == 0x46f0);
