@@ -56,7 +56,7 @@ text = text.replace(
     'command -v arm-none-eabi-ar >/dev/null 2>&1',
 )
 old = 'cd gcc_arm && ./configure --target=arm-elf --host=i386-linux-gnu && make cc1 && cd ..'
-new = 'cd gcc_arm && ./configure --target=arm-elf --host="$AGBCC_BUILD_HOST" && make cc1 && cd ..'
+new = 'cd gcc_arm && ./configure --build="$AGBCC_BUILD_HOST" --host="$AGBCC_BUILD_HOST" --target=arm-elf && make cc1 && cd ..'
 if old in text:
     text = text.replace(old, new)
 elif new not in text:
@@ -89,6 +89,7 @@ if [ -z "$AGBCC_BUILD_HOST" ]; then
     esac
 fi
 export AGBCC_BUILD_HOST CC CXX
+(cd "$AGBCC_DIR/gcc_arm" && sh ./config.sub "$AGBCC_BUILD_HOST" >/dev/null) || die "legacy config.sub cannot canonicalize host $AGBCC_BUILD_HOST; set AGBCC_BUILD_HOST to a supported native-host triplet or use proot-distro"
 
 # agbcc's own build requires target binutils, even though its C compiler runs
 # natively on the Android host.
