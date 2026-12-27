@@ -1,12 +1,31 @@
 # ROM verification and emulator validation
 
-## Reference build: existing Clang modern ROM
+## TCC bootstrap and self-host test
 
-The comparison baseline is the user's existing modified-source build produced
-with `CC=clang make modern`. It is not the pristine pret retail ROM, so the
-upstream `rom.sha1` must not be applied to it.
+An existing host compiler is permitted only for the initial native TCC
+bootstrap. Run `BOOTSTRAP_CC=clang make tcc-bootstrap`, then
+`make tcc-selfhost`. The second stage uses the bootstrap TCC as its compiler
+to build a clean copy of TinyCC and runs a native executable produced by the
+self-hosted compiler. This verifies host self-hosting only; it does not imply
+that the GBA backend or Emerald build is complete.
 
-Preserve the existing matching ROM, ELF and map without rebuilding:
+## TCC production ROM requirements
+
+The production ROM path must use TCC for preprocessing, C compilation,
+assembly, linking, and final ROM image generation. GCC, Clang, GNU binutils,
+devkitARM, AGBCC, or any other external compiler/toolchain may not be invoked
+by that path. External inspection and emulation are permitted only after TCC
+has produced its artifacts.
+
+`make tcc-modern` currently fails closed because Thumb-1 code generation,
+the Emerald ABI, integrated assembly coverage, linker-script/relocation
+support, runtime support, and direct GBA image generation are not complete.
+It must not fall back to the existing pokeemerald `make modern` path.
+
+## Clang reference build
+
+A pre-existing modified-source Clang build can be preserved for later
+behavioural comparison. Supply its matching ROM, ELF, and map:
 
 ```sh
 CLANG_BASELINE_ROM=/path/to/pokeemerald_modern.gba \
@@ -15,48 +34,35 @@ CLANG_BASELINE_MAP=/path/to/pokeemerald_modern.map \
 make clang-baseline
 ```
 
-The helper copies them to `build/clang-baseline/` and records SHA-256 values
-in `manifest.json`. These hashes identify the exact reference artifacts.
+The helper stores copies and SHA-256 hashes in
+`build/clang-baseline/`. This baseline is not a production dependency and
+the upstream retail `rom.sha1` must not be applied to modified source.
 
-## TCC comparison build
+When a TCC ROM becomes available, compare boot, gameplay, progression,
+graphics, audio, save/load, and project-specific behaviour under the same
+mGBA version/configuration. Hashes identify artifacts; they are not a
+behavioural equivalence test. TinyCC remains intentionally fast and
+non-optimizing.
 
-Build TCC from the same edited source tree that produced the Clang baseline.
-Do not run the source-copy helper over that tree: it would discard edits.
-Set `MODIFIED_SOURCE_DIR` to the edited checkout and run `make tcc-modern`.
-The target keeps the TCC output separate from the preserved Clang artifacts.
+## Independent assembly verification
 
-The comparison is behavioural, not byte-for-byte. Exercise both ROMs under
-the same mGBA version/configuration and compare boot, progression, graphics,
-audio, save/load, and relevant project-specific changes. Record any known
-nondeterministic or compiler-dependent differences. Hashes are useful for
-artifact identity and regression tracking, not proof of equivalent behaviour.
+The GBA conformance harness can use GNU assembler, readelf, objdump, Capstone,
+and Unicorn as independent verification tools. Those tools are test oracles
+only and must not be used by the production ROM build. The current harness
+uses `-O0` to avoid turning the compiler into an optimization project.
+Unicorn executes selected instructions; it is not a complete GBA emulator.
 
-TinyCC is intentionally a fast, non-optimizing compiler. Do not add an
-optimizing compiler pass to its path to chase Clang's output. Keep the TCC
-compile path direct and low-latency; correctness is established with
-instruction, ABI, relocation, link, and emulator tests.
-
-## Independent pristine upstream check
-
-The original pret checksum remains a separate optional test. A pristine
-checkout can be built using `make baseline-rom`; that path uses agbcc and
-checks upstream's committed `rom.sha1`. It is not a prerequisite for the
-modified Clang-versus-TCC comparison and must never be used to validate the
-modified ROM.
-
-## Assembly verification
-
-The `tests/tcc-gba` runner is designed to compile candidate ABI probes,
-assemble them for ARM7TDMI, inspect ELF/Thumb metadata, disassemble with
-Capstone, and execute selected functions in Unicorn's Thumb CPU emulator.
-It is a machine-code-level test, not a full GBA hardware simulation.
-
-Install Python dependencies with:
+Install optional Python test dependencies with:
 
 ```sh
 python3 -m pip install capstone unicorn
 ```
 
-Unicorn does not model the complete GBA memory map, peripherals, BIOS or
-timing. A final TCC ROM must additionally boot and be exercised in mGBA and,
+A finished ROM must additionally boot and be exercised in mGBA and,
 ultimately, on hardware.
+
+## Optional pristine upstream checksum
+
+The original pret checksum is a separate optional check for an unmodified
+upstream checkout built with the legacy AGBCC path. It does not validate the
+modified TCC ROM and is not part of the TCC bootstrap or production path.
