@@ -61,9 +61,13 @@ existing ARM cross target emits ARM-state code. It also selects an FPA or VFP
 floating-point ABI variant, neither of which is the soft-float APCS/GNU
 configuration required by this GBA build.
 
-The remaining work is to implement ARMv4T Thumb code generation, the correct
-APCS/GNU soft-float ABI, and the compiler-driver integration, then validate
-them with assembly/link and ROM smoke tests. The `make modern` wrapper
+The project now has an in-place Emerald Makefile preparer and a TinyCC wrapper
+for the real `cc1`-style pipeline (preprocessed C on stdin, GNU assembly on
+stdout). The remaining work is the compiler itself: ARMv4T Thumb-1 code
+generation, the APCS/GNU soft-float calling convention, ELF/relocation
+correctness, and a compatible runtime. `make modern` looks for a dedicated
+`build/tcc-gba/bin/tcc`; it will not substitute the native host compiler or
+GCC for game C compilation. The `make modern` wrapper
 deliberately fails with a diagnostic until that work is complete; it will not
 silently substitute GCC.
 
