@@ -36,7 +36,7 @@ ST_FUNC void gen_le32(int c);
 #include "tcc.h"
 
 /* Compatibility helpers for the 0.9.27 core. */
-static void arm_arm_cstr_printf(CString *cstr, const char *fmt, ...)
+static void arm_cstr_printf(CString *cstr, const char *fmt, ...)
 {
     char buf[256];
     va_list ap;
@@ -2645,15 +2645,15 @@ ST_FUNC void subst_asm_operand(CString *add_str, SValue *sv, int modifier)
         val = sv->c.i;
         if (modifier == 'n')
             val = -val;
-        arm_arm_cstr_printf(add_str, "%d", val);
+        arm_cstr_printf(add_str, "%d", val);
       no_offset:;
     } else if ((r & VT_VALMASK) == VT_LOCAL) {
-        arm_arm_cstr_printf(add_str, "[fp,#%d]", (int) sv->c.i);
+        arm_cstr_printf(add_str, "[fp,#%d]", (int) sv->c.i);
     } else if (r & VT_LVAL) {
         reg = r & VT_VALMASK;
         if (reg >= VT_CONST)
             tcc_error("internal error in ARM inline assembly operand");
-        arm_arm_cstr_printf(add_str, "[%s]",
+        arm_cstr_printf(add_str, "[%s]",
                  get_tok_str(TOK_ASM_r0 + reg, NULL));
     } else {
         /* register case */
