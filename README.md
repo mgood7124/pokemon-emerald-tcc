@@ -56,6 +56,22 @@ full instruction-set auditing, GCC reference comparisons, mixed-state
 interworking, and ROM/emulator tests remain required. See `DESIGN.md` for the
 rewrite architecture and acceptance gates.
 
+## Baseline and emulator verification
+
+The pristine source remains in `vendor/pokeemerald`; `work/pokeemerald-tcc`
+is recreated as a separate copy for TinyCC changes. `make verify-rom` first
+builds the untouched GCC baseline, records its SHA-256 and source commit in
+`build/baseline-rom.json`, then builds the modified copy with TinyCC and
+requires a byte-identical ROM hash. The hash is derived from the actual
+baseline build rather than guessed in advance.
+
+The assembly test uses Capstone for ARMv4T Thumb-1 instruction verification
+and Unicorn to execute compiled functions and check their results. Install
+with `python3 -m pip install capstone unicorn`. Unicorn is an instruction-level
+emulator; full ROM boot validation still requires a GBA emulator such as
+[mGBA](https://github.com/mgba-emu/mgba). See
+[`docs/ROM-AND-EMULATOR-VALIDATION.md`](docs/ROM-AND-EMULATOR-VALIDATION.md).
+
 ## Current status
 
 A valid modern ROM build is **not yet implemented**.
