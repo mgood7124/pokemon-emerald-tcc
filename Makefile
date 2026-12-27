@@ -12,7 +12,8 @@ TCC_GBA_BIN ?= $(TCC_BOOTSTRAP_PREFIX)/bin/tcc
 MGBA_URL ?= https://github.com/mgba-emu/mgba.git
 MGBA_DIR := vendor/mgba
 MGBA_BUILD := $(CURDIR)/build/mgba
-PSPSDK_ROOT ?= $(if $(PSPDEV),$(PSPDEV)/psp,)
+PSPSDK_ROOT ?= $(if $(PSPDEV),$(PSPDEV)/psp/sdk,)
+PSP_OUTPUT_KIND ?= elf
 
 .PHONY: all setup psp-sdk-source psp-sdk-check psp-sdk-flags pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc tcc-arm tcc-gba-check tcc-production-audit test mgba-source mgba run-mgba modern clean
 
@@ -82,7 +83,7 @@ psp-sdk-source:
 	@test -f vendor/pspsdk/PSPSDK-REVISION || { echo "PSPSDK source provenance missing." >&2; exit 2; }
 
 psp-sdk-check:
-	@PSPSDK_ROOT="$(PSPSDK_ROOT)" sh ./scripts/psp-sdk-config.sh >/dev/null
+	@PSPSDK_ROOT="$(PSPSDK_ROOT)" PSP_OUTPUT_KIND="$(PSP_OUTPUT_KIND)" sh ./scripts/psp-sdk-config.sh >/dev/null
 
 psp-sdk-flags:
 	@PSPSDK_ROOT="$(PSPSDK_ROOT)" sh ./scripts/psp-sdk-config.sh
