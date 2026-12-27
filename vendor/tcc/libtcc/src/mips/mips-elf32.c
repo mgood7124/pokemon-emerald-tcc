@@ -16,7 +16,6 @@
 #define EM_MIPS 8u
 #define ET_REL 1u
 #define EV_CURRENT 1u
-#define SHN_ABS 0xfff1u
 
 static int add_size(size_t *value, size_t amount)
 {
@@ -85,7 +84,6 @@ int tcc_mips_elf32_write(const uint8_t *text, size_t text_size,
     static const uint32_t section_name_offsets[6] = {0, 1, 7, 17, 25, 33};
     size_t strtab_size = 1, total, text_off, rel_off, sym_off, str_off;
     size_t shstr_off, shoff, i, sym_count, rel_bytes;
-    uint32_t *name_offsets = NULL;
     uint8_t *p;
     int result = TCC_MIPS_ELF32_INVALID;
 
@@ -100,7 +98,6 @@ int tcc_mips_elf32_write(const uint8_t *text, size_t text_size,
         symbol_count > (SIZE_MAX / ELF_SYMBOL_SIZE) - 2u)
         return TCC_MIPS_ELF32_OVERFLOW;
 
-    name_offsets = (uint32_t *)0;
     /* Calculate string table size and validate every public symbol. */
     for (i = 0; i < symbol_count; ++i) {
         size_t n;
@@ -113,6 +110,10 @@ int tcc_mips_elf32_write(const uint8_t *text, size_t text_size,
             (symbols[i].section_index != TCC_MIPS_ELF32_SHN_UNDEF &&
              symbols[i].section_index != TCC_MIPS_ELF32_SHN_TEXT) ||
             symbols[i].other != 0)
+            return TCC_MIPS_ELF32_INVALID;
+        if (symbols[i].section_index == TCC_MIPS_ELF32_SHN_TEXT &&
+            (symbols[i].value > text_size ||
+             symbols[i].size > text_size - symbols[i].value))
             return TCC_MIPS_ELF32_INVALID;
         n = strlen(symbols[i].name) + 1u;
         if (!add_size(&strtab_size, n))
@@ -218,7 +219,5 @@ int tcc_mips_elf32_write(const uint8_t *text, size_t text_size,
                   SHT_STRTAB, 0, (uint32_t)shstr_off,
                   (uint32_t)sizeof(section_names), 0, 0, 1, 0);
     result = TCC_MIPS_ELF32_OK;
-    (void)name_offsets;
-    (void)SHN_ABS;
     return result;
 }
