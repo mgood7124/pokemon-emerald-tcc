@@ -36,8 +36,17 @@ def verify(path: Path, kind: str) -> dict:
         raise FormatError("expected little-endian ELF")
     if ident[6] != 1 or version != 1:
         raise FormatError("unsupported ELF version")
-    if ehsize < ELF_HEADER.size:
-        raise FormatError("invalid ELF header size")
+    if ehsize != ELF_HEADER.size:
+        raise FormatError("expected a standard ELF32 header size")
+    if shnum:
+        if shentsize < 40:
+            raise FormatError("section-header entry is too small")
+        if shoff > len(data) or shnum > (len(data) - shoff) // shentsize:
+            raise FormatError("section-header table extends beyond file")
+        if shstrndx != 0 and shstrndx >= shnum:
+            raise FormatError("section-name string-table index is out of range")
+    elif shoff or shstrndx:
+        raise FormatError("section-header offsets/index are set but section count is zero")
     if machine != EM_MIPS:
         raise FormatError(f"expected EM_MIPS (8), got e_machine={machine}")
 
@@ -59,6 +68,13 @@ def verify(path: Path, kind: str) -> dict:
         p_type, p_offset, p_vaddr, p_paddr, p_filesz, p_memsz, p_flags, p_align = PROGRAM_HEADER.unpack_from(data, off)
         if p_offset > len(data) or p_filesz > len(data) - p_offset:
             raise FormatError(f"program header {i} segment extends beyond file")
+        if p_memsz < p_filesz:
+            raise FormatError(f"program header {i} memory size is smaller than file size")
+        if p_align not in (0, 1):
+            if p_align & (p_align - 1):
+                raise FormatError(f"program header {i} alignment is not a power of two")
+            if (p_vaddr - p_offset) % p_align:
+                raise FormatError(f"program header {i} address and file offset are incongruent")
         if p_type == PT_LOAD:
             loads.append((p_offset, p_filesz, p_align))
             if kind == "prx" and p_offset % 16:
