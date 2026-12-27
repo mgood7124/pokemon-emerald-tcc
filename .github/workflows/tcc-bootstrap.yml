@@ -47,12 +47,16 @@ jobs:
 
   arm-target-backend:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        bootstrap_cc: [gcc, clang]
     steps:
       - uses: actions/checkout@v4
       - name: Configure ARMv4 target backend
         run: |
           cmake -S vendor/tcc -B build/tcc-arm-cmake \
-            -DCMAKE_C_COMPILER=gcc \
+            -DCMAKE_C_COMPILER=${{ matrix.bootstrap_cc }} \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX="$PWD/build/tcc-arm" \
             -DTCC_TARGET=ARM \
