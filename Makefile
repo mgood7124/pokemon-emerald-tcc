@@ -15,7 +15,7 @@ MGBA_BUILD := $(CURDIR)/build/mgba
 PSPSDK_ROOT ?= $(if $(PSPDEV),$(PSPDEV)/psp/sdk,)
 PSP_OUTPUT_KIND ?= elf
 
-.PHONY: all setup tcc-emerald-objects tcc-psp-backend psp-sdk-source psp-sdk-check psp-sdk-flags pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc tcc-arm tcc-gba-check tcc-production-audit test mgba-source mgba run-mgba modern clean
+.PHONY: all setup tcc-emerald-objects tcc-gba-smoke tcc-psp-backend psp-sdk-source psp-sdk-check psp-sdk-flags pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc tcc-arm tcc-gba-check tcc-production-audit test mgba-source mgba run-mgba modern clean
 
 all: tcc-bootstrap
 
@@ -60,6 +60,10 @@ verify-rom: baseline-rom
 # This is an experimental ARM-state path; it does not claim a GBA ROM build.
 tcc-emerald-objects: tcc-arm
 	TCC_GBA_BIN="$(CURDIR)/build/tcc-arm/bin/tcc" sh ./scripts/compile-emerald-tcc.sh "$(CURDIR)/$(POKEEMERALD_TCC_DIR)"
+
+# Fast compiler-only regression: TCC writes the ARM ELF object itself; no GNU as.
+tcc-gba-smoke: tcc-arm
+	TCC_GBA_CC="$(CURDIR)/build/tcc-arm/bin/tcc" sh ./tests/tcc-gba/tcc-smoke.sh
 
 # Optional emulator source build; not part of setup or production ROM creation.
 mgba-source:
