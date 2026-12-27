@@ -17,6 +17,7 @@ int main(void)
     TCCMipsCodeBuffer b;
     const unsigned args[] = {8, 9, 10, 11, 12, 13};
     const unsigned bad[] = {8, 4};
+    const unsigned bad_target[] = {25};
     memset(bytes, 0, sizeof(bytes));
     assert(tcc_mips_code_init(&b, bytes, sizeof(bytes)));
     assert(tcc_mips_emit_o32_call(&b, args, 6));
@@ -38,6 +39,8 @@ int main(void)
 
     assert(tcc_mips_code_init(&b, bytes, sizeof(bytes)));
     assert(!tcc_mips_emit_o32_call(&b, bad, 2));
+    assert(b.offset == 0);
+    assert(!tcc_mips_emit_o32_call(&b, bad_target, 1));
     assert(b.offset == 0);
     assert(tcc_mips_code_init(&b, bytes, 28));
     assert(!tcc_mips_emit_o32_call(&b, args, 6));
