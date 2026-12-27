@@ -18,7 +18,7 @@ CMake performs the native host build. The host compiler must never compile, asse
 
 TCC must perform preprocessing, C compilation, assembly, linking, and final GBA ROM image generation. GCC, Clang, GNU binutils, devkitARM, AGBCC, and other external toolchains are forbidden in the production path.
 
-`make tcc-modern` still fails closed because ARM7TDMI Thumb-1 code generation, Emerald ABI/interworking, full integrated assembler coverage for Thumb-1, GBA-specific ELF relocation and linker-script/memory layout, GBA runtime support, and direct ROM image generation are incomplete. The native ARM-state linker smoke test is not a substitute for a GBA ROM link.
+`make tcc-modern` now builds the ARM-state target driver first, then fails closed because ARM7TDMI Thumb-1 code generation, Emerald ABI/interworking, full integrated assembler coverage for Thumb-1, GBA-specific ELF relocation and linker-script/memory layout, GBA runtime support, and direct ROM image generation are incomplete. The native ARM-state linker smoke test is not a substitute for a GBA ROM link.
 
 ## Clang reference build
 
