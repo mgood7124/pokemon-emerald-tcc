@@ -6,7 +6,7 @@ This repository is being developed into a self-contained, offline-buildable TCC 
 
 The complete tracked source tree from `zhyingkun/TinyCC` is included at `vendor/tcc`, pinned to commit `8c2bf2a85174cdc7360a9ba799821f4e617f09b4` (TinyCC 0.9.27). The original `tcc/etc/COPYING` and `tcc/etc/RELICENSING` files are preserved, along with source-level notices. See `vendor/tcc/UPSTREAM-REVISION`.
 
-The selected fork originally omitted its ARM backend. The repository now carries `arm-gen.c`, `arm-link.c`, `arm-asm.c`, and `arm-tok.h` from official TinyCC 0.9.28rc, with source provenance recorded in `vendor/tcc/libtcc/src/ARM-BACKEND-PROVENANCE.md`. This is a compatibility port against the pinned 0.9.27 core. CI now builds the ARM-target TCC driver and verifies C compilation, integrated ARM assembly, and static ARM ELF linking. The CMake files select TCC's code-generation CPU and output OS independently from the host compiler platform (`TCC_TARGET=X86_64|I386|ARM`, `TCC_TARGET_OS=ELF|MACHO|PE`). The imported upstream backend emits ARM-state code, not Thumb-1. The default native build compiles the `tcc` executable and `libtcc`; the host runtime archive and demo targets are optional and disabled during bootstrap.
+The selected fork originally omitted its ARM backend. The repository now carries `arm-gen.c`, `arm-link.c`, `arm-asm.c`, and `arm-tok.h` from official TinyCC 0.9.28rc, with source provenance recorded in `vendor/tcc/libtcc/src/ARM-BACKEND-PROVENANCE.md`. This is a compatibility port against the pinned 0.9.27 core. CI now builds the ARM-target TCC driver and verifies C compilation, integrated ARM assembly, and static ARM ELF linking. The CMake files select TCC's code-generation CPU and output OS independently from the host compiler platform (`TCC_TARGET=X86_64|I386|ARM`, `TCC_TARGET_OS=ELF|MACHO|PE`). The imported upstream backend emits ARM-state code, not Thumb-1. A separate, range-checked Thumb-1 instruction encoder foundation now exists in `libtcc/src/thumb1-encode.c`; it is built as `tcc-thumb1-encoder` and covered by `make thumb1-test`. It is not yet connected to C code generation, inline assembly parsing, mode-aware ELF symbols/relocations, or ARM/Thumb interworking. The default native build compiles the `tcc` executable and `libtcc`; the host runtime archive and demo targets are optional and disabled during bootstrap.
 
 ## Source policy
 
@@ -31,7 +31,7 @@ BOOTSTRAP_CC=clang make tcc-arm
 
 CMake builds and installs native TCC under `build/tcc-bootstrap`. The native compiler is intended to run on the host; the x86-64 backend macro in this fork selects the code-generation target and does not require an x86-64 host CPU. Termux/aarch64 compatibility still needs an actual build test and may require host-specific fixes.
 
-`make tcc-arm` uses the same host compiler only to build a native TCC executable configured for the ARM target. The current smoke test covers ARM-state C compilation, ARM assembly, and static ELF linking. It does not yet generate Thumb-1 code.
+`make tcc-arm` uses the same host compiler only to build a native TCC executable configured for the ARM target. The current smoke test covers ARM-state C compilation, ARM assembly, and static ELF linking. It does not yet generate Thumb-1 code. The standalone Thumb-1 encoder library is a tested primitive set, not a usable compiler target.
 
 The bootstrap compiler is never permitted to compile, assemble, or link Emerald target objects.
 
@@ -118,3 +118,14 @@ ARM-state objects, not the Thumb-1 code required for a normal Emerald ROM.
 It does not link or package a ROM, and it must not be treated as a successful
 production build. Unsupported source constructs and ABI gaps should be fixed
 in TinyCC and covered by small compiler tests before broadening the build.
+
+
+## Clang optimized comparison build
+
+`make clang-optimized` builds the separate Emerald working tree with Clang, `-O2 -mcpu=arm7tdmi -mthumb`. This is a comparison/reference build only; it does not replace the default TCC build or satisfy the requirement that TCC itself compile Emerald. The working tree must first be created with `make emerald-copy`. Set `JOBS` to control parallelism.
+
+## Thumb-1 backend progress
+
+The vendored backend now includes a small ARMv4T Thumb-1 encoder library for immediate MOV/ADD/SUB, low-register ALU operations, BX, PUSH/POP, unconditional branch, and immediate byte/halfword/word loads and stores. Every encoder checks register and immediate ranges and rejects unsupported encodings rather than silently truncating operands. Run `make thumb1-test` or `make test` to exercise the encodings.
+
+This is deliberately not advertised as complete Thumb support yet. Full GBA support still requires integrating these encoders into TCC's register allocator/code generator, emitting Thumb prologues/epilogues and branches, adding conditional branches and literal pools, supporting Thumb inline assembly, tracking the Thumb bit in symbols, implementing ARM/Thumb call veneers and relocations, and validating the ARM7TDMI AAPCS/soft-float ABI. Until those pieces and end-to-end disassembly/runtime tests exist, the existing ARM-state C compiler remains the only compiler backend exposed by `make tcc-arm`.
