@@ -99,6 +99,10 @@ if(BUILD_TESTING)
     add_executable(test-thumb1-encode
         ${CMAKE_CURRENT_SOURCE_DIR}/../../../tests/test-thumb1-encode.c)
     target_link_libraries(test-thumb1-encode PRIVATE tcc-thumb1-encoder)
+    # Assertions are the test oracle; keep them active in Release CI builds.
+    if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(test-thumb1-encode PRIVATE -UNDEBUG)
+    endif()
     set_target_properties(test-thumb1-encode PROPERTIES
         C_STANDARD 99 C_STANDARD_REQUIRED ON)
     add_test(NAME thumb1-encode COMMAND test-thumb1-encode)
@@ -106,6 +110,9 @@ if(BUILD_TESTING)
     add_executable(test-thumb1-codegen
         ${CMAKE_CURRENT_SOURCE_DIR}/../../../tests/test-thumb1-codegen.c)
     target_link_libraries(test-thumb1-codegen PRIVATE tcc-thumb1-codegen)
+    if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(test-thumb1-codegen PRIVATE -UNDEBUG)
+    endif()
     set_target_properties(test-thumb1-codegen PROPERTIES
         C_STANDARD 99 C_STANDARD_REQUIRED ON)
     add_test(NAME thumb1-codegen COMMAND test-thumb1-codegen)
