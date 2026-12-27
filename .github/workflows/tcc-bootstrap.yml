@@ -11,6 +11,8 @@ on:
       - "tests/tcc-mips-reloc.c"
       - "tests/tcc-mips-abi.c"
       - "tests/tcc-mips-elf32.c"
+      - "tests/tcc-mips-psp-elf.c"
+      - "tests/test-mips-psp-elf.sh"
       - "tests/tcc-mips-codegen.c"
       - "tests/tcc-mips-frame.c"
       - "tests/tcc-mips-call.c"
@@ -128,4 +130,6 @@ jobs:
       - name: Build and test MIPS32 Allegrex encoding primitives
         env:
           CC: ${{ matrix.bootstrap_cc }}
-        run: sh ./tests/test-mips-encode.sh
+        run: |
+          sh ./tests/test-mips-encode.sh
+          sh ./tests/test-mips-psp-elf.sh
