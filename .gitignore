@@ -1,0 +1,7 @@
+/vendor/pokeemerald/
+/vendor/tcc/
+/build/
+/.cache/
+*.gba
+*.elf
+*.map
