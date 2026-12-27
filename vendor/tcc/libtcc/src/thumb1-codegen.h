@@ -47,6 +47,20 @@ size_t thumb1_codegen_return_compare_args(uint8_t *out, size_t capacity,
 /* Emit (r0 == r1) ? 1 : 0 using EQ. */
 size_t thumb1_codegen_return_equal_args(uint8_t *out, size_t capacity);
 
+/*
+ * Indexed load: r0 is the base pointer, r1 the byte offset. Width is 1,
+ * 2, or 4; sign_extend is valid only for byte/halfword loads.
+ */
+size_t thumb1_codegen_return_load_indexed_args(uint8_t *out, size_t capacity,
+                                                unsigned width, int sign_extend);
+
+/*
+ * Indexed store: r0 is base, r1 byte offset, r2 value. Stores then returns
+ * the stored value in r0.
+ */
+size_t thumb1_codegen_return_store_indexed_args(uint8_t *out, size_t capacity,
+                                                 unsigned width);
+
 /* Emit ADD, SUB, AND, EOR, ORR, MUL or BIC on AAPCS arguments r0/r1. */
 size_t thumb1_codegen_return_binary_args(uint8_t *out, size_t capacity,
                                          unsigned operation);

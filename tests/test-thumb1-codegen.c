@@ -58,6 +58,24 @@ int main(void)
     assert(code[0] == 0x88 && code[1] == 0x43);
     assert(thumb1_codegen_return_binary_args(code, sizeof(code), 7) == 0);
 
+    /* Indexed loads: base r0, byte offset r1. */
+    assert(thumb1_codegen_return_load_indexed_args(code, sizeof(code), 4, 0) == 4);
+    assert(code[0] == 0x08 && code[1] == 0x58); /* ldr r0, [r1, r0]? */
+    assert(thumb1_codegen_return_load_indexed_args(code, sizeof(code), 1, 0) == 4);
+    assert(code[0] == 0x48 && code[1] == 0x5c); /* ldrb r0, [r1, r1] */
+    assert(thumb1_codegen_return_load_indexed_args(code, sizeof(code), 1, 1) == 4);
+    assert(code[0] == 0xc8 && code[1] == 0x56); /* ldsb r0, [r1, r1] */
+    assert(thumb1_codegen_return_load_indexed_args(code, sizeof(code), 2, 1) == 4);
+    assert(code[0] == 0xc8 && code[1] == 0x5e); /* ldsh r0, [r1, r1] */
+    assert(thumb1_codegen_return_load_indexed_args(code, sizeof(code), 4, 1) == 0);
+    assert(thumb1_codegen_return_load_indexed_args(code, 3, 4, 0) == 0);
+    assert(thumb1_codegen_return_store_indexed_args(code, sizeof(code), 4) == 6);
+    assert(code[0] == 0x8a && code[1] == 0x50); /* str r2, [r1, r2]? */
+    assert(code[2] == 0x10 && code[3] == 0x00); /* mov r0, r2 */
+    assert(code[4] == 0x70 && code[5] == 0x47);
+    assert(thumb1_codegen_return_store_indexed_args(code, sizeof(code), 3) == 0);
+    assert(thumb1_codegen_return_store_indexed_args(code, 5, 4) == 0);
+
     /* Save r4/r5/LR (12 bytes): 4-byte local request pads to 12,
        keeping SP 8-byte aligned across calls. */
     assert(thumb1_codegen_prologue(code, sizeof(code), 0x30, 4) == 4);
