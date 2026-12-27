@@ -41,7 +41,7 @@ int main(void)
     assert(thumb1_add_sp(&op, 3, 1020) && op == 0xabff);
     assert(!thumb1_add_sp(&op, 8, 0));
     assert(!thumb1_add_sp(&op, 0, 2));
-    assert(thumb1_adjust_sp(&op, 508, 1) && op == 0xb07f);
+    assert(thumb1_adjust_sp(&op, 508, 1) && op == 0xb0ff);
     assert(thumb1_adjust_sp(&op, 4, 0) && op == 0xb001);
     assert(!thumb1_adjust_sp(&op, 512, 0));
     assert(!thumb1_adjust_sp(&op, 3, 1));
