@@ -20,7 +20,7 @@ case "$BUILD_DIR" in /*) ;; *) BUILD_DIR="$ROOT/$BUILD_DIR" ;; esac
 for file in arm-gen.c arm-link.c arm-asm.c arm-tok.h; do
     [ -f "$TCC_SRC/libtcc/src/$file" ] || {
         echo "ARM backend is not vendored yet: missing libtcc/src/$file." >&2
-        echo "The selected zhyingkun/TinyCC snapshot is x86-only; do not substitute GNU tools." >&2
+        echo "Restore the missing backend file from the recorded upstream source before building ARM." >&2
         exit 2
     }
 done
