@@ -28,8 +28,9 @@ int tcc_mips_emit_o32_call(TCCMipsCodeBuffer *buffer,
     /* Validate all inputs before emitting anything. */
     for (i = 0; i < argument_count; ++i) {
         if (source_registers[i] > 31 ||
-            (source_registers[i] >= TCC_MIPS_REG_A0 &&
-             source_registers[i] <= TCC_MIPS_REG_A3))
+            ((source_registers[i] >= TCC_MIPS_REG_A0 &&
+              source_registers[i] <= TCC_MIPS_REG_A3) ||
+             source_registers[i] == TCC_MIPS_REG_T9))
             return 0;
     }
 
