@@ -1489,6 +1489,10 @@ static const FlagDef options_m[] = {
 #ifdef TCC_TARGET_X86_64
     {offsetof(TCCState, nosse), FD_INVERT, "sse"},
 #endif
+#ifdef TCC_TARGET_ARM
+    {offsetof(TCCState, thumb), 0, "thumb"},
+    {offsetof(TCCState, thumb), FD_INVERT, "arm"},
+#endif
     {0, 0, NULL},
 };
 

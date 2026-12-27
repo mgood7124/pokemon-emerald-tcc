@@ -671,6 +671,7 @@ struct TCCState {
 #endif
 #ifdef TCC_TARGET_ARM
   enum float_abi float_abi; /* float ABI of the generated code*/
+  int thumb; /* request Thumb-1 code generation (backend bring-up guard) */
 #endif
   int run_test; /* nth test to run with -dt -run */
 

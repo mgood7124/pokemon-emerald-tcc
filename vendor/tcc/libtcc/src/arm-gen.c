@@ -1268,6 +1268,11 @@ void gfunc_call(int nb_args)
 /* generate function prolog of type 't' */
 void gfunc_prolog(CType *func_type)
 {
+#ifdef TCC_TARGET_ARM
+  /* Never silently mix ARM-state instructions into a Thumb function. */
+  if (tcc_state && tcc_state->thumb)
+    tcc_error("Thumb-1 C code generation is not yet supported by this ARM backend");
+#endif
   Sym *sym,*sym2;
   int n, nf, size, align, rs, struct_ret = 0;
   int addr, pn, sn; /* pn=core, sn=stack */

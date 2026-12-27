@@ -40,3 +40,12 @@ C compilation. The next stages are:
 The standalone encoder/codegen tests are useful fast checks while those
 larger pieces are implemented. They do not replace a real compiler-pipeline
 test.
+
+## Explicit compiler mode handling
+
+The ARM target now recognizes `-mthumb` and `-marm`. Until the ARM C
+backend has mode-aware instruction emission, a compile that reaches function
+code generation with `-mthumb` fails with a specific diagnostic instead of
+silently emitting ARM-state instructions under a Thumb request. This is a
+deliberate safety guard, not a claim that the C backend is already Thumb
+capable. `-marm` selects the existing ARM-state backend.

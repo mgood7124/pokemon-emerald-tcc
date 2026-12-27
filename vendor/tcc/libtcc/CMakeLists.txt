@@ -29,7 +29,7 @@ elseif(WIN32)
 endif()
 
 aux_source_directory(./src LIBTCC_CORE_SRC)
-list(FILTER LIBTCC_CORE_SRC EXCLUDE REGEX "/thumb1-encode\\.c$")
+list(FILTER LIBTCC_CORE_SRC EXCLUDE REGEX "/thumb1-(encode|codegen)\\.c$")
 if(TCC_TARGET STREQUAL "ARM")
     list(FILTER LIBTCC_CORE_SRC EXCLUDE REGEX "/(i386|x86_64)-.*\\.c$")
 elseif(TCC_TARGET STREQUAL "X86_64")
