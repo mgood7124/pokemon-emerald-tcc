@@ -2,13 +2,16 @@ SHELL := /bin/sh
 
 POKEEMERALD_URL ?= https://github.com/pret/pokeemerald.git
 TCC_URL ?= https://github.com/TinyCC/tinycc.git
+MGBA_URL ?= https://github.com/mgba-emu/mgba.git
 POKEEMERALD_DIR := vendor/pokeemerald
 POKEEMERALD_TCC_DIR := work/pokeemerald-tcc
 TCC_DIR := vendor/tcc
 TCC_PREFIX := $(CURDIR)/build/tcc-host
 TCC_GBA_PREFIX := $(CURDIR)/build/tcc-gba
+MGBA_DIR := vendor/mgba
+MGBA_BUILD := $(CURDIR)/build/mgba
 
-.PHONY: all setup pokeemerald prepare-pokeemerald emerald-copy baseline-rom verify-rom tcc-source tcc tcc-arm tcc-gba-check test modern clean
+.PHONY: all setup pokeemerald prepare-pokeemerald emerald-copy baseline-rom verify-rom tcc-source tcc tcc-arm tcc-gba-check test mgba-source mgba modern clean
 
 all: modern
 
@@ -35,6 +38,18 @@ baseline-rom: pokeemerald
 
 verify-rom: setup
 	sh ./scripts/verify-rom-builds.sh "$(POKEEMERALD_DIR)" "$(POKEEMERALD_TCC_DIR)" "build/baseline-rom.json"
+
+mgba-source:
+	@if [ ! -d "$(MGBA_DIR)/.git" ]; then \
+		mkdir -p vendor; \
+		git clone --depth 1 "$(MGBA_URL)" "$(MGBA_DIR)"; \
+	else \
+		echo "mGBA source checkout already exists"; \
+	fi
+
+mgba: mgba-source
+	cmake -S "$(MGBA_DIR)" -B "$(MGBA_BUILD)" -DBUILD_QT=OFF -DBUILD_SDL=ON -DBUILD_LIBRETRO=OFF -DBUILD_TEST=OFF
+	cmake --build "$(MGBA_BUILD)" --parallel
 
 tcc-source:
 	@if [ ! -d "$(TCC_DIR)/.git" ]; then \
