@@ -1,54 +1,48 @@
 # ROM verification and emulator validation
 
-## Source isolation
+## Reference build: existing Clang modern ROM
 
-- `vendor/pokeemerald` is the pristine shallow-cloned pret checkout.
-- `work/pokeemerald-tcc` is recreated from that checkout for modifications.
-- The copy helper refuses tracked changes in the baseline and excludes its
-  Git metadata. Preparers run only against the working copy.
+The comparison baseline is the user's existing modified-source build produced
+with `CC=clang make modern`. It is not the pristine pret retail ROM, so the
+upstream `rom.sha1` must not be applied to it.
 
-## Two distinct build paths
+Preserve the existing matching ROM, ELF and map without rebuilding:
 
-### 1. Original upstream checksum verification
+```sh
+CLANG_BASELINE_ROM=/path/to/pokeemerald_modern.gba \
+CLANG_BASELINE_ELF=/path/to/pokeemerald_modern.elf \
+CLANG_BASELINE_MAP=/path/to/pokeemerald_modern.map \
+make clang-baseline
+```
 
-The committed `rom.sha1` describes the original `pokeemerald.gba` ROM,
-not the modern build. Run `make agbcc` to build pret/agbcc from source and install it into the
-pristine checkout, then run `make compare`. The Termux helper corrects the
-upstream build script's non-POSIX redirection and i386-only host triplet before
-building. The legacy GCC bootstrap is serial and may take a while. Upstream's
-Makefile builds the non-modern agbcc target and checks the resulting ROM with
-`rom.sha1`. The verification script also invokes the checksum utility
-directly and records the upstream commit and verified digest in
-`build/upstream-rom.json`.
+The helper copies them to `build/clang-baseline/` and records SHA-256 values
+in `manifest.json`. These hashes identify the exact reference artifacts.
 
-This is the canonical test that the original source and original build path
-produce the expected retail ROM.
+## TCC comparison build
 
-### 2. Modified Emerald modern build
+Build TCC from the same edited source tree that produced the Clang baseline.
+Do not run the source-copy helper over that tree: it would discard edits.
+Set `MODIFIED_SOURCE_DIR` to the edited checkout and run `make tcc-modern`.
+The target keeps the TCC output separate from the preserved Clang artifacts.
 
-After the original checksum passes, the script recreates
-`work/pokeemerald-tcc`, applies the project-owned Makefile integration, and
-runs `make modern` there with the dedicated GBA TinyCC executable.
+The comparison is behavioural, not byte-for-byte. Exercise both ROMs under
+the same mGBA version/configuration and compare boot, progression, graphics,
+audio, save/load, and relevant project-specific changes. Record any known
+nondeterministic or compiler-dependent differences. Hashes are useful for
+artifact identity and regression tracking, not proof of equivalent behaviour.
 
-The modern ROM is not expected to match `rom.sha1`: it is produced through a
-different compiler/build configuration. Do not compare its hash to the
-original agbcc ROM. Validate it independently with compiler conformance
-tests, ELF/Thumb instruction checks, link checks, and full-system GBA
-emulation.
+TinyCC is intentionally a fast, non-optimizing compiler. Do not add an
+optimizing compiler pass to its path to chase Clang's output. Keep the TCC
+compile path direct and low-latency; correctness is established with
+instruction, ABI, relocation, link, and emulator tests.
 
-## Termux build host
+## Independent pristine upstream check
 
-The project targets Termux as its Android build environment. Keep scripts
-POSIX-shell compatible and avoid assumptions about GNU/Linux distribution
-paths. Host prerequisites include Git, Make, Python 3, Clang/Clang++, and standard
-core utilities. Building agbcc also requires ARM bare-metal assembler/archive
-tools. Its old configure scripts may not recognise every Android host triplet;
-`AGBCC_BUILD_HOST` is configurable. If the native Termux bootstrap fails, a
-Debian/Ubuntu userspace under `proot-distro` is the compatibility fallback.
-The modern GBA build separately needs ARM bare-metal binutils/toolchain
-components and libraries compatible with the expected ARM7TDMI ABI. Availability and packaging of those cross tools varies by
-Termux repository/device, so verify the actual `arm-none-eabi-*` commands
-before attempting the modern build.
+The original pret checksum remains a separate optional test. A pristine
+checkout can be built using `make baseline-rom`; that path uses agbcc and
+checks upstream's committed `rom.sha1`. It is not a prerequisite for the
+modified Clang-versus-TCC comparison and must never be used to validate the
+modified ROM.
 
 ## Assembly verification
 
@@ -64,5 +58,5 @@ python3 -m pip install capstone unicorn
 ```
 
 Unicorn does not model the complete GBA memory map, peripherals, BIOS or
-timing. A final modern ROM must additionally boot and be exercised in a
-full-system GBA emulator such as mGBA and, ultimately, on hardware.
+timing. A final TCC ROM must additionally boot and be exercised in mGBA and,
+ultimately, on hardware.
