@@ -19,6 +19,6 @@ JOBS=${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)}
 # NODEP/SETUP_PREREQS avoid dependency scanning and the default tools build;
 # build the normal asset/preprocessor tools separately as required.
 cd "$SOURCE_DIR"
-make -f Makefile -f "$ROOT/make/tcc-compile-only.mk" \
-    MODERN=1 NODEP=1 SETUP_PREREQS=0 TCC="$TCC_BIN" \
+make -f "$ROOT/make/tcc-compile-only.mk" -f Makefile \
+    MODERN=1 NODEP=1 SETUP_PREREQS=1 TCC="$TCC_BIN" \
     -j"$JOBS" tcc-objects
