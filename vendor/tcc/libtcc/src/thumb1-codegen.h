@@ -40,7 +40,11 @@ size_t thumb1_codegen_prologue(uint8_t *out, size_t capacity,
 size_t thumb1_codegen_epilogue(uint8_t *out, size_t capacity,
                                uint16_t saved_regs, unsigned local_bytes);
 
-/* Emit (r0 == r1) ? 1 : 0 using CMP and a local conditional branch. */
+/* Emit a comparison predicate using CMP r0,r1 and condition code 0..13. */
+size_t thumb1_codegen_return_compare_args(uint8_t *out, size_t capacity,
+                                          unsigned condition);
+
+/* Emit (r0 == r1) ? 1 : 0 using EQ. */
 size_t thumb1_codegen_return_equal_args(uint8_t *out, size_t capacity);
 
 /* Emit ADD, SUB, AND, EOR, ORR, MUL or BIC on AAPCS arguments r0/r1. */
