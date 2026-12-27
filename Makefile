@@ -5,6 +5,7 @@ TCC_URL ?= https://github.com/TinyCC/tinycc.git
 POKEEMERALD_DIR := vendor/pokeemerald
 TCC_DIR := vendor/tcc
 TCC_PREFIX := $(CURDIR)/build/tcc-host
+TCC_GBA_PREFIX := $(CURDIR)/build/tcc-gba
 
 .PHONY: all setup pokeemerald tcc-source tcc tcc-arm tcc-gba-check modern clean
 
@@ -42,7 +43,7 @@ tcc-gba-check: tcc-source
 	sh ./tests/tcc-gba/run.sh
 
 modern: setup tcc
-	sh ./scripts/build-modern.sh "$(POKEEMERALD_DIR)" "$(TCC_PREFIX)/bin/tcc"
+	sh ./scripts/build-modern.sh "$(POKEEMERALD_DIR)" "$(TCC_GBA_PREFIX)/bin/tcc"
 
 clean:
 	rm -rf build
