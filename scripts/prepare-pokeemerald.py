@@ -16,7 +16,7 @@ old = """  MODERNCC := $(PREFIX)gcc
 new = """  # Project-owned TinyCC cc1-compatible wrapper. It reads preprocessed C
   # from stdin and emits GNU assembler text to stdout.
   TCC_GBA_CC1 ?= $(abspath ../../scripts/tcc-gba-cc1.sh)
-  CC1 := $(TCC_GBA_CC1)
+  CC1 := sh $(TCC_GBA_CC1)
   # GCC is used only to locate the platform's existing runtime libraries;
   # it is never invoked to compile game C translation units.
   MODERNCC := $(PREFIX)gcc
