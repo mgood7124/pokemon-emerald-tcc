@@ -23,6 +23,11 @@ int thumb1_cmp_imm(uint16_t *out, unsigned rn, unsigned imm8);
 int thumb1_hi_reg(uint16_t *out, unsigned opcode, unsigned rd, unsigned rm);
 int thumb1_ldr_literal(uint16_t *out, unsigned rd, unsigned byte_offset);
 int thumb1_adr(uint16_t *out, unsigned rd, unsigned byte_offset);
+int thumb1_add_sp(uint16_t *out, unsigned rd, unsigned byte_offset);
+int thumb1_adjust_sp(uint16_t *out, unsigned byte_offset, int subtract);
+int thumb1_ldr_str_sp(uint16_t *out, int load, unsigned rd, unsigned byte_offset);
+int thumb1_ldr_str_reg(uint16_t *out, int load, unsigned rd, unsigned rb,
+                       unsigned ro, unsigned width, int sign_extend);
 
 int thumb1_mov_imm(uint16_t *out, unsigned rd, unsigned imm8);
 int thumb1_add_imm(uint16_t *out, unsigned rd, unsigned imm8);
