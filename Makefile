@@ -7,15 +7,19 @@ MGBA_URL ?= https://github.com/mgba-emu/mgba.git
 POKEEMERALD_DIR := vendor/pokeemerald
 POKEEMERALD_TCC_DIR := work/pokeemerald-tcc
 TCC_DIR := vendor/tcc
-TCC_PREFIX := $(CURDIR)/build/tcc-host
+TCC_BOOTSTRAP_PREFIX := $(CURDIR)/build/tcc-bootstrap
+TCC_SELFHOST_PREFIX := $(CURDIR)/build/tcc-selfhost
+BOOTSTRAP_CC ?= $(shell command -v clang 2>/dev/null || command -v gcc 2>/dev/null || command -v cc 2>/dev/null)
 TCC_GBA_BIN ?= $(CURDIR)/build/tcc-gba/bin/tcc
 TCC_GBA_PREFIX := $(CURDIR)/build/tcc-gba
 MGBA_DIR := vendor/mgba
 MGBA_BUILD := $(CURDIR)/build/mgba
 
-.PHONY: all setup pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc tcc-arm tcc-gba-check test mgba-source mgba run-mgba modern clean
+.PHONY: all setup pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc-selfhost tcc tcc-arm tcc-gba-check test mgba-source mgba run-mgba modern clean
 
-all: modern
+# Default development setup builds a native TCC; it does not pretend the
+# unfinished GBA backend can already produce an Emerald ROM.
+all: tcc-selfhost
 
 setup: pokeemerald tcc-source
 
@@ -45,12 +49,14 @@ baseline-rom: agbcc
 clang-baseline:
 	sh ./scripts/preserve-clang-modern-baseline.sh build/clang-baseline
 
-# Build the same modified source tree with TCC; never recreate or overwrite that tree.
-tcc-modern: clang-baseline
-	@test -n "$(MODIFIED_SOURCE_DIR)" || { echo "Set MODIFIED_SOURCE_DIR to the edited Emerald source tree" >&2; exit 2; }
-	@test -x "$(TCC_GBA_BIN)" || { echo "Set TCC_GBA_BIN to the GBA TinyCC compiler" >&2; exit 2; }
-	cd "$(MODIFIED_SOURCE_DIR)" && TCC_GBA_BIN="$(TCC_GBA_BIN)" make modern
-	@echo "TCC output: $(MODIFIED_SOURCE_DIR)/pokeemerald_modern.gba"
+# GBA production build remains deliberately gated until TCC has real Thumb-1,
+# ABI, integrated assembler, linker-script and ROM-image support. Never delegate
+# to pokeemerald's make modern target: it may invoke external tools.
+tcc-modern: tcc-selfhost
+	@echo "TCC-only Emerald production build is not yet implemented." >&2
+	@echo "The current TCC ARM backend lacks the complete ARMv4T Thumb-1/ABI/assembler/linker path." >&2
+	@echo "No external compiler, assembler or linker will be substituted." >&2
+	@exit 2
 
 # Independent optional upstream retail-ROM checksum test.
 verify-rom: baseline-rom
@@ -78,8 +84,13 @@ tcc-source:
 		echo "TinyCC checkout already exists"; \
 	fi
 
-tcc: tcc-source
-	sh ./scripts/build-tcc.sh "$(TCC_DIR)" "$(TCC_PREFIX)"
+tcc-bootstrap: tcc-source
+	BOOTSTRAP_CC="$(BOOTSTRAP_CC)" sh ./scripts/bootstrap-tcc.sh "$(TCC_DIR)" "$(TCC_BOOTSTRAP_PREFIX)" "$(BOOTSTRAP_CC)"
+
+tcc-selfhost: tcc-bootstrap
+	sh ./scripts/selfhost-tcc.sh "$(TCC_DIR)" "$(TCC_BOOTSTRAP_PREFIX)/bin/tcc" "$(TCC_SELFHOST_PREFIX)"
+
+tcc: tcc-selfhost
 
 # Existing TinyCC ARM-state backend only; not a GBA Thumb compiler.
 tcc-arm: tcc
