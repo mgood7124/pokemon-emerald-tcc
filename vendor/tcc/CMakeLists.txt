@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.0)
+cmake_minimum_required(VERSION 3.20)
 project(TinyCC VERSION 0.9.27 LANGUAGES C)
 
 message(STATUS "CMakeLists.txt for ${PROJECT_NAME}")
