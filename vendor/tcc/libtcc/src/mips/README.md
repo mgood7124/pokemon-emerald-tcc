@@ -11,12 +11,15 @@ jump-region constraints, branch displacement range, and preserves the original
 word on failure. HI16 applies the carry adjustment required when its matching
 LO16 is sign-extended.
 
-The encoder and relocation tests run from `make test` and in the GCC/Clang
-CI matrix.
+The encoder, relocation, and O32 argument/frame-layout tests run from
+`make test` and in the GCC/Clang CI matrix. The O32 helpers describe the four
+argument registers, caller argument home area, stack argument offsets, and
+8-byte stack-frame alignment; they do not yet implement parameter lowering,
+register allocation, prologues/epilogues, or the full ABI.
 
 This is **not yet an integrated TinyCC backend**: these sources are not wired
 into libtcc's target code-generation or ELF writer paths. There is no MIPS
-register allocator or instruction selector, complete assembler, O32 ABI,
+register allocator or instruction selector, complete assembler, full O32 ABI integration,
 general ELF object writer/linker, Allegrex VFPU support, or PSP PRX metadata
 writer. The isolated primitives are tested, but `make tcc-psp` and
 `make tcc-psp-prx` correctly remain fail-closed until those pieces exist.
