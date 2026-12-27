@@ -17,7 +17,11 @@ PSP_OUTPUT_KIND ?= elf
 
 .PHONY: all setup tcc-emerald-objects tcc-gba-smoke tcc-psp-backend psp-sdk-source psp-sdk-check psp-sdk-flags pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc tcc-arm tcc-gba-check tcc-production-audit test mgba-source mgba run-mgba modern clean
 
-all: tcc-bootstrap
+# Default build uses TCC for Emerald C translation units. This is the fastest
+# useful build until the Thumb-1 backend and native GBA ROM linker are ready.
+# The source tree must already exist in pokeemerald/ and its working copy in
+# work/pokeemerald-tcc/ (created explicitly with `make emerald-copy`).
+all: tcc-emerald-objects
 
 # Validate checked-in sources only. These targets never clone or fetch.
 setup: pokeemerald tcc-source tcc-bootstrap
@@ -57,7 +61,8 @@ verify-rom: baseline-rom
 
 
 # Fast iteration: compile only Emerald C translation units with TCC.
-# This is an experimental ARM-state path; it does not claim a GBA ROM build.
+# Keep the working tree independent: never recreate/overwrite it as a build
+# prerequisite, since it may contain user modifications.
 tcc-emerald-objects: tcc-arm
 	TCC_GBA_BIN="$(CURDIR)/build/tcc-arm/bin/tcc" sh ./scripts/compile-emerald-tcc.sh "$(CURDIR)/$(POKEEMERALD_TCC_DIR)"
 
