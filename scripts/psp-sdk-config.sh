@@ -1,9 +1,9 @@
 #!/bin/sh
 # Resolve the split PSPSDK/PSPDEV install layout without invoking SDK compilers.
 set -eu
-if [ -n "\${PSPSDK_ROOT:-}" ]; then
+if [ -n "${PSPSDK_ROOT:-}" ]; then
     SDK_ROOT=$PSPSDK_ROOT
-elif [ -n "\${PSPDEV:-}" ]; then
+elif [ -n "${PSPDEV:-}" ]; then
     SDK_ROOT=$PSPDEV/psp/sdk
 else
     echo "Set PSPSDK_ROOT (the .../psp/sdk prefix) or PSPDEV (the PSPDEV prefix)." >&2
@@ -25,7 +25,7 @@ done
 for f in libc.a libm.a crt0.o crt0_prx.o; do
     [ -f "$PSP_LIB/$f" ] || { echo "Missing $PSP_LIB/$f; install PSPDEV toolchain/PSPSDK." >&2; exit 2; }
 done
-KIND=\${PSP_OUTPUT_KIND:-elf}
+KIND=${PSP_OUTPUT_KIND:-elf}
 case "$KIND" in
     elf) STARTUP=$PSP_LIB/crt0.o ;;
     prx) STARTUP=$PSP_LIB/crt0_prx.o ;;
