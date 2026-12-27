@@ -25,4 +25,7 @@ size_t thumb1_codegen_return_reg(uint8_t *out, size_t capacity, unsigned reg);
 size_t thumb1_codegen_return_sum_imm8(uint8_t *out, size_t capacity,
                                       unsigned lhs, unsigned rhs);
 
+/* Emit the AAPCS two-argument leaf: add r0, r0, r1; bx lr. */
+size_t thumb1_codegen_return_sum_args(uint8_t *out, size_t capacity);
+
 #endif

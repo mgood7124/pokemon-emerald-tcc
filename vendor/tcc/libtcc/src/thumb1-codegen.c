@@ -49,3 +49,16 @@ size_t thumb1_codegen_return_sum_imm8(uint8_t *out, size_t capacity,
     thumb1_write16(out + 4, bx);
     return 6;
 }
+
+/* Emit the AAPCS two-register integer addition leaf: r0 = r0 + r1. */
+size_t thumb1_codegen_return_sum_args(uint8_t *out, size_t capacity)
+{
+    uint16_t add, bx;
+    if (!out || capacity < 4 ||
+        !thumb1_alu_reg(&add, 12, 0, 1) ||
+        !thumb1_bx(&bx, 14))
+        return 0;
+    thumb1_write16(out, add);
+    thumb1_write16(out + 2, bx);
+    return 4;
+}

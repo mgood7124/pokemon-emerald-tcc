@@ -12,9 +12,12 @@ little-endian instruction streams for these leaf-function shapes:
 
 - return an 8-bit immediate in r0;
 - return an existing low register in r0;
-- return the sum of two 8-bit immediates in r0.
+- return the sum of two 8-bit immediates in r0;
+- add the first two AAPCS integer arguments (`r0 += r1`) and return in `r0`.
 
-The arithmetic sequence is `MOV r0, #lhs; ADD r0, #rhs; BX LR`. Each
+The immediate arithmetic sequence is `MOV r0, #lhs; ADD r0, #rhs; BX LR`.
+The two-argument sequence is `ADD r0, r0, r1; BX LR`, using the AAPCS
+integer argument registers. Each
 instruction is ARMv4T Thumb-1, and the return uses interworking semantics.
 Tests compare exact machine-code bytes and reject invalid operands and
 undersized buffers.
