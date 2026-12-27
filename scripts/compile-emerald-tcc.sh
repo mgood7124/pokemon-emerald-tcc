@@ -7,7 +7,9 @@ TCC_BIN=${TCC_GBA_BIN:-"$ROOT/build/tcc-arm/bin/tcc"}
 JOBS=${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)}
 TCC_CFLAGS=${TCC_EMERALD_CFLAGS:--std=gnu89 -O0}
 MAKE_REBUILD=
-[ "${TCC_FORCE_REBUILD:-0}" = 1 ] && MAKE_REBUILD=-B
+if [ "${TCC_FORCE_REBUILD:-0}" = 1 ]; then
+    MAKE_REBUILD=-B
+fi
 [ -f "$SOURCE_DIR/Makefile" ] || {
     echo "Missing Emerald working tree: $SOURCE_DIR" >&2
     echo "Add the reviewed pristine source under pokeemerald, then run make emerald-copy." >&2
