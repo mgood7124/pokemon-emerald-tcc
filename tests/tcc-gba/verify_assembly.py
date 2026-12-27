@@ -36,9 +36,21 @@ def main():
     md=Cs(CS_ARCH_ARM,CS_MODE_THUMB|CS_MODE_LITTLE_ENDIAN)
     ins=list(md.disasm(body,0x10000+off))
     if sum(i.size for i in ins)!=len(body): raise SystemExit("incomplete Thumb disassembly")
+    thumb1 = {
+        "adc","add","and","asr","b","bic","bl","bx","cmn","cmp","eor",
+        "ldmia","ldr","ldrb","ldrh","ldrsb","ldrsh","lsl","lsr","mov",
+        "mul","mvn","neg","orr","pop","push","ror","sbc","stmia","str",
+        "strb","strh","sub","swi","tst",
+    }
     for i in ins:
-        if i.size not in (2,4) or (i.size==4 and i.mnemonic.lower()!="bl"):
-            raise SystemExit(f"not Thumb-1: {i.mnemonic} {i.op_str} at {i.address:#x}")
+        mnemonic=i.mnemonic.lower()
+        branch=(mnemonic=="b" or (mnemonic.startswith("b") and mnemonic[1:] in {
+            "cc","cs","eq","ge","gt","hi","hs","le","lo","ls","lt","mi","ne","pl","vc","vs"
+        }))
+        if mnemonic not in thumb1 and not branch:
+            raise SystemExit(f"not in ARMv4T Thumb-1 allowlist: {mnemonic} {i.op_str} at {i.address:#x}")
+        if i.size not in (2,4) or (i.size==4 and mnemonic!="bl"):
+            raise SystemExit(f"not Thumb-1 encoding: {mnemonic} {i.op_str} ({i.size} bytes)")
     args=[int(x.strip(),0) for x in ns.args.split(",") if x.strip()]
     if len(args)>4: raise SystemExit("max four register arguments")
     args=(args+[0]*4)[:4]
