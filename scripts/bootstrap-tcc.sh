@@ -1,35 +1,47 @@
 #!/bin/sh
-# Stage 1: bootstrap a native TinyCC using an explicitly selected host compiler.
-# This is the only stage permitted to use GCC, Clang, or another host compiler.
+# Build a native host TCC using CMake and an explicitly selected host compiler.
+# This bootstrap compiler is never used for Emerald target objects.
 set -eu
 
 TCC_SRC=${1:-vendor/tcc}
 PREFIX=${2:-"$(pwd)/build/tcc-bootstrap"}
-BOOTSTRAP_CC=${3:-${BOOTSTRAP_CC:-}}
+BUILD_DIR=${3:-"$(pwd)/build/tcc-bootstrap-cmake"}
+BOOTSTRAP_CC=${4:-${BOOTSTRAP_CC:-}}
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 
-[ -f "$TCC_SRC/configure" ] || {
-    echo "TinyCC source not found at $TCC_SRC; run 'make tcc-source' first." >&2
+case "$TCC_SRC" in /*) ;; *) TCC_SRC="$ROOT/$TCC_SRC" ;; esac
+case "$PREFIX" in /*) ;; *) PREFIX="$ROOT/$PREFIX" ;; esac
+case "$BUILD_DIR" in /*) ;; *) BUILD_DIR="$ROOT/$BUILD_DIR" ;; esac
+
+[ -f "$TCC_SRC/CMakeLists.txt" ] || {
+    echo "TinyCC source not found at $TCC_SRC; sources must be checked into vendor/tcc." >&2
+    exit 1
+}
+[ -f "$TCC_SRC/UPSTREAM-REVISION" ] || {
+    echo "Missing TinyCC provenance file: $TCC_SRC/UPSTREAM-REVISION" >&2
     exit 1
 }
 [ -n "$BOOTSTRAP_CC" ] || {
-    echo "Set BOOTSTRAP_CC to an existing host compiler (for example clang or gcc)." >&2
+    echo "Set BOOTSTRAP_CC to an installed host compiler (clang or gcc)." >&2
     exit 2
 }
 command -v "$BOOTSTRAP_CC" >/dev/null 2>&1 || {
     echo "Bootstrap compiler not found: $BOOTSTRAP_CC" >&2
     exit 2
 }
+command -v cmake >/dev/null 2>&1 || {
+    echo "CMake is required to bootstrap this TinyCC fork." >&2
+    exit 2
+}
 
-case "$TCC_SRC" in /*) ;; *) TCC_SRC="$ROOT/$TCC_SRC" ;; esac
-case "$PREFIX" in /*) ;; *) PREFIX="$ROOT/$PREFIX" ;; esac
-
-mkdir -p "$PREFIX"
-cd "$TCC_SRC"
-CC="$BOOTSTRAP_CC" ./configure --prefix="$PREFIX"
-make clean
-make CC="$BOOTSTRAP_CC" -j"$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)"
-make install
+mkdir -p "$BUILD_DIR" "$PREFIX"
+cmake -S "$TCC_SRC" -B "$BUILD_DIR" \
+    -DCMAKE_C_COMPILER="$BOOTSTRAP_CC" \
+    -DCMAKE_CXX_COMPILER="${CXX:-c++}" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX="$PREFIX"
+cmake --build "$BUILD_DIR" --parallel
+cmake --install "$BUILD_DIR"
 test -x "$PREFIX/bin/tcc"
 "$PREFIX/bin/tcc" -v
-printf '%s\n' "Bootstrap TCC installed at $PREFIX/bin/tcc"
+printf '%s\n' "Native bootstrap TCC installed at $PREFIX/bin/tcc"
