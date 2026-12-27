@@ -7,7 +7,7 @@ TCC_DIR := vendor/tcc
 TCC_PREFIX := $(CURDIR)/build/tcc-host
 TCC_GBA_PREFIX := $(CURDIR)/build/tcc-gba
 
-.PHONY: all setup pokeemerald tcc-source tcc tcc-arm tcc-gba-check modern clean
+.PHONY: all setup pokeemerald prepare-pokeemerald tcc-source tcc tcc-arm tcc-gba-check modern clean
 
 all: modern
 
@@ -20,6 +20,9 @@ pokeemerald:
 	else \
 		echo "pokeemerald checkout already exists"; \
 	fi
+
+prepare-pokeemerald: pokeemerald
+	python3 ./scripts/prepare-pokeemerald.py "$(POKEEMERALD_DIR)/Makefile"
 
 tcc-source:
 	@if [ ! -d "$(TCC_DIR)/.git" ]; then \
@@ -42,7 +45,7 @@ tcc-arm: tcc
 tcc-gba-check: tcc-source
 	sh ./tests/tcc-gba/run.sh
 
-modern: setup tcc
+modern: setup
 	sh ./scripts/build-modern.sh "$(POKEEMERALD_DIR)" "$(TCC_GBA_PREFIX)/bin/tcc"
 
 clean:
