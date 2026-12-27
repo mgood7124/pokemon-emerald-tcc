@@ -25,7 +25,7 @@ instruction is ARMv4T Thumb-1, and the return uses interworking semantics.
 Tests compare exact machine-code bytes and reject invalid operands and
 undersized buffers.
 
-## Remaining integration work
+## AAPCS frame primitives\n\nThe standalone codegen layer now emits Thumb-1 prologue/epilogue pairs: it\nsaves a caller-selected low-register mask plus LR, restores through PC, and\nadds local-stack padding so the total saved-register plus local-frame size is\n8-byte aligned. The single-instruction SP adjustment is bounded to 508 bytes;\nlarger frames are rejected rather than truncated. These are tested primitives,\nnot yet wired into compiler function generation.\n\n## Remaining integration work
 
 This is intentionally a narrow backend slice, not general Thumb C compilation.
 The next stages are:

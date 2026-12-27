@@ -41,6 +41,22 @@ int main(void)
     assert(code[0] == 0x88 && code[1] == 0x43);
     assert(thumb1_codegen_return_binary_args(code, sizeof(code), 7) == 0);
 
+    /* Save r4/r5/LR (12 bytes): 4-byte local request pads to 12,
+       keeping SP 8-byte aligned across calls. */
+    assert(thumb1_codegen_prologue(code, sizeof(code), 0x30, 4) == 4);
+    assert(code[0] == 0x30 && code[1] == 0xb5); /* push {r4,r5,lr} */
+    assert(code[2] == 0x83 && code[3] == 0xb0); /* sub sp, #12 */
+    assert(thumb1_codegen_epilogue(code, sizeof(code), 0x30, 4) == 4);
+    assert(code[0] == 0x03 && code[1] == 0xb0); /* add sp, #12 */
+    assert(code[2] == 0x30 && code[3] == 0xbd); /* pop {r4,r5,pc} */
+    assert(thumb1_codegen_prologue(code, sizeof(code), 0, 0) == 2);
+    assert(code[0] == 0x00 && code[1] == 0xb5); /* push {lr} */
+    assert(thumb1_codegen_epilogue(code, sizeof(code), 0, 0) == 2);
+    assert(code[0] == 0x00 && code[1] == 0xbd); /* pop {pc} */
+    assert(thumb1_codegen_prologue(code, sizeof(code), 0, 509) == 0);
+    assert(thumb1_codegen_prologue(code, 2, 0x30, 4) == 0);
+    assert(thumb1_codegen_prologue(code, sizeof(code), 0x100, 0) == 0);
+
     assert(thumb1_codegen_return_sum_imm8(code, sizeof(code), 5, 7) == 6);
     assert(memcmp(code, return_sum, sizeof(return_sum)) == 0);
     assert(thumb1_codegen_return_sum_imm8(code, 5, 5, 7) == 0);

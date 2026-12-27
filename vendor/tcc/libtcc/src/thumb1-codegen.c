@@ -63,6 +63,65 @@ size_t thumb1_codegen_return_sum_args(uint8_t *out, size_t capacity)
     return 4;
 }
 
+/*
+ * The push/pop pair contains popcount(saved_regs)+1 words (LR/PC). Add
+ * enough local padding that the total frame size is a multiple of 8.
+ */
+static int thumb1_frame_size(uint16_t saved_regs, unsigned local_bytes,
+                             unsigned *frame_bytes)
+{
+    unsigned count = 1, total, frame, i;
+    if (!frame_bytes || (saved_regs & 0xff00u)) return 0;
+    for (i = 0; i < 8; ++i)
+        if (saved_regs & (1u << i)) ++count;
+    total = count * 4u + local_bytes;
+    frame = local_bytes;
+    while (((count * 4u + frame) & 7u) != 0) frame += 4u;
+    if (frame > 508u || frame < local_bytes) return 0;
+    *frame_bytes = frame;
+    return 1;
+}
+
+size_t thumb1_codegen_prologue(uint8_t *out, size_t capacity,
+                               uint16_t saved_regs, unsigned local_bytes)
+{
+    uint16_t push, adjust;
+    unsigned frame;
+    size_t length;
+    if (!out || !thumb1_frame_size(saved_regs, local_bytes, &frame) ||
+        !thumb1_push(&push, saved_regs, 1))
+        return 0;
+    length = frame ? 4 : 2;
+    if (capacity < length) return 0;
+    thumb1_write16(out, push);
+    if (frame) {
+        if (!thumb1_adjust_sp(&adjust, frame, 1)) return 0;
+        thumb1_write16(out + 2, adjust);
+    }
+    return length;
+}
+
+size_t thumb1_codegen_epilogue(uint8_t *out, size_t capacity,
+                               uint16_t saved_regs, unsigned local_bytes)
+{
+    uint16_t adjust, pop;
+    unsigned frame;
+    size_t length;
+    if (!out || !thumb1_frame_size(saved_regs, local_bytes, &frame) ||
+        !thumb1_pop(&pop, saved_regs, 1))
+        return 0;
+    length = frame ? 4 : 2;
+    if (capacity < length) return 0;
+    if (frame) {
+        if (!thumb1_adjust_sp(&adjust, frame, 0)) return 0;
+        thumb1_write16(out, adjust);
+        thumb1_write16(out + 2, pop);
+    } else {
+        thumb1_write16(out, pop);
+    }
+    return length;
+}
+
 /* operation: 0 ADD, 1 SUB, 2 AND, 3 EOR, 4 ORR, 5 MUL, 6 BIC. */
 size_t thumb1_codegen_return_binary_args(uint8_t *out, size_t capacity,
                                          unsigned operation)
