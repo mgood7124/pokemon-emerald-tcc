@@ -59,6 +59,7 @@ if(TCC_BUILD_MIPS_PSP_BACKEND)
         src/mips/mips-return.c
         src/mips/mips-elf32.c
         src/mips/mips-psp-elf.c
+        src/mips/mips-psp-link.c
     )
     target_include_directories(tcc-mips-psp-backend
         PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/mips
