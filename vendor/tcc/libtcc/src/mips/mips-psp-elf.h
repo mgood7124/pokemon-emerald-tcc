@@ -30,3 +30,24 @@ int tcc_mips_psp_elf32_write(const uint8_t *text, size_t text_size,
                              uint8_t *output, size_t capacity,
                              size_t *written);
 #endif
+
+
+typedef struct {
+    uint32_t load_address; /* 4 KiB aligned PSP user address for .text. */
+    uint32_t entry_offset; /* Entry byte offset within .text. */
+    uint32_t machine_flags;
+} TCCMipsPspElf32ImageConfig;
+
+/*
+ * Emit a two-segment ELF32 ET_EXEC: RX text followed by RW data plus zero-fill
+ * BSS. Each PT_LOAD is 4 KiB aligned/congruent. data_address is page-aligned
+ * after text; BSS contributes to p_memsz but not p_filesz.
+ * This remains a layout writer: it does not resolve symbols/relocations or
+ * synthesize PSP startup/module metadata.
+ */
+int tcc_mips_psp_elf32_write_image(const uint8_t *text, size_t text_size,
+                                   const uint8_t *data, size_t data_size,
+                                   size_t bss_size,
+                                   const TCCMipsPspElf32ImageConfig *config,
+                                   uint8_t *output, size_t capacity,
+                                   size_t *written);
