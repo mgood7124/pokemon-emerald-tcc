@@ -31,13 +31,14 @@ prepare-pokeemerald: emerald-copy
 emerald-copy: pokeemerald
 	python3 ./scripts/copy-emerald.py "$(POKEEMERALD_DIR)" "$(POKEEMERALD_TCC_DIR)"
 
+# The official pret checksum belongs to the original (non-modern) agbcc ROM.
 baseline-rom: pokeemerald
-	mkdir -p build
-	cd "$(POKEEMERALD_DIR)" && make modern
-	sha256sum "$(POKEEMERALD_DIR)/pokeemerald_modern.gba" > build/baseline-rom.sha256
+	cd "$(POKEEMERALD_DIR)" && make compare
 
-verify-rom: setup
-	sh ./scripts/verify-rom-builds.sh "$(POKEEMERALD_DIR)" "$(POKEEMERALD_TCC_DIR)" "build/baseline-rom.json"
+# Verify original source against upstream rom.sha1, then build the separate
+# modified copy using the modern TinyCC integration.
+verify-rom: pokeemerald
+	sh ./scripts/verify-rom-builds.sh "$(POKEEMERALD_DIR)" "$(POKEEMERALD_TCC_DIR)" "build/upstream-rom.json"
 
 mgba-source:
 	@if [ ! -d "$(MGBA_DIR)/.git" ]; then \
@@ -65,21 +66,18 @@ tcc-source:
 tcc: tcc-source
 	sh ./scripts/build-tcc.sh "$(TCC_DIR)" "$(TCC_PREFIX)"
 
-# Builds and smoke-tests TinyCC's existing ARM-state cross backend.
-# This is deliberately separate from 'modern': it is not a Thumb compiler.
+# Existing TinyCC ARM-state backend only; not a GBA Thumb compiler.
 tcc-arm: tcc
 	sh ./scripts/build-tcc-arm.sh "$(TCC_DIR)"
 
-# Runs ABI/object conformance probes against an explicitly selected GBA TCC.
-# Set TCC_GBA_CC to the compiler under development; this does not imply support.
 tcc-gba-check: tcc-source
 	sh ./tests/tcc-gba/run.sh
 
 test:
 	python3 -m unittest discover -s tests -v
 
-modern: setup
-	sh ./scripts/verify-rom-builds.sh "$(POKEEMERALD_DIR)" "$(POKEEMERALD_TCC_DIR)" "build/baseline-rom.json"
+# The modified Emerald build uses make modern, never the original agbcc path.
+modern: verify-rom
 
 clean:
 	rm -rf build
