@@ -85,6 +85,18 @@ target_include_directories(tcc-thumb1-encoder PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
 set_target_properties(tcc-thumb1-encoder PROPERTIES
     C_STANDARD 99 C_STANDARD_REQUIRED ON POSITION_INDEPENDENT_CODE ON)
 
+# Keep the encoder's regression suite available to both the repository's
+# Make-based tests and anyone building the vendored TCC tree with CTest.
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(test-thumb1-encode
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../tests/test-thumb1-encode.c)
+    target_link_libraries(test-thumb1-encode PRIVATE tcc-thumb1-encoder)
+    set_target_properties(test-thumb1-encode PROPERTIES
+        C_STANDARD 99 C_STANDARD_REQUIRED ON)
+    add_test(NAME thumb1-encode COMMAND test-thumb1-encode)
+endif()
+
 add_library(libtcc SHARED
     ${LIBTCC_CORE_SRC}
     ${LIBTCC_CORE_HEADERS}
