@@ -348,3 +348,7 @@ DEF_ASMDIR(section) /* must be last directive */
 #if defined TCC_TARGET_I386 || defined TCC_TARGET_X86_64
 #include "i386-tok.h"
 #endif
+
+#ifdef TCC_TARGET_ARM
+#include "arm-tok.h"
+#endif
