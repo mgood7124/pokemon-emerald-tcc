@@ -53,3 +53,14 @@ writer. The isolated primitives are tested, but `make tcc-psp` and
 `make tcc-psp-prx` correctly remain fail-closed until those pieces exist.
 
 The encoder emits instruction bytes little-endian as required by PSP MIPS ELF.
+
+A first single-text-section PSP linker is now present in `mips-psp-link.c`.
+It rebases defined `.text` symbols at a configured PSP load address, resolves
+undefined symbols through an explicit caller callback, applies the initial
+absolute/jump/branch relocations, pairs HI16/LO16 relocations for the same
+symbol, and emits the resulting RX-only PSP ELF32 executable through the
+existing checked image writer. The test links a local jump target and runs the
+independent ELF verifier. It deliberately does not parse arbitrary ET_REL
+files, lay out multiple input sections or objects, link SDK archives, create
+data/BSS, synthesize startup code, or emit PRX metadata. It remains a standalone
+linker component, not the TinyCC command-line/linker integration.
