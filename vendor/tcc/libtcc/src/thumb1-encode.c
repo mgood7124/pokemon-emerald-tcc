@@ -1,5 +1,18 @@
 #include "thumb1-encode.h"
 
+/* Thumb-1 long BL: signed 23-bit halfword displacement from PC + 4. */
+int thumb1_bl(uint16_t *first, uint16_t *second, int byte_offset)
+{
+    unsigned displacement;
+    if (!first || !second || (byte_offset & 1) ||
+        byte_offset < -4194304 || byte_offset > 4194302)
+        return 0;
+    displacement = (unsigned)byte_offset;
+    *first = (uint16_t)(0xf000u | ((displacement >> 12) & 0x07ffu));
+    *second = (uint16_t)(0xf800u | ((displacement >> 1) & 0x07ffu));
+    return 1;
+}
+
 int thumb1_cond_branch(uint16_t *out, unsigned condition, int byte_offset)
 {
     int displacement;
