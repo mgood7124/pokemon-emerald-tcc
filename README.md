@@ -1,7 +1,11 @@
 # Pokémon Emerald with TinyCC
 
-This workspace builds upstream [pret/pokeemerald](https://github.com/pret/pokeemerald)
-and develops a separate modified Emerald tree for TinyCC.
+This workspace develops a **self-contained TinyCC toolchain** for building a
+modified Pokémon Emerald ROM. The long-term production requirement is strict:
+TCC must preprocess, compile, assemble, link, and emit the final GBA ROM itself.
+The production build must not invoke GCC, Clang, GNU `as`, `ld`,
+`ar`, `objcopy`, devkitARM, AGBCC, or another external
+compiler/toolchain.
 
 ## Source trees
 
@@ -12,23 +16,70 @@ make setup
 ```
 
 - `vendor/pokeemerald`: pristine, shallow-cloned upstream checkout.
-- `vendor/tcc`: shallow-cloned TinyCC source.
-- `work/pokeemerald-tcc`: disposable copy where Emerald's modern build
-  integration and game-side modifications are made.
+- `vendor/tcc`: TinyCC source.
+- `work/pokeemerald-tcc`: disposable copy for future Emerald-specific
+  integration and game-side modifications.
 
-The original checkout is never patched by this project. The copy is recreated
-from the pristine checkout before the modified build.
+The original upstream checkout is not patched by this project.
 
-## Clang baseline and TCC comparison
+## Bootstrap and self-hosting
 
-The reference is the existing modified-source build made with:
+An existing host compiler is permitted **only to bootstrap the first native
+TCC executable**. Select it explicitly:
 
 ```sh
-CC=clang make modern
+make tcc-source
+BOOTSTRAP_CC=clang make tcc-bootstrap
+make tcc-selfhost
 ```
 
-It is **not** the pristine upstream retail ROM. Preserve the matching ROM,
-ELF and linker map without rebuilding or modifying them:
+Use `BOOTSTRAP_CC=gcc` or another suitable host compiler if Clang is not
+available. The bootstrap executable is installed at
+`build/tcc-bootstrap/bin/tcc`.
+
+The self-host stage copies the TinyCC source to a clean build directory,
+configures it with the bootstrap TCC as `CC`, builds and installs a second
+TCC at `build/tcc-selfhost/bin/tcc`, then uses that compiler to build and run
+a native probe executable. This establishes that TCC can compile itself; it
+does **not** establish that its ARM/GBA backend is complete.
+
+After the bootstrap exists, the self-host build must use TCC as its compiler.
+The host still needs ordinary operating-system build utilities (shell, make,
+Python where project scripts require it, and system headers/libraries), but
+must not need another compiler to rebuild TCC.
+
+## Emerald production build status
+
+`make tcc-modern` is intentionally gated and currently exits with a clear
+unsupported-status message. It does not delegate to pokeemerald's
+`make modern`, because that build system can invoke an external assembler,
+linker, archive tool, or runtime-library lookup. It does not silently fall
+back to GCC or Clang.
+
+The current TinyCC ARM backend is not yet a complete GBA backend. Blocking
+work includes:
+
+1. ARMv4T ARM7TDMI Thumb-1 code generation.
+2. Emerald-compatible APCS/GNU soft-float calling convention and interworking.
+3. A complete integrated ARM/Thumb assembler for the project's assembly.
+4. Required ELF relocations, symbol handling, archives, section placement,
+   and linker-script semantics implemented inside TCC.
+5. Runtime support and direct final GBA ROM image generation.
+6. End-to-end build and boot validation.
+
+The intended production command will take the Emerald source/build manifest
+and produce the ELF and GBA ROM through TCC's own driver and integrated
+toolchain. Until those capabilities exist, this repository does not claim to
+produce a TCC-built Emerald ROM.
+
+TinyCC must remain a **fast, non-optimizing compiler**. Do not add expensive
+optimization passes to imitate Clang/GCC. Prioritize compile latency, correct
+code generation, ABI conformance, and runtime correctness.
+
+## Clang reference artifacts
+
+An existing modified-source Clang build can be preserved for later behavioural
+comparison. Supply all three matching artifacts:
 
 ```sh
 CLANG_BASELINE_ROM=/path/to/pokeemerald_modern.gba \
@@ -37,110 +88,34 @@ CLANG_BASELINE_MAP=/path/to/pokeemerald_modern.map \
 make clang-baseline
 ```
 
-This stores immutable copies and SHA-256 hashes in
-`build/clang-baseline/`. The upstream `rom.sha1` is not applicable to this
-modified source tree. The independent pristine upstream checksum test remains
-available as `make baseline-rom`, but is not a prerequisite for comparing
-Clang and TCC.
+This records immutable copies and SHA-256 hashes under
+`build/clang-baseline/`. The upstream `rom.sha1` does not apply to a modified
+source tree. The Clang baseline is for later comparison only; it is not a
+production dependency or a byte-for-byte target.
 
-For a TCC comparison, point at the **same edited source tree** used for the
-Clang build. The target deliberately does not recreate that tree:
+## Independent verification
 
-```sh
-MODIFIED_SOURCE_DIR=/path/to/edited/pokeemerald \
-CLANG_BASELINE_ROM=/path/to/pokeemerald_modern.gba \
-CLANG_BASELINE_ELF=/path/to/pokeemerald_modern.elf \
-CLANG_BASELINE_MAP=/path/to/pokeemerald_modern.map \
-TCC_GBA_BIN=/path/to/tcc-gba make tcc-modern
-```
-
-The resulting TCC ROM is a separate output. Compare boot, gameplay, save
-behaviour, graphics, audio, and other observable behaviour in the same mGBA
-version/configuration; ROM hashes are recorded for identity, not treated as
-a pass/fail equality test. Compiler-generated assembly and ABI/relocation
-checks remain separate gates.
-
-TinyCC is intentionally used as a **fast, non-optimizing compiler** here.
-Do not add a Clang/GCC optimization pass or an optimizing post-processing
-stage to the TCC path merely to make its output resemble the Clang baseline.
-Prioritize low compile latency, correct ARM/Thumb code generation, ABI
-conformance, and runtime correctness. The existing Clang artifacts are the
-reference build, not a target for byte-for-byte reproduction.
-
-## Termux
-
-The intended build host is Termux on Android. Install the basic host tools:
+Independent inspection tools and emulators may verify TCC output, but must
+never participate in producing the production ROM. The dependency-audit
+helper checks a captured build log for common external toolchain commands:
 
 ```sh
-pkg update
-pkg install git make python clang binutils coreutils
+sh scripts/check-tcc-production-deps.sh build/tcc-emerald-build.log
 ```
 
-The project scripts use POSIX shell, Python 3, Make, Git and standard checksum
-utilities. The original verification now has a dedicated
-`scripts/build-agbcc-termux.sh` helper. It clones the official pret/agbcc
-source, fixes its POSIX-shell redirection and hard-coded i386 host setting,
-builds its legacy GCC components, and installs the resulting tools into the
-pristine checkout. It requires `clang`, `clang++`, and ARM bare-metal
-assembler/archive tools (`arm-none-eabi-as` and `arm-none-eabi-ar`). The
-legacy GCC bootstrap is serial in upstream's build script and can take a
-while; this is not a quick compiler build.
+This is a guardrail, not a complete proof: final CI should also record actual
+process execution (for example with an OS process tracer) and reject any
+external compiler, assembler, linker, archive, or object-copy invocation.
 
-The old configure scripts may still reject a modern Android host triplet.
-Override `AGBCC_BUILD_HOST` if the configure host needs adjustment. If the
-native Termux bootstrap fails on an unsupported host/configuration, use a
-Debian/Ubuntu environment under `proot-distro` as the compatibility fallback;
-the helper does not silently substitute another compiler. The modified modern
-path separately needs an ARM bare-metal GNU toolchain (assembler, linker,
-objcopy and related runtime libraries) and the in-development GBA TinyCC
-backend. Install the ARM toolchain packages
-available for your Termux repository, or build/provide that toolchain
-separately and put its binaries on `PATH`. Check availability with:
+Unicorn can execute selected ARM/Thumb instructions but is not a complete GBA
+emulator. A finished ROM must additionally boot and be exercised in mGBA and,
+ultimately, on hardware.
 
-```sh
-command -v arm-none-eabi-as arm-none-eabi-ar arm-none-eabi-ld arm-none-eabi-objcopy
-```
+## Optional pristine upstream checksum
 
-If you have devkitARM installed outside `PATH`, set `DEVKITARM` before
-building; the helper prepends its `bin` directory automatically:
-
-```sh
-export DEVKITARM=/path/to/devkitARM
-make agbcc
-```
-
-Some upstream host utilities or emulator frontends may need Termux-specific
-dependency adjustments; a desktop mGBA SDL/Qt frontend is not required for the
-core compiler/ROM build. Do not assume that a successful host TinyCC build
-means its ARMv4T Thumb backend is complete.
-
-## TinyCC status and conformance
-
-TinyCC's existing ARM cross backend emits ARM-state code, not the ARMv4T
-Thumb-1 required by Emerald's modern build. The required APCS/GNU soft-float
-ABI, ELF relocation behavior, and runtime integration are also incomplete.
-The project explicitly rejects Thumb options until real Thumb code generation
-exists; it will not silently fall back to GCC for game C compilation.
-
-The `tests/tcc-gba` harness is intended to assemble, audit and execute
-compiler-generated code using Capstone and Unicorn:
-
-```sh
-python3 -m pip install capstone unicorn
-TCC_GBA_CC=/path/to/candidate-tcc make tcc-gba-check
-```
-
-Unicorn is an instruction-level emulator, not a complete GBA emulator. Once a
-valid modern ROM exists, boot and gameplay validation should additionally be
-performed in mGBA and on hardware.
-
-## Current status
-
-A working GBA TinyCC backend and successful modified modern ROM build have
-**not** yet been delivered or tested. The source/build workflow is in place;
-ARMv4T Thumb-1 code generation, the soft-float calling convention, ELF and
-relocation correctness, runtime support, and end-to-end validation remain
-blocking work.
+The original pret checksum test is separate from the modified TCC project.
+It uses the legacy AGBCC toolchain and is not a prerequisite for TCC
+development or validation. It must never be used to validate a modified ROM.
 
 ## Licensing
 
