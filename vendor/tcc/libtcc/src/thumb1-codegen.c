@@ -146,6 +146,77 @@ size_t thumb1_codegen_return_binary_args(uint8_t *out, size_t capacity,
 }
 
 /*
+ * AAPCS indexed load: base r0, byte offset r1, result r0.
+ */
+size_t thumb1_codegen_return_load_indexed_args(uint8_t *out, size_t capacity,
+                                                unsigned width, int sign_extend)
+{
+    uint16_t load, bx;
+    if (!out || capacity < 4 ||
+        !thumb1_ldr_str_reg(&load, 1, 0, 0, 1, width, sign_extend) ||
+        !thumb1_bx(&bx, 14))
+        return 0;
+    thumb1_write16(out, load);
+    thumb1_write16(out + 2, bx);
+    return 4;
+}
+
+/* Store r2 at [r0, r1], then return the stored value in r0. */
+size_t thumb1_codegen_return_store_indexed_args(uint8_t *out, size_t capacity,
+                                                 unsigned width)
+{
+    uint16_t store, move, bx;
+    if (!out || capacity < 6 ||
+        !thumb1_ldr_str_reg(&store, 0, 2, 0, 1, width, 0) ||
+        !thumb1_hi_reg(&move, 2, 0, 2) ||
+        !thumb1_bx(&bx, 14))
+        return 0;
+    thumb1_write16(out, store);
+    thumb1_write16(out + 2, move);
+    thumb1_write16(out + 4, bx);
+    return 6;
+}
+
+/* Variable shifts: r0 is the value and r1 is the shift count. */
+size_t thumb1_codegen_return_shift_args(uint8_t *out, size_t capacity,
+                                        unsigned operation)
+{
+    uint16_t shift, bx;
+    unsigned opcode;
+    switch (operation) {
+    case 0: opcode = 2; break; /* LSL */
+    case 1: opcode = 3; break; /* LSR */
+    case 2: opcode = 4; break; /* ASR */
+    case 3: opcode = 7; break; /* ROR */
+    default: return 0;
+    }
+    if (!out || capacity < 4 ||
+        !thumb1_alu_reg(&shift, opcode, 0, 1) ||
+        !thumb1_bx(&bx, 14))
+        return 0;
+    thumb1_write16(out, shift);
+    thumb1_write16(out + 2, bx);
+    return 4;
+}
+
+/* Unary Thumb ALU operations: NEG r0,r0 or MVN r0,r0. */
+size_t thumb1_codegen_return_unary(uint8_t *out, size_t capacity,
+                                   unsigned operation)
+{
+    uint16_t unary, bx;
+    unsigned opcode;
+    if (operation > 1) return 0;
+    opcode = operation == 0 ? 9u : 15u;
+    if (!out || capacity < 4 ||
+        !thumb1_alu_reg(&unary, opcode, 0, 0) ||
+        !thumb1_bx(&bx, 14))
+        return 0;
+    thumb1_write16(out, unary);
+    thumb1_write16(out + 2, bx);
+    return 4;
+}
+
+/*
  * Emit an AAPCS comparison predicate: return the selected condition on
  * (r0 - r1) as 1 or 0. condition uses the Thumb-1 condition-code encoding
  * (EQ=0 through LE=13); AL and NV are intentionally rejected.
