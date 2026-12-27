@@ -44,3 +44,39 @@ jobs:
           test -s build/libtcc-smoke.a
           test -s build/tcc-smoke.elf
           readelf -h build/tcc-smoke.elf
+
+  arm-target-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure ARMv4 target backend
+        run: |
+          cmake -S vendor/tcc -B build/tcc-arm-cmake \
+            -DCMAKE_C_COMPILER=gcc \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$PWD/build/tcc-arm" \
+            -DTCC_TARGET=ARM \
+            -DTCC_TARGET_OS=ELF \
+            -DTCC_ARM_CPU_VERSION=4 \
+            -DTCC_BUILD_RUNTIME=OFF
+      - name: Build ARM-target TCC driver
+        run: |
+          cmake --build build/tcc-arm-cmake --parallel
+          cmake --install build/tcc-arm-cmake
+          build/tcc-arm/bin/tcc -v
+      - name: Compile ARMv4 C and assembly objects and statically link
+        shell: bash
+        run: |
+          TCC=build/tcc-arm/bin/tcc
+          printf '%s\\n' 'typedef unsigned int u32; u32 add4(u32 a,u32 b,u32 c,u32 d) { return a+b+c+d; }' > build/arm-smoke.c
+          "$TCC" -nostdinc -c build/arm-smoke.c -o build/arm-smoke.o
+          cat > build/arm-asm-smoke.S <<'EOF'
+          .text
+          .global arm_asm_probe
+          arm_asm_probe:
+              bx lr
+          EOF
+          "$TCC" -c build/arm-asm-smoke.S -o build/arm-asm-smoke.o
+          "$TCC" -static -nostdlib -o build/arm-smoke.elf build/arm-smoke.o
+          readelf -h build/arm-smoke.o | grep -q 'Machine:.*ARM'
+          readelf -h build/arm-smoke.elf | grep -q 'Machine:.*ARM'
