@@ -6,8 +6,8 @@ ENCODE_OUT=$(mktemp "${TMPDIR:-/tmp}/tcc-mips-encode.XXXXXX")
 RELOC_OUT=$(mktemp "${TMPDIR:-/tmp}/tcc-mips-reloc.XXXXXX")
 ABI_OUT=$(mktemp "${TMPDIR:-/tmp}/tcc-mips-abi.XXXXXX")
 ELF_OUT=$(mktemp "${TMPDIR:-/tmp}/tcc-mips-elf32.XXXXXX")
-CODEGEN_OUT=$(mktemp "${TMPDIR:-/tmp}/tcc-mips-codegen.XXXXXX")
-trap 'rm -f "$ENCODE_OUT" "$RELOC_OUT" "$ABI_OUT" "$ELF_OUT" "$CODEGEN_OUT"' EXIT HUP INT TERM
+CODEGEN_OUT=$(mktemp "${TMPDIR:-/tmp}/tcc-mips-codegen.XXXXXX")\nFRAME_OUT=$(mktemp "${TMPDIR:-/tmp}/tcc-mips-frame.XXXXXX")
+trap 'rm -f "$ENCODE_OUT" "$RELOC_OUT" "$ABI_OUT" "$ELF_OUT" "$CODEGEN_OUT" "$FRAME_OUT"' EXIT HUP INT TERM
 MIPS_DIR="$ROOT/vendor/tcc/libtcc/src/mips"
 "$CC" -std=c99 -Wall -Wextra -Werror -I"$MIPS_DIR" \
     "$MIPS_DIR/mips-encode.c" "$ROOT/tests/tcc-mips-encode.c" \
@@ -29,4 +29,4 @@ MIPS_DIR="$ROOT/vendor/tcc/libtcc/src/mips"
     "$MIPS_DIR/mips-encode.c" "$MIPS_DIR/mips-codegen.c" \
     "$ROOT/tests/tcc-mips-codegen.c" -o "$CODEGEN_OUT"
 "$CODEGEN_OUT"
-echo "MIPS Allegrex encoder, codegen, relocation, O32 ABI, and ELF32 writer tests passed ($CC)"
+echo "MIPS Allegrex encoder, codegen, O32 frame/ABI, relocation, and ELF32 writer tests passed ($CC)"
