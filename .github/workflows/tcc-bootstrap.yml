@@ -13,6 +13,7 @@ on:
       - "tests/tcc-mips-elf32.c"
       - "tests/tcc-mips-codegen.c"
       - "tests/tcc-mips-frame.c"
+      - "tests/tcc-mips-call.c"
       - "tests/test-mips-encode.sh"
       - "scripts/build-tcc-arm.sh"
       - "Makefile"
