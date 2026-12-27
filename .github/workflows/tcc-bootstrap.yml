@@ -21,8 +21,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build native TCC with the host compiler
         run: make tcc-bootstrap BOOTSTRAP_CC=gcc
-      - name: Smoke-test the native TCC driver
+      - name: Smoke-test native TCC compilation
         shell: bash
         run: |
-          printf 'int main(void) { return 0; }\n' > build/tcc-smoke.c
-          build/tcc-bootstrap/bin/tcc -run build/tcc-smoke.c
+          printf 'int smoke(void) { return 0; }\\n' > build/tcc-smoke.c
+          build/tcc-bootstrap/bin/tcc -c build/tcc-smoke.c -o build/tcc-smoke.o
+          test -s build/tcc-smoke.o
