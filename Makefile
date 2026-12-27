@@ -115,6 +115,9 @@ tcc: tcc-bootstrap
 tcc-arm: tcc-source
 	BOOTSTRAP_CC="$(BOOTSTRAP_CC)" sh ./scripts/build-tcc-arm.sh "$(TCC_DIR)" "$(CURDIR)/build/tcc-arm" "$(CURDIR)/build/tcc-arm-cmake" "$(BOOTSTRAP_CC)"
 
+thumb1-test:
+	sh ./tests/test-thumb1-encode.sh
+
 tcc-gba-check: tcc-source
 	sh ./tests/tcc-gba/run.sh
 
@@ -141,7 +144,7 @@ tcc-psp-prx: tcc-psp
 verify-psp-artifact:
 	python3 ./scripts/verify-psp-artifact.py "$(PSP_ARTIFACT)" --kind "$(PSP_ARTIFACT_KIND)"
 
-test:
+test: thumb1-test
 	python3 -m unittest discover -s tests -v
 	sh ./tests/test-mips-encode.sh
 	sh ./tests/test-mips-psp-elf.sh
