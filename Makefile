@@ -157,7 +157,7 @@ tcc-psp-prx: tcc-psp
 verify-psp-artifact:
 	python3 ./scripts/verify-psp-artifact.py "$(PSP_ARTIFACT)" --kind "$(PSP_ARTIFACT_KIND)"
 
-test: thumb1-test
+test: thumb1-test thumb1-cmake-test
 	python3 -m unittest discover -s tests -v
 	sh ./tests/test-mips-encode.sh
 	sh ./tests/test-mips-psp-elf.sh
