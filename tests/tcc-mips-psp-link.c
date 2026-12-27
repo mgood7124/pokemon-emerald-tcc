@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "mips-psp-link.h"
+#include "mips-reloc.h"
 
 int main(int argc, char **argv)
 {
