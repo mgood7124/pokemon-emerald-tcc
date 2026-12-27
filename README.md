@@ -61,3 +61,26 @@ An initial MIPS32/Allegrex backend foundation now exists at `vendor/tcc/libtcc/s
 `scripts/verify-psp-artifact.py` is an independent format gate for completed artifacts. It checks ELF32/little-endian identity, EM_MIPS, executable-vs-PRX ELF type, program-header bounds, and PRX load-segment alignment. It is a verifier only; it does not create or repair ELF/PRX files. Run it with `make verify-psp-artifact PSP_ARTIFACT=path/to/file.elf PSP_ARTIFACT_KIND=elf` or `PSP_ARTIFACT_KIND=prx`.
 
 Format references: [PSPSDK psp-prxgen](https://github.com/pspdev/pspsdk/blob/master/tools/psp-prxgen.c), [PSP PRX format](https://www.psdevwiki.com/psp/index.php?title=PRX_File_Format), and [PSP PRX module overview](https://reverseengineering.wiki/index.php/Format:PRX_%28PSP_module%29).
+
+
+## Fast TCC Emerald C iteration (experimental)
+
+When a pristine source checkout is available at `pokeemerald/`, create the
+separate working copy and build the native ARM-target TCC driver:
+
+```sh
+make emerald-copy
+make tcc-arm
+make tcc-emerald-objects JOBS=4
+```
+
+The last target compiles only the game's C translation units into
+`work/pokeemerald-tcc/build/modern/src`. It bypasses the upstream GCC
+`cc1` pipe and uses TCC preprocessing, code generation, integrated assembly,
+and ELF object emission. The upstream asset preprocessor is retained because
+it performs game-specific character-map and generated-asset substitutions.
+This is intentionally an early iteration path: the imported ARM backend emits
+ARM-state objects, not the Thumb-1 code required for a normal Emerald ROM.
+It does not link or package a ROM, and it must not be treated as a successful
+production build. Unsupported source constructs and ABI gaps should be fixed
+in TinyCC and covered by small compiler tests before broadening the build.
