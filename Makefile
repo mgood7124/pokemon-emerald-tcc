@@ -45,8 +45,9 @@ clang-baseline:
 	sh ./scripts/preserve-clang-modern-baseline.sh build/clang-baseline
 
 # Fail closed until the complete GBA target is implemented in TCC.
-tcc-modern: tcc-bootstrap
-	@echo "TCC-only Emerald production build is not yet implemented." >&2
+tcc-modern: tcc-arm
+	@echo "TCC ARM-state driver is built, but Emerald requires Thumb-1 and its matching ABI." >&2
+	@echo "GBA runtime, full Thumb assembler, linker layout, and direct ROM generation are not yet implemented." >&2
 	@echo "No external compiler, assembler, linker, or ROM builder will be substituted." >&2
 	@exit 2
 
