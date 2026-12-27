@@ -1,111 +1,106 @@
 # Pokémon Emerald with TinyCC
 
-This repository is an integration workspace for building the upstream
-[pret/pokeemerald](https://github.com/pret/pokeemerald) project with a
-source-built, modified TinyCC compiler.
+This workspace builds upstream [pret/pokeemerald](https://github.com/pret/pokeemerald)
+and develops a separate modified Emerald tree for TinyCC.
 
-## Source checkouts
+## Source trees
 
-The setup uses shallow clones to avoid downloading full upstream history:
-
-```sh
-make setup
-```
-
-This checks out:
-
-- `vendor/pokeemerald` from `pret/pokeemerald` (default branch, depth 1)
-- `vendor/tcc` from `TinyCC/tinycc` (default branch, depth 1)
-
-## Build TinyCC
+Run:
 
 ```sh
 make setup
-make tcc
 ```
 
-This builds the host compiler from TinyCC source. To build and smoke-test the
-existing ARM cross backend:
+- `vendor/pokeemerald`: pristine, shallow-cloned upstream checkout.
+- `vendor/tcc`: shallow-cloned TinyCC source.
+- `work/pokeemerald-tcc`: disposable copy where Emerald's modern build
+  integration and game-side modifications are made.
+
+The original checkout is never patched by this project. The copy is recreated
+from the pristine checkout before the modified build.
+
+## Verification and build paths
+
+There are deliberately two different build paths:
+
+1. **Original verification:** `make verify-rom` runs upstream's original
+   non-modern `make compare` target in `vendor/pokeemerald`. That target
+   builds `pokeemerald.gba` with the original agbcc path and checks it against
+   upstream's committed `rom.sha1` (`f3ae088181bf583e55daf962a92bb46f4f1d07b7`).
+2. **Modified Emerald:** after the original checksum passes, the project
+   recreates `work/pokeemerald-tcc`, applies the modern Makefile integration,
+   and runs `make modern` there using `TCC_GBA_BIN`.
+
+These ROMs are different build configurations. We do **not** compare the
+modern ROM against the original agbcc SHA-1; upstream's SHA-1 validates the
+original path only. The modified modern build must pass its compiler,
+assembly, link, and emulator checks independently.
+
+Useful commands:
 
 ```sh
-make tcc-arm
+make baseline-rom       # upstream original build + official SHA-1 check
+make prepare-pokeemerald
+make verify-rom         # original verification, then modified modern build
+make test
 ```
 
-The ARM smoke test verifies that TinyCC emits an ARM ELF object. It exercises
-the existing ARM-state backend only; it is not evidence of Thumb support.
+The dedicated GBA TinyCC compiler defaults to
+`build/tcc-gba/bin/tcc`; override it with `TCC_GBA_BIN=/path/to/tcc-gba`.
 
-The source preparers modify the TinyCC checkout and a separate Emerald copy
-in place; both transformations are idempotent. Run `make prepare-pokeemerald`
-to create and prepare `work/pokeemerald-tcc`, or `make tcc` to apply the
-TinyCC source-side safety change and build the native compiler. `make test`
-runs the source-preparer and copy-isolation tests.
+## Termux
 
-## GBA compiler conformance probes
-
-A first compiler ABI probe suite lives in `tests/tcc-gba`. It exercises integer
-argument passing, 64-bit values, aggregate arguments/returns, software
-floating-point operations, and volatile memory access. Run it against a
-candidate compiler with:
+The intended build host is Termux on Android. Install the basic host tools:
 
 ```sh
-TCC_GBA_CC=/path/to/tcc-gba make tcc-gba-check
+pkg update
+pkg install git make python clang binutils coreutils
 ```
 
-The runner checks ARM ELF output and records disassembly, symbols, and
-relocations. Passing this initial probe set is necessary but not sufficient:
-full instruction-set auditing, GCC reference comparisons, mixed-state
-interworking, and ROM/emulator tests remain required. See `DESIGN.md` for the
-rewrite architecture and acceptance gates.
+The project scripts use POSIX shell, Python 3, Make, Git and standard checksum
+utilities. The original upstream comparison additionally needs pret's
+agbcc build prerequisites. The modified modern path needs an ARM bare-metal
+GNU toolchain (assembler, linker, objcopy and related runtime libraries) and
+the in-development GBA TinyCC backend. Install the ARM toolchain packages
+available for your Termux repository, or build/provide that toolchain
+separately and put its binaries on `PATH`. Check availability with:
 
-## Baseline and emulator verification
+```sh
+command -v arm-none-eabi-gcc arm-none-eabi-as arm-none-eabi-ld arm-none-eabi-objcopy
+```
 
-The pristine source remains in `vendor/pokeemerald`; `work/pokeemerald-tcc`
-is recreated as a separate copy for TinyCC changes. `make verify-rom` first
-builds the untouched GCC baseline, records its SHA-256 and source commit in
-`build/baseline-rom.json`, then builds the modified copy with TinyCC and
-requires a byte-identical ROM hash. The hash is derived from the actual
-baseline build rather than guessed in advance.
+Some upstream host utilities or emulator frontends may need Termux-specific
+dependency adjustments; a desktop mGBA SDL/Qt frontend is not required for the
+core compiler/ROM build. Do not assume that a successful host TinyCC build
+means its ARMv4T Thumb backend is complete.
 
-Build the full-system emulator from source with `make mgba`, then launch a ROM
-with `make run-mgba ROM=work/pokeemerald-tcc/pokeemerald_modern.gba`.
+## TinyCC status and conformance
 
-The assembly test uses Capstone for ARMv4T Thumb-1 instruction verification
-and Unicorn to execute compiled functions and check their results. Install
-with `python3 -m pip install capstone unicorn`. Unicorn is an instruction-level
-emulator; full ROM boot validation still requires a GBA emulator such as
-[mGBA](https://github.com/mgba-emu/mgba). See
-[`docs/ROM-AND-EMULATOR-VALIDATION.md`](docs/ROM-AND-EMULATOR-VALIDATION.md).
+TinyCC's existing ARM cross backend emits ARM-state code, not the ARMv4T
+Thumb-1 required by Emerald's modern build. The required APCS/GNU soft-float
+ABI, ELF relocation behavior, and runtime integration are also incomplete.
+The project explicitly rejects Thumb options until real Thumb code generation
+exists; it will not silently fall back to GCC for game C compilation.
+
+The `tests/tcc-gba` harness is intended to assemble, audit and execute
+compiler-generated code using Capstone and Unicorn:
+
+```sh
+python3 -m pip install capstone unicorn
+TCC_GBA_CC=/path/to/candidate-tcc make tcc-gba-check
+```
+
+Unicorn is an instruction-level emulator, not a complete GBA emulator. Once a
+valid modern ROM exists, boot and gameplay validation should additionally be
+performed in mGBA and on hardware.
 
 ## Current status
 
-A valid modern ROM build is **not yet implemented**.
-
-The upstream pokeemerald `make modern` target expects an ARM7TDMI / ARMv4T
-Thumb compiler and a GCC-compatible `cc1`-to-assembler pipeline. TinyCC's
-existing ARM cross target emits ARM-state code. It also selects an FPA or VFP
-floating-point ABI variant, neither of which is the soft-float APCS/GNU
-configuration required by this GBA build.
-
-The project now has an in-place Emerald Makefile preparer and a TinyCC wrapper
-for the real `cc1`-style pipeline (preprocessed C on stdin, GNU assembly on
-stdout). The remaining work is the compiler itself: ARMv4T Thumb-1 code
-generation, the APCS/GNU soft-float calling convention, ELF/relocation
-correctness, and a compatible runtime. `make modern` looks for a dedicated
-`build/tcc-gba/bin/tcc`; it will not substitute the native host compiler or
-GCC for game C compilation. `make modern` first builds and hashes the untouched GCC baseline, then prepares
-the isolated TinyCC copy. It stops with a clear diagnostic if the dedicated GBA
-compiler is absent; it will not silently substitute GCC.
-
-## Build the modern ROM
-
-Once the missing backend and integration are implemented:
-
-```sh
-make modern
-```
-
-The pristine reference ROM is `vendor/pokeemerald/pokeemerald_modern.gba`;
-the TinyCC candidate is `work/pokeemerald-tcc/pokeemerald_modern.gba`.
+A working GBA TinyCC backend and successful modified modern ROM build have
+**not** yet been delivered or tested. The source/build workflow is in place;
+ARMv4T Thumb-1 code generation, the soft-float calling convention, ELF and
+relocation correctness, runtime support, and end-to-end validation remain
+blocking work.
 
 ## Licensing
 
