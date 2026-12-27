@@ -51,6 +51,41 @@ class PspArtifactTests(unittest.TestCase):
             with self.assertRaises(MODULE.FormatError):
                 MODULE.verify(path, "prx")
 
+    def test_rejects_section_table_outside_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bad-sections.elf"
+            data = bytearray(make_elf())
+            fields = list(MODULE.ELF_HEADER.unpack_from(data))
+            fields[6] = len(data) - 4
+            fields[11] = 40
+            fields[12] = 1
+            data[:MODULE.ELF_HEADER.size] = MODULE.ELF_HEADER.pack(*fields)
+            path.write_bytes(data)
+            with self.assertRaises(MODULE.FormatError):
+                MODULE.verify(path, "elf")
+
+    def test_rejects_load_segment_memory_smaller_than_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bad-segment.elf"
+            data = bytearray(make_elf())
+            fields = list(MODULE.PROGRAM_HEADER.unpack_from(data, 52))
+            fields[5] = fields[4] - 1
+            data[52:84] = MODULE.PROGRAM_HEADER.pack(*fields)
+            path.write_bytes(data)
+            with self.assertRaises(MODULE.FormatError):
+                MODULE.verify(path, "elf")
+
+    def test_rejects_non_power_of_two_segment_alignment(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bad-alignment.elf"
+            data = bytearray(make_elf())
+            fields = list(MODULE.PROGRAM_HEADER.unpack_from(data, 52))
+            fields[7] = 24
+            data[52:84] = MODULE.PROGRAM_HEADER.pack(*fields)
+            path.write_bytes(data)
+            with self.assertRaises(MODULE.FormatError):
+                MODULE.verify(path, "elf")
+
 
 if __name__ == "__main__":
     unittest.main()
