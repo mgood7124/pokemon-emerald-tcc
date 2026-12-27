@@ -3,11 +3,12 @@ SHELL := /bin/sh
 POKEEMERALD_URL ?= https://github.com/pret/pokeemerald.git
 TCC_URL ?= https://github.com/TinyCC/tinycc.git
 POKEEMERALD_DIR := vendor/pokeemerald
+POKEEMERALD_TCC_DIR := work/pokeemerald-tcc
 TCC_DIR := vendor/tcc
 TCC_PREFIX := $(CURDIR)/build/tcc-host
 TCC_GBA_PREFIX := $(CURDIR)/build/tcc-gba
 
-.PHONY: all setup pokeemerald prepare-pokeemerald tcc-source tcc tcc-arm tcc-gba-check test modern clean
+.PHONY: all setup pokeemerald prepare-pokeemerald emerald-copy baseline-rom verify-rom tcc-source tcc tcc-arm tcc-gba-check test modern clean
 
 all: modern
 
@@ -21,8 +22,19 @@ pokeemerald:
 		echo "pokeemerald checkout already exists"; \
 	fi
 
-prepare-pokeemerald: pokeemerald
-	python3 ./scripts/prepare-pokeemerald.py "$(POKEEMERALD_DIR)/Makefile"
+prepare-pokeemerald: emerald-copy
+	python3 ./scripts/prepare-pokeemerald.py "$(POKEEMERALD_TCC_DIR)/Makefile"
+
+emerald-copy: pokeemerald
+	python3 ./scripts/copy-emerald.py "$(POKEEMERALD_DIR)" "$(POKEEMERALD_TCC_DIR)"
+
+baseline-rom: pokeemerald
+	mkdir -p build
+	cd "$(POKEEMERALD_DIR)" && make modern
+	sha256sum "$(POKEEMERALD_DIR)/pokeemerald_modern.gba" > build/baseline-rom.sha256
+
+verify-rom: setup
+	sh ./scripts/verify-rom-builds.sh "$(POKEEMERALD_DIR)" "$(POKEEMERALD_TCC_DIR)" "build/baseline-rom.json"
 
 tcc-source:
 	@if [ ! -d "$(TCC_DIR)/.git" ]; then \
@@ -49,7 +61,7 @@ test:
 	python3 -m unittest discover -s tests -v
 
 modern: setup
-	sh ./scripts/build-modern.sh "$(POKEEMERALD_DIR)" "$(TCC_GBA_PREFIX)/bin/tcc"
+	sh ./scripts/verify-rom-builds.sh "$(POKEEMERALD_DIR)" "$(POKEEMERALD_TCC_DIR)" "build/baseline-rom.json"
 
 clean:
 	rm -rf build
