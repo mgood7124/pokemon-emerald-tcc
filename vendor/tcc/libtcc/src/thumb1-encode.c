@@ -13,6 +13,14 @@ int thumb1_bl(uint16_t *first, uint16_t *second, int byte_offset)
     return 1;
 }
 
+/* ARMv4T has no architectural NOP; MOV r8, r8 is the canonical hint-free alias. */
+int thumb1_nop(uint16_t *out)
+{
+    if (!out) return 0;
+    *out = 0x46c0u; /* MOV r8, r8 */
+    return 1;
+}
+
 /* SWI comment field is carried unchanged in bits 7:0. */
 int thumb1_swi(uint16_t *out, unsigned comment)
 {
