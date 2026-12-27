@@ -76,6 +76,20 @@ tcc-arm: tcc-source
 tcc-gba-check: tcc-source
 	sh ./tests/tcc-gba/run.sh
 
+# PSP support is a separate MIPS/Allegrex target; never reuse the GBA ARM backend.
+tcc-psp:
+	@echo "PSP target is not ready: TCC has no MIPS Allegrex code generator or PSP ABI/relocation linker yet." >&2
+	@echo "The PSP target must emit little-endian MIPS ELF (EM_MIPS), then handle PSP PRX relocations internally." >&2
+	@echo "No external cross compiler, assembler, linker, or psp-prxgen will be substituted." >&2
+	@exit 2
+
+tcc-psp-prx: tcc-psp
+	@echo "Unreachable until the native TCC PSP ELF linker and PRX writer are implemented." >&2
+	@exit 2
+
+verify-psp-artifact:
+	python3 ./scripts/verify-psp-artifact.py "$(PSP_ARTIFACT)" --kind "$(PSP_ARTIFACT_KIND)"
+
 test:
 	python3 -m unittest discover -s tests -v
 

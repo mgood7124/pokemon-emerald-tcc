@@ -46,3 +46,18 @@ TinyCC remains a fast, non-optimizing compiler. The priority is correct code gen
 External tools and emulators may be used as independent verification oracles after TCC has emitted artifacts. The pristine upstream `rom.sha1` applies only to the original unmodified source/build; it must not be used to validate a modified ROM. The existing Clang modern ROM/ELF/map artifacts are a comparison baseline, not a production dependency.
 
 See [ROM and emulator validation](docs/ROM-AND-EMULATOR-VALIDATION.md).
+
+
+## Sony PSP targets (in development)
+
+The PSP is a separate target and does not share the GBA ARM backend. The intended CPU target is little-endian MIPS Allegrex using the PSP's MIPS32/O32 conventions. A normal PSP executable is an ELF32 little-endian MIPS executable; a plain PRX is a PSP-specific relocatable ELF module (ELF type `0xFFA0`) with PSP relocation and module metadata. A signed/encrypted `~PSP` wrapper and EBOOT.PBP packaging are separate formats/stages.
+
+The current TinyCC source has no MIPS code generator, so `make tcc-psp` and `make tcc-psp-prx` deliberately fail closed. The ARM code generator must never be selected as a substitute. The PSP implementation still needs:
+- MIPS Allegrex instruction selection, register/ABI handling, delay-slot behavior, and integrated MIPS assembler.
+- MIPS ELF32 relocations, PSP-specific import/export/NID tables, module-info records, and PSP PRX relocation sections.
+- TCC-native ELF executable layout and a TCC-native plain PRX writer. Encrypted `~PSP` output is explicitly outside the initial plain ELF/PRX milestone.
+- Target runtime/compiler helper routines built by TCC itself.
+
+`scripts/verify-psp-artifact.py` is an independent format gate for completed artifacts. It checks ELF32/little-endian identity, EM_MIPS, executable-vs-PRX ELF type, program-header bounds, and PRX load-segment alignment. It is a verifier only; it does not create or repair ELF/PRX files. Run it with `make verify-psp-artifact PSP_ARTIFACT=path/to/file.elf PSP_ARTIFACT_KIND=elf` or `PSP_ARTIFACT_KIND=prx`.
+
+Format references: [PSPSDK psp-prxgen](https://github.com/pspdev/pspsdk/blob/master/tools/psp-prxgen.c), [PSP PRX format](https://www.psdevwiki.com/psp/index.php?title=PRX_File_Format), and [PSP PRX module overview](https://reverseengineering.wiki/index.php/Format:PRX_%28PSP_module%29).
