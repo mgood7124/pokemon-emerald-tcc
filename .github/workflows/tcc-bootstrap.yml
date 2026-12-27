@@ -17,6 +17,9 @@ on:
       - "tests/tcc-mips-param.c"
       - "tests/tcc-mips-return.c"
       - "tests/test-mips-encode.sh"
+      - "scripts/psp-sdk-config.sh"
+      - "tests/test-psp-sdk-config.sh"
+      - "vendor/pspsdk/**"
       - "scripts/build-tcc-arm.sh"
       - "Makefile"
       - ".github/workflows/tcc-bootstrap.yml"
@@ -103,6 +106,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Verify PSP ELF and plain PRX format checks
         run: python3 -m unittest discover -s tests -p 'test_psp_artifact.py' -v
+
+  psp-sdk-configuration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate SDK include and library discovery
+        run: sh ./tests/test-psp-sdk-config.sh
 
   psp-mips-encoder-primitives:
     runs-on: ubuntu-latest
