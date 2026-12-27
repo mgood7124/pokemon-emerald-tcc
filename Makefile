@@ -7,7 +7,7 @@ TCC_DIR := vendor/tcc
 TCC_PREFIX := $(CURDIR)/build/tcc-host
 TCC_GBA_PREFIX := $(CURDIR)/build/tcc-gba
 
-.PHONY: all setup pokeemerald prepare-pokeemerald tcc-source tcc tcc-arm tcc-gba-check modern clean
+.PHONY: all setup pokeemerald prepare-pokeemerald tcc-source tcc tcc-arm tcc-gba-check test modern clean
 
 all: modern
 
@@ -44,6 +44,9 @@ tcc-arm: tcc
 # Set TCC_GBA_CC to the compiler under development; this does not imply support.
 tcc-gba-check: tcc-source
 	sh ./tests/tcc-gba/run.sh
+
+test:
+	python3 -m unittest discover -s tests -v
 
 modern: setup
 	sh ./scripts/build-modern.sh "$(POKEEMERALD_DIR)" "$(TCC_GBA_PREFIX)/bin/tcc"
