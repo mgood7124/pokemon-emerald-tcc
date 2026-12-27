@@ -6,7 +6,7 @@ POKEEMERALD_DIR := vendor/pokeemerald
 TCC_DIR := vendor/tcc
 TCC_PREFIX := $(CURDIR)/build/tcc-host
 
-.PHONY: all setup pokeemerald tcc modern clean
+.PHONY: all setup pokeemerald tcc-source tcc modern clean
 
 all: modern
 
@@ -29,10 +29,10 @@ tcc-source:
 	fi
 
 tcc: tcc-source
-	./scripts/build-tcc.sh "$(TCC_DIR)" "$(TCC_PREFIX)"
+	sh ./scripts/build-tcc.sh "$(TCC_DIR)" "$(TCC_PREFIX)"
 
 modern: setup tcc
-	./scripts/build-modern.sh "$(POKEEMERALD_DIR)" "$(TCC_PREFIX)/bin/tcc"
+	sh ./scripts/build-modern.sh "$(POKEEMERALD_DIR)" "$(TCC_PREFIX)/bin/tcc"
 
 clean:
 	rm -rf build
