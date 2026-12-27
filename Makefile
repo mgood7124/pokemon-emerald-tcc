@@ -92,6 +92,7 @@ verify-psp-artifact:
 
 test:
 	python3 -m unittest discover -s tests -v
+	sh ./tests/test-mips-encode.sh
 
 TCC_BUILD_LOG ?= build/tcc-emerald-build.log
 tcc-production-audit:
