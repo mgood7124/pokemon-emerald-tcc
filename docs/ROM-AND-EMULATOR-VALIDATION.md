@@ -1,58 +1,62 @@
-# ROM reproducibility and emulator validation
+# ROM verification and emulator validation
 
-## Separate source trees
+## Source isolation
 
-- `vendor/pokeemerald` is the pristine, shallow-cloned pret checkout. It is
-  never passed to either source preparer.
-- `work/pokeemerald-tcc` is recreated from that pristine checkout for every
-  modified build. All TinyCC-specific Makefile changes and generated files live
-  there.
-- The copy script refuses a dirty tracked baseline and excludes its Git
-  metadata, so changes to the working copy cannot alter the upstream checkout.
+- `vendor/pokeemerald` is the pristine shallow-cloned pret checkout.
+- `work/pokeemerald-tcc` is recreated from that checkout for modifications.
+- The copy helper refuses tracked changes in the baseline and excludes its
+  Git metadata. Preparers run only against the working copy.
 
-## Baseline hash procedure
+## Two distinct build paths
 
-`make verify-rom` (also run by `make modern`) performs this sequence:
+### 1. Original upstream checksum verification
 
-1. Build `make modern` in the unmodified baseline with the upstream GCC
-   toolchain.
-2. Record the baseline ROM SHA-256, upstream commit, and ROM filename in
-   `build/baseline-rom.json`.
-3. Recreate the separate modified working tree from the baseline.
-4. Apply the TinyCC integration only to the copy and build it with the
-   dedicated GBA TinyCC.
-5. Compare the TinyCC ROM SHA-256 with the recorded baseline hash. Any
-   mismatch is a hard failure.
+The committed `rom.sha1` describes the original `pokeemerald.gba` ROM,
+not the modern build. Run `make compare` in the pristine checkout. Upstream's
+Makefile builds the non-modern agbcc target and checks the resulting ROM with
+`rom.sha1`. The verification script also invokes the checksum utility
+directly and records the upstream commit and verified digest in
+`build/upstream-rom.json`.
 
-The baseline manifest is a build artifact, not a hard-coded guessed digest:
-it is derived from the exact pristine source commit and toolchain used for
-that run. For a release/CI golden, archive the manifest and ROM together and
-pin the GCC/binutils versions. Byte identity is intentionally strict; if a
-different compiler produces different code, the hash gate will fail and the
-difference must be explained and separately validated rather than silently
-accepted.
+This is the canonical test that the original source and original build path
+produce the expected retail ROM.
+
+### 2. Modified Emerald modern build
+
+After the original checksum passes, the script recreates
+`work/pokeemerald-tcc`, applies the project-owned Makefile integration, and
+runs `make modern` there with the dedicated GBA TinyCC executable.
+
+The modern ROM is not expected to match `rom.sha1`: it is produced through a
+different compiler/build configuration. Do not compare its hash to the
+original agbcc ROM. Validate it independently with compiler conformance
+tests, ELF/Thumb instruction checks, link checks, and full-system GBA
+emulation.
+
+## Termux build host
+
+The project targets Termux as its Android build environment. Keep scripts
+POSIX-shell compatible and avoid assumptions about GNU/Linux distribution
+paths. Host prerequisites include Git, Make, Python 3, a C toolchain and
+standard core utilities. The modern GBA build also needs ARM bare-metal
+binutils/toolchain components and libraries compatible with the expected
+ARM7TDMI ABI. Availability and packaging of those cross tools varies by
+Termux repository/device, so verify the actual `arm-none-eabi-*` commands
+before attempting the modern build.
 
 ## Assembly verification
 
-`tests/tcc-gba/run.sh` compiles the ABI probes to assembly, assembles them
-with GNU `as` for ARM7TDMI, checks ELF and Thumb mapping symbols, and then
-runs `verify_assembly.py`.
+The `tests/tcc-gba` runner is designed to compile candidate ABI probes,
+assemble them for ARM7TDMI, inspect ELF/Thumb metadata, disassemble with
+Capstone, and execute selected functions in Unicorn's Thumb CPU emulator.
+It is a machine-code-level test, not a full GBA hardware simulation.
 
-The verifier uses Capstone to decode the selected function and applies an
-ARMv4T Thumb-1 instruction allowlist. It then executes the compiled function
-in Unicorn's ARM Thumb emulator with controlled registers and stack, checking
-the returned result. This makes the emulator an execution oracle for generated
-machine code, not merely a disassembler. Add more ABI cases and expected
-register/memory outcomes as backend features are implemented.
-
-Install its Python dependencies with:
+Install Python dependencies with:
 
 ```sh
 python3 -m pip install capstone unicorn
 ```
 
-Unicorn is an instruction-level CPU emulator; it does not model the full GBA
-memory map, peripherals, BIOS, or timing. A final ROM must additionally boot
-and be exercised in a full GBA emulator such as mGBA (built from its source
-repository) and, ultimately, on hardware. A successful Unicorn probe is not
-proof of a working ROM.
+Unicorn does not model the complete GBA memory map, peripherals, BIOS or
+timing. A final modern ROM must additionally boot and be exercised in a
+full-system GBA emulator such as mGBA and, ultimately, on hardware.
