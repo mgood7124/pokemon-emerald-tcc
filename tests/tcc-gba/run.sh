@@ -6,7 +6,7 @@ OUT=${1:-build/gba-conformance}
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 mkdir -p "$OUT"
 fail() { echo "GBA conformance: $*" >&2; exit 1; }
-"$CC" -S -O2 -mthumb -mthumb-interwork -mabi=apcs-gnu -mtune=arm7tdmi -march=armv4t -mfloat-abi=soft -o "$OUT/abi.s" "$ROOT/tests/tcc-gba/abi.c" || fail "compiler rejected GBA target/ABI options"
+"$CC" -S -O0 -mthumb -mthumb-interwork -mabi=apcs-gnu -mtune=arm7tdmi -march=armv4t -mfloat-abi=soft -o "$OUT/abi.s" "$ROOT/tests/tcc-gba/abi.c" || fail "compiler rejected GBA target/ABI options"
 test -s "$OUT/abi.s" || fail "compiler emitted no assembly"
 AS=${AS:-arm-none-eabi-as}
 command -v "$AS" >/dev/null 2>&1 || fail "missing ARM assembler"
