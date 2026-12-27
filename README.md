@@ -19,37 +19,53 @@ make setup
 The original checkout is never patched by this project. The copy is recreated
 from the pristine checkout before the modified build.
 
-## Verification and build paths
+## Clang baseline and TCC comparison
 
-There are deliberately two different build paths:
-
-1. **Original verification:** `make verify-rom` first builds pret/agbcc from
-   source using the Termux helper, installs it into the pristine
-   `vendor/pokeemerald` checkout, then runs upstream's original non-modern
-   `make compare` target. That builds `pokeemerald.gba` with agbcc and checks
-   it against upstream's committed `rom.sha1`
-   (`f3ae088181bf583e55daf962a92bb46f4f1d07b7`).
-2. **Modified Emerald:** after the original checksum passes, the project
-   recreates `work/pokeemerald-tcc`, applies the modern Makefile integration,
-   and runs `make modern` there using `TCC_GBA_BIN`.
-
-These ROMs are different build configurations. We do **not** compare the
-modern ROM against the original agbcc SHA-1; upstream's SHA-1 validates the
-original path only. The modified modern build must pass its compiler,
-assembly, link, and emulator checks independently.
-
-Useful commands:
+The reference is the existing modified-source build made with:
 
 ```sh
-make agbcc              # build/install pret/agbcc into pristine checkout
-make baseline-rom       # upstream original build + official SHA-1 check
-make prepare-pokeemerald
-make verify-rom         # original verification, then modified modern build
-make test
+CC=clang make modern
 ```
 
-The dedicated GBA TinyCC compiler defaults to
-`build/tcc-gba/bin/tcc`; override it with `TCC_GBA_BIN=/path/to/tcc-gba`.
+It is **not** the pristine upstream retail ROM. Preserve the matching ROM,
+ELF and linker map without rebuilding or modifying them:
+
+```sh
+CLANG_BASELINE_ROM=/path/to/pokeemerald_modern.gba \
+CLANG_BASELINE_ELF=/path/to/pokeemerald_modern.elf \
+CLANG_BASELINE_MAP=/path/to/pokeemerald_modern.map \
+make clang-baseline
+```
+
+This stores immutable copies and SHA-256 hashes in
+`build/clang-baseline/`. The upstream `rom.sha1` is not applicable to this
+modified source tree. The independent pristine upstream checksum test remains
+available as `make baseline-rom`, but is not a prerequisite for comparing
+Clang and TCC.
+
+For a TCC comparison, point at the **same edited source tree** used for the
+Clang build. The target deliberately does not recreate that tree:
+
+```sh
+MODIFIED_SOURCE_DIR=/path/to/edited/pokeemerald \
+CLANG_BASELINE_ROM=/path/to/pokeemerald_modern.gba \
+CLANG_BASELINE_ELF=/path/to/pokeemerald_modern.elf \
+CLANG_BASELINE_MAP=/path/to/pokeemerald_modern.map \
+TCC_GBA_BIN=/path/to/tcc-gba make tcc-modern
+```
+
+The resulting TCC ROM is a separate output. Compare boot, gameplay, save
+behaviour, graphics, audio, and other observable behaviour in the same mGBA
+version/configuration; ROM hashes are recorded for identity, not treated as
+a pass/fail equality test. Compiler-generated assembly and ABI/relocation
+checks remain separate gates.
+
+TinyCC is intentionally used as a **fast, non-optimizing compiler** here.
+Do not add a Clang/GCC optimization pass or an optimizing post-processing
+stage to the TCC path merely to make its output resemble the Clang baseline.
+Prioritize low compile latency, correct ARM/Thumb code generation, ABI
+conformance, and runtime correctness. The existing Clang artifacts are the
+reference build, not a target for byte-for-byte reproduction.
 
 ## Termux
 
