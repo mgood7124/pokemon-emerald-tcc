@@ -44,6 +44,8 @@ def main():
     }
     for i in ins:
         mnemonic=i.mnemonic.lower()
+        if mnemonic.endswith("s") and mnemonic[:-1] in thumb1:
+            mnemonic=mnemonic[:-1]
         branch=(mnemonic=="b" or (mnemonic.startswith("b") and mnemonic[1:] in {
             "cc","cs","eq","ge","gt","hi","hs","le","lo","ls","lt","mi","ne","pl","vc","vs"
         }))
