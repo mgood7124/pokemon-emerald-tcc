@@ -2,9 +2,9 @@
 
 ## Source and bootstrap policy
 
-Both TinyCC and pristine pokeemerald source are intended to be checked into this repository. `make setup` and CMake configuration are offline-only: they validate local source directories and never clone or fetch source.
+The complete tracked source tree for `zhyingkun/TinyCC` is vendored at `vendor/tcc`, pinned to commit `8c2bf2a85174cdc7360a9ba799821f4e617f09b4`. Its `tcc/etc/COPYING` and `tcc/etc/RELICENSING` materials and source notices are preserved. The fork's CMake files are patched to build the native compiler and shared libtcc without attempting to build a host runtime archive or demo applications.
 
-The selected TinyCC fork is pinned to `zhyingkun/TinyCC` commit `8c2bf2a85174cdc7360a9ba799821f4e617f09b4`. Its root tree lacks a LICENSE/COPYING file, so source vendoring is pending licence verification. The fork's CMake build also hard-codes x86-64 host definitions; Android/aarch64 Termux support remains an explicit porting task.
+The pristine pret/pokeemerald tree is not yet present in this repository. The Makefile requires it at `pokeemerald/` and does not clone it. This keeps setup offline but means `make setup` cannot complete until the user-reviewed game source is added.
 
 A host compiler is allowed only to bootstrap the native TCC executable:
 
@@ -12,13 +12,13 @@ A host compiler is allowed only to bootstrap the native TCC executable:
 BOOTSTRAP_CC=clang make tcc-bootstrap
 ```
 
-CMake performs the native host build. The host compiler must never compile, assemble, or link Emerald production objects.
+CMake performs the native host build. The host compiler must never compile, assemble, or link Emerald production objects. The selected fork currently contains x86/i386 and x86-64 code-generation sources, not ARM7TDMI; its native bootstrap is distinct from the future GBA target backend.
 
 ## TCC production ROM requirements
 
 TCC must perform preprocessing, C compilation, assembly, linking, and final GBA ROM image generation. GCC, Clang, GNU binutils, devkitARM, AGBCC, and other external toolchains are forbidden in the production path.
 
-`make tcc-modern` currently fails closed because ARM7TDMI Thumb-1 code generation, Emerald ABI/interworking, integrated assembler coverage, ELF relocation and linker-script support, runtime support, and direct ROM image generation are incomplete.
+`make tcc-modern` currently fails closed because ARM7TDMI Thumb-1 code generation, Emerald ABI/interworking, integrated assembler coverage, ELF relocation and linker-script support, GBA runtime support, and direct ROM image generation are incomplete.
 
 ## Clang reference build
 
