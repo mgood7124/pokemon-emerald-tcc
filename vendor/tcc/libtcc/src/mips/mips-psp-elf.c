@@ -36,7 +36,7 @@ int tcc_mips_psp_elf32_write(const uint8_t *text, size_t text_size,
         config->entry_offset >= text_size ||
         (config->entry_offset & 3u) != 0 ||
         (text_size & 3u) != 0 ||
-        text_size > UINT32_MAX ||
+        text_size > UINT32_MAX || text_size > SIZE_MAX - ELF_LOAD_OFFSET ||
         config->load_address > UINT32_MAX - config->entry_offset ||
         config->load_address > UINT32_MAX - (uint32_t)text_size)
         return TCC_MIPS_PSP_ELF_INVALID;
