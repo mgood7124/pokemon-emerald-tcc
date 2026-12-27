@@ -15,8 +15,8 @@ MIPS_DIR="$ROOT/vendor/tcc/libtcc/src/mips"
     "$MIPS_DIR/mips-reloc.c" "$ROOT/tests/tcc-mips-reloc.c" \
     -o "$RELOC_OUT"
 "$RELOC_OUT"
-"$CC" -std=c99 -Wall -Wextra -Werror -I"$MIPS_DIR" \\
-    "$MIPS_DIR/mips-abi.c" "$ROOT/tests/tcc-mips-abi.c" \\
+"$CC" -std=c99 -Wall -Wextra -Werror -I"$MIPS_DIR" \
+    "$MIPS_DIR/mips-abi.c" "$ROOT/tests/tcc-mips-abi.c" \
     -o "$ABI_OUT"
 "$ABI_OUT"
 echo "MIPS Allegrex encoder, relocation, and O32 ABI tests passed ($CC)"
