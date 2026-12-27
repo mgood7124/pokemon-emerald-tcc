@@ -1,6 +1,5 @@
 #include "thumb1-encode.h"
 
-#define REG_LO(r) ((r) < 8)
 
 int thumb1_mov_imm(uint16_t *out, unsigned rd, unsigned imm8)
 {
