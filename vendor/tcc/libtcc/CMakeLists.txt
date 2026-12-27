@@ -10,7 +10,7 @@ message(STATUS "CMAKE_BUILD_TYPE is ${CMAKE_BUILD_TYPE}")
 if(APPLE)
     set(CMAKE_C_FLAGS "-Wall -Wextra -DTCC_TARGET_X86_64 -DTCC_TARGET_MACHO -DONE_SOURCE=0 -Wdeclaration-after-statement -fno-strict-aliasing -Wno-pointer-sign -Wno-sign-compare -Wno-unused-result -D_FORTIFY_SOURCE=0")
 elseif(CMAKE_SYSTEM_NAME MATCHES "Linux")
-    set(CMAKE_C_FLAGS "-Wall -Wextra -DTCC_TARGET_X86_64 -DCONFIG_LDDIR=\\\"lib64\\\" -DONE_SOURCE=0 -Wdeclaration-after-statement -fno-strict-aliasing -Wno-pointer-sign -Wno-sign-compare -Wno-unused-result")
+    set(CMAKE_C_FLAGS "-Wall -Wextra -DTCC_TARGET_X86_64 -DONE_SOURCE=0 -Wdeclaration-after-statement -fno-strict-aliasing -Wno-pointer-sign -Wno-sign-compare -Wno-unused-result")
 elseif(WIN32)
     set(CMAKE_C_FLAGS "-Wall -DLIBTCC_AS_DLL -DTCC_TARGET_X86_64 -DTCC_TARGET_PE -DONE_SOURCE=0 -fno-strict-aliasing")
 endif()
@@ -47,6 +47,17 @@ set_target_properties(libtcc PROPERTIES
     SOVERSION "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}"
     POSITION_INDEPENDENT_CODE ON
 )
+
+# Make installed TCC relocatable to the selected install prefix and discover
+# the host's multiarch system libraries (e.g. x86_64-linux-gnu).
+target_compile_definitions(libtcc PRIVATE
+    "CONFIG_TCCDIR=\\\"${CMAKE_INSTALL_PREFIX}/lib/tcc\\\""
+)
+if(CMAKE_LIBRARY_ARCHITECTURE)
+    target_compile_definitions(libtcc PRIVATE
+        "CONFIG_TRIPLET=\\\"${CMAKE_LIBRARY_ARCHITECTURE}\\\""
+    )
+endif()
 
 if(CMAKE_SYSTEM_NAME MATCHES "Linux")
     target_link_libraries(libtcc PRIVATE m dl)
