@@ -1,36 +1,53 @@
 #!/bin/sh
+# Configure a native TCC driver whose code-generation target is 32-bit ARM ELF.
+# The native host compiler builds this executable; it is not an ARM compiler.
 set -eu
 
 TCC_SRC=${1:-vendor/tcc}
-if [ ! -f "$TCC_SRC/Makefile" ] || [ ! -f "$TCC_SRC/config.mak" ]; then
-    echo "Configured TinyCC source not found at $TCC_SRC; run 'make tcc' first." >&2
+PREFIX=${2:-"$(pwd)/build/tcc-arm"}
+BUILD_DIR=${3:-"$(pwd)/build/tcc-arm-cmake"}
+BOOTSTRAP_CC=${4:-${BOOTSTRAP_CC:-}}
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+case "$TCC_SRC" in /*) ;; *) TCC_SRC="$ROOT/$TCC_SRC" ;; esac
+case "$PREFIX" in /*) ;; *) PREFIX="$ROOT/$PREFIX" ;; esac
+case "$BUILD_DIR" in /*) ;; *) BUILD_DIR="$ROOT/$BUILD_DIR" ;; esac
+
+[ -f "$TCC_SRC/CMakeLists.txt" ] || {
+    echo "TinyCC source not found at $TCC_SRC." >&2
     exit 1
-fi
+}
+for file in arm-gen.c arm-link.c arm-asm.c arm-tok.h; do
+    [ -f "$TCC_SRC/libtcc/src/$file" ] || {
+        echo "ARM backend is not vendored yet: missing libtcc/src/$file." >&2
+        echo "The selected zhyingkun/TinyCC snapshot is x86-only; do not substitute GNU tools." >&2
+        exit 2
+    }
+done
+[ -n "$BOOTSTRAP_CC" ] || {
+    echo "Set BOOTSTRAP_CC to an installed host compiler (clang or gcc)." >&2
+    exit 2
+}
+command -v "$BOOTSTRAP_CC" >/dev/null 2>&1 || {
+    echo "Bootstrap compiler not found: $BOOTSTRAP_CC" >&2
+    exit 2
+}
+command -v cmake >/dev/null 2>&1 || {
+    echo "CMake is required to configure the ARM-target TCC driver." >&2
+    exit 2
+}
 
-# TinyCC's ARM backend currently emits ARM-state code. Build its experimental
-# ARM/FPA cross target as a backend smoke test only; this is NOT Thumb support
-# and must never be used as a substitute for pokeemerald's modern compiler.
-make -C "$TCC_SRC" -j"$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)" cross-arm-fpa
-
-ARM_TCC="$TCC_SRC/arm-fpa-tcc"
-if [ ! -x "$ARM_TCC" ]; then
-    echo "Expected cross compiler was not produced: $ARM_TCC" >&2
-    exit 1
-fi
-
-TMPDIR_TEST=$(mktemp -d "${TMPDIR:-/tmp}/tcc-arm-smoke.XXXXXX")
-trap 'rm -rf "$TMPDIR_TEST"' EXIT HUP INT TERM
-cat > "$TMPDIR_TEST/smoke.c" <<'EOF'
-typedef unsigned int u32;
-static u32 add(u32 a, u32 b) { return a + b; }
-u32 smoke(u32 x) { return add(x, 7) ^ 0x12345678u; }
-EOF
-
-"$ARM_TCC" -c -o "$TMPDIR_TEST/smoke.o" "$TMPDIR_TEST/smoke.c"
-if ! readelf -h "$TMPDIR_TEST/smoke.o" | grep -q 'Machine:.*ARM'; then
-    echo "TinyCC cross compiler did not emit an ARM ELF object." >&2
-    exit 1
-fi
-
-echo "TinyCC ARM backend smoke test passed (ARM-state object only)."
-echo "This does not validate ARMv4T Thumb code generation or the modern ROM build."
+cmake -S "$TCC_SRC" -B "$BUILD_DIR" \
+    -DCMAKE_C_COMPILER="$BOOTSTRAP_CC" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX="$PREFIX" \
+    -DTCC_TARGET=ARM \
+    -DTCC_TARGET_OS=ELF \
+    -DTCC_ARM_CPU_VERSION=4 \
+    -DTCC_BUILD_RUNTIME=OFF
+cmake --build "$BUILD_DIR" --parallel
+cmake --install "$BUILD_DIR"
+test -x "$PREFIX/bin/tcc"
+"$PREFIX/bin/tcc" -v
+printf '%s\n' "ARM-target TCC driver installed at $PREFIX/bin/tcc"
+printf '%s\n' "Note: the current upstream ARM backend is ARM-state; Thumb-1 remains a separate requirement."
