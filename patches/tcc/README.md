@@ -17,8 +17,10 @@ A real integration needs, at minimum:
 1. ARMv4T Thumb instruction selection and encoding in TinyCC's ARM code
    generator, including branches, literal pools, relocations, calls, and
    interworking veneers where needed.
-2. Correct APCS/GNU ABI handling, register preservation, stack alignment,
-   argument passing, and function return conventions for Thumb functions.
+2. Correct APCS/GNU soft-float ABI handling, register preservation, stack
+   alignment, argument passing, and function return conventions. The existing
+   TinyCC cross targets named `arm-fpa` and `arm` select FPA and VFP ABI
+   variants; neither is a valid substitute for the GBA soft-float ABI.
 3. A compiler-driver mode that accepts the preprocessed source and flags used
    by pokeemerald, emits assembler on stdout or to the requested output, and
    preserves the expected diagnostics and exit status.
@@ -26,5 +28,7 @@ A real integration needs, at minimum:
    the output, checks disassembly for ARMv4T-only instructions, and runs ROM
    build and checksum / emulator smoke tests.
 
-Do not mark the compiler compatible until these tests pass. In particular,
-ARM-state output is not a substitute for Thumb output in this project.
+Do not mark the compiler compatible until these tests pass. The repository's
+`make tcc-arm` target currently smoke-tests only ARM-state object generation;
+it does not test Thumb code, the GBA ABI, or ROM compatibility. ARM-state
+output is not a substitute for Thumb output in this project.
