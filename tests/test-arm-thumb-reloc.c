@@ -75,6 +75,10 @@ int main(void)
     assert(arm_thumb_reloc_pc11_to(0xe7ff, 0x0ffc, 0x1000, &result));
     assert(result == 0xe7fb);
     assert(!arm_thumb_reloc_pc11_to(0xe000, 0x1005, 0x1000, &result));
+    /* Malformed ELF addresses must fail cleanly instead of overflowing. */
+    assert(!arm_thumb_reloc_pc11_to(0xe000, INT64_MAX, -1, &result));
+    assert(!arm_thumb_reloc_pc11_to(0xe000, INT64_MIN, 1, &result));
+    assert(!arm_thumb_reloc_pc11(0xe000, INT64_MIN, &result));
     assert(arm_thumb_reloc_pc9_to(0xd000, 0x1004, 0x1000, &result));
     assert(result == 0xd000);
     assert(arm_thumb_reloc_pc9_to(0xd001, 0x1008, 0x1000, &result));
@@ -83,6 +87,8 @@ int main(void)
     assert(result == 0xd0fb);
     assert(!arm_thumb_reloc_pc9_to(0xde00, 0x1004, 0x1000, &result));
     assert(!arm_thumb_reloc_pc9_to(0xd000, 0x1005, 0x1000, &result));
+    assert(!arm_thumb_reloc_pc9_to(0xd000, INT64_MAX, -1, &result));
+    assert(!arm_thumb_reloc_pc9(0xd000, INT64_MIN, &result));
 
     {
         uint16_t hi = 0xf000, lo = 0xf800, patched_hi = 0, patched_lo = 0;
@@ -125,6 +131,11 @@ int main(void)
         assert(!arm_thumb_reloc_bl22_to(hi, lo, 0x1005, 0x1000,
                                         &patched_hi, &patched_lo));
         assert(patched_hi == 0x1234 && patched_lo == 0x5678);
+        assert(!arm_thumb_reloc_bl22_to(hi, lo, INT64_MAX, -1,
+                                        &patched_hi, &patched_lo));
+        assert(patched_hi == 0x1234 && patched_lo == 0x5678);
+        assert(!arm_thumb_reloc_bl22(hi, lo, INT64_MIN,
+                                     &patched_hi, &patched_lo));
     }
     return 0;
 }

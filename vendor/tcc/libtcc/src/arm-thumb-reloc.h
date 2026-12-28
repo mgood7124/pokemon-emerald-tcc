@@ -3,6 +3,26 @@
 #include <stdint.h>
 #include <stddef.h>
 
+/* Checked S + A - P arithmetic. Relocation addresses come from ELF and
+   must not trigger signed-overflow undefined behaviour, even for malformed
+   or adversarial object files. */
+static inline int arm_thumb_reloc_displacement(int64_t addend,
+                                                int64_t target,
+                                                int64_t place,
+                                                int64_t *result)
+{
+    int64_t sum;
+    if (!result || (target > 0 && addend > INT64_MAX - target) ||
+        (target < 0 && addend < INT64_MIN - target))
+        return 0;
+    sum = addend + target;
+    if ((place > 0 && sum < INT64_MIN + place) ||
+        (place < 0 && sum > INT64_MAX + place))
+        return 0;
+    *result = sum - place;
+    return 1;
+}
+
 /* displacement is S + A - P; Thumb's architectural PC is P + 4. */
 static inline int arm_thumb_reloc_pc11(uint16_t instruction,
                                        int64_t displacement,
@@ -10,7 +30,7 @@ static inline int arm_thumb_reloc_pc11(uint16_t instruction,
 {
     int64_t pc_relative;
     if (!result || (instruction & 0xf800u) != 0xe000u) return 0;
-    pc_relative = displacement - 4;
+    if (displacement < INT64_MIN + 4) return 0;\n    if (displacement < INT64_MIN + 4) return 0;\n    pc_relative = displacement - 4;
     if ((pc_relative & 1) || pc_relative < -2048 || pc_relative > 2046) return 0;
     *result = (uint16_t)((instruction & 0xf800u) |
                          (((uint16_t)(pc_relative >> 1)) & 0x07ffu));
