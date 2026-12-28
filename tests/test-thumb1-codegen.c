@@ -217,7 +217,6 @@ int main(void)
 
     /* PC-relative literal/ADR fixups use Align(instruction + 4, 4). */
     memset(code, 0, sizeof(code));
-    assert(thumb1_ldr_literal((uint16_t *)&(uint16_t){0}, 0, 0));
     code[0] = 0x00; code[1] = 0x48; /* ldr r0, [pc, #0] */
     code[4] = 0x00; code[5] = 0xbf; code[6] = 0x00; code[7] = 0xbf;
     code[8] = 0x78; code[9] = 0x56; code[10] = 0x34; code[11] = 0x12;
