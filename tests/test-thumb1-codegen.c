@@ -113,6 +113,26 @@ int main(void)
     assert(thumb1_codegen_prologue(code, 2, 0x30, 4) == 0);
     assert(thumb1_codegen_prologue(code, sizeof(code), 0x100, 0) == 0);
 
+    /* Large frames are split into legal <=508-byte SP adjustments. */
+    {
+        uint8_t large[32];
+        size_t prologue, epilogue;
+        /* 600 local bytes + 4 bytes of alignment padding = 604. */
+        prologue = thumb1_codegen_prologue(large, sizeof(large), 0, 600);
+        assert(prologue == 6);
+        assert(large[0] == 0x00 && large[1] == 0xb5); /* push {lr} */
+        assert(large[2] == 0x7f && large[3] == 0xb0); /* sub sp, #508 */
+        assert(large[4] == 0x18 && large[5] == 0xb0); /* sub sp, #96 */
+        assert(thumb1_codegen_prologue(large, 5, 0, 600) == 0);
+        epilogue = thumb1_codegen_epilogue(large, sizeof(large), 0, 600);
+        assert(epilogue == 6);
+        assert(large[0] == 0x18 && large[1] == 0xb0); /* add sp, #96 */
+        assert(large[2] == 0x7f && large[3] == 0xb0); /* add sp, #508 */
+        assert(large[4] == 0x00 && large[5] == 0xbd); /* pop {pc} */
+        assert(thumb1_codegen_epilogue(large, 5, 0, 600) == 0);
+        assert(thumb1_codegen_prologue(large, sizeof(large), 0, 0xfffffffcu) == 0);
+    }
+
     /* Multi-block label/fixup flow, including a backward edge. */
     {
         Thumb1Label loop, exit_label, unbound;

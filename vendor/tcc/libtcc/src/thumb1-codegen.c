@@ -71,55 +71,70 @@ size_t thumb1_codegen_return_sum_args(uint8_t *out, size_t capacity)
 static int thumb1_frame_size(uint16_t saved_regs, unsigned local_bytes,
                              unsigned *frame_bytes)
 {
-    unsigned count = 1, frame, i;
-    if (!frame_bytes || (saved_regs & 0xff00u) || local_bytes > 508u ||
+    unsigned count = 1, padding, i;
+    if (!frame_bytes || (saved_regs & 0xff00u) ||
         (local_bytes & 3u) != 0) return 0;
     for (i = 0; i < 8; ++i)
         if (saved_regs & (1u << i)) ++count;
-    frame = local_bytes;
-    while (((count * 4u + frame) & 7u) != 0) frame += 4u;
-    if (frame > 508u || frame < local_bytes) return 0;
-    *frame_bytes = frame;
+    padding = (8u - ((count * 4u + local_bytes) & 7u)) & 7u;
+    if (local_bytes > UINT_MAX - padding) return 0;
+    *frame_bytes = local_bytes + padding;
     return 1;
+}
+
+/* Thumb-1 SP adjustments encode at most 508 bytes per instruction. */
+static size_t thumb1_sp_adjust_count(unsigned frame_bytes)
+{
+    return frame_bytes / 508u + (frame_bytes % 508u != 0);
+}
+
+static void thumb1_emit_sp_adjustments(uint8_t *out, unsigned frame_bytes,
+                                       int subtract)
+{
+    while (frame_bytes) {
+        uint16_t instruction;
+        unsigned chunk = frame_bytes > 508u ? 508u : frame_bytes;
+        /* frame sizes are word aligned; so is the 508-byte chunk. */
+        (void)thumb1_adjust_sp(&instruction, chunk, subtract);
+        thumb1_write16(out, instruction);
+        out += 2;
+        frame_bytes -= chunk;
+    }
 }
 
 size_t thumb1_codegen_prologue(uint8_t *out, size_t capacity,
                                uint16_t saved_regs, unsigned local_bytes)
 {
-    uint16_t push, adjust;
+    uint16_t push;
     unsigned frame;
-    size_t length;
+    size_t adjustments, length;
     if (!out || !thumb1_frame_size(saved_regs, local_bytes, &frame) ||
         !thumb1_push(&push, saved_regs, 1))
         return 0;
-    length = frame ? 4 : 2;
+    adjustments = thumb1_sp_adjust_count(frame);
+    if (adjustments > (SIZE_MAX - 2u) / 2u) return 0;
+    length = 2u + adjustments * 2u;
     if (capacity < length) return 0;
     thumb1_write16(out, push);
-    if (frame) {
-        if (!thumb1_adjust_sp(&adjust, frame, 1)) return 0;
-        thumb1_write16(out + 2, adjust);
-    }
+    if (frame) thumb1_emit_sp_adjustments(out + 2, frame, 1);
     return length;
 }
 
 size_t thumb1_codegen_epilogue(uint8_t *out, size_t capacity,
                                uint16_t saved_regs, unsigned local_bytes)
 {
-    uint16_t adjust, pop;
+    uint16_t pop;
     unsigned frame;
-    size_t length;
+    size_t adjustments, length;
     if (!out || !thumb1_frame_size(saved_regs, local_bytes, &frame) ||
         !thumb1_pop(&pop, saved_regs, 1))
         return 0;
-    length = frame ? 4 : 2;
+    adjustments = thumb1_sp_adjust_count(frame);
+    if (adjustments > (SIZE_MAX - 2u) / 2u) return 0;
+    length = 2u + adjustments * 2u;
     if (capacity < length) return 0;
-    if (frame) {
-        if (!thumb1_adjust_sp(&adjust, frame, 0)) return 0;
-        thumb1_write16(out, adjust);
-        thumb1_write16(out + 2, pop);
-    } else {
-        thumb1_write16(out, pop);
-    }
+    if (frame) thumb1_emit_sp_adjustments(out, frame, 0);
+    thumb1_write16(out + adjustments * 2u, pop);
     return length;
 }
 

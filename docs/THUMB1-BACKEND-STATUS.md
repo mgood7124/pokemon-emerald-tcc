@@ -35,8 +35,10 @@ undersized buffers.
 The standalone codegen layer now emits Thumb-1 prologue/epilogue pairs: it
 saves a caller-selected low-register mask plus LR, restores through PC, and
 adds local-stack padding so the total saved-register plus local-frame size is
-8-byte aligned. The single-instruction SP adjustment is bounded to 508 bytes;
-larger frames are rejected rather than truncated. These are tested primitives,
+8-byte aligned. Frames larger than the 508-byte immediate range are split into
+multiple legal Thumb-1 SP adjustments, with subtraction and restoration emitted
+in opposite order. Frame-size overflow and insufficient output capacity are
+rejected before writing. These are tested primitives,
 not yet wired into compiler function generation.
 
 ## Remaining integration work
