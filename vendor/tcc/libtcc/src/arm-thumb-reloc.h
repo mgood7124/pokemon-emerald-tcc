@@ -121,4 +121,33 @@ static inline int arm_thumb_interworking_branch24(int64_t displacement,
     return 1;
 }
 
+/* Emit a complete ARMv4T Thumb-to-ARM veneer. Addresses are final linked
+   addresses; target_address must be an ARM-state address. */
+static inline size_t arm_thumb_emit_interworking_veneer_to(uint8_t *out,
+                                                            size_t capacity,
+                                                            size_t section_offset,
+                                                            int64_t veneer_address,
+                                                            int64_t target_address,
+                                                            size_t *entry_offset)
+{
+    size_t written, entry;
+    uint32_t branch;
+    written = arm_thumb_emit_interworking_veneer(out, capacity,
+                                                  section_offset, &entry);
+    if (!written)
+        return 0;
+    if ((veneer_address + (int64_t)entry) & 3)
+        return 0;
+    if (!arm_thumb_interworking_branch24(
+            target_address - (veneer_address + (int64_t)entry + 4),
+            &branch))
+        return 0;
+    out[entry + 4] = (uint8_t)branch;
+    out[entry + 5] = (uint8_t)(branch >> 8);
+    out[entry + 6] = (uint8_t)(branch >> 16);
+    out[entry + 7] = (uint8_t)(branch >> 24);
+    *entry_offset = entry;
+    return written;
+}
+
 #endif

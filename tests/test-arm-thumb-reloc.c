@@ -30,6 +30,21 @@ int main(void)
             assert(branch == 0xea7fffffu);
             assert(!arm_thumb_interworking_branch24(-33554428, &branch));
             assert(!arm_thumb_interworking_branch24(8, 0));
+            {
+                size_t veneer_entry = 99;
+                assert(arm_thumb_emit_interworking_veneer_to(veneer, sizeof(veneer),
+                       0, 0x1000, 0x1008, &veneer_entry) == 8);
+                assert(veneer_entry == 0);
+                assert(veneer[4] == 0x00 && veneer[5] == 0x00 &&
+                       veneer[6] == 0x00 && veneer[7] == 0xea);
+                assert(arm_thumb_emit_interworking_veneer_to(veneer, sizeof(veneer),
+                       2, 0x1002, 0x1010, &veneer_entry) == 10);
+                assert(veneer_entry == 2);
+                assert(veneer[6] == 0x00 && veneer[7] == 0x00 &&
+                       veneer[8] == 0x00 && veneer[9] == 0xea);
+                assert(!arm_thumb_emit_interworking_veneer_to(veneer, sizeof(veneer),
+                       0, 0x1000, 0x100a, &veneer_entry));
+            }
         }
         assert(arm_thumb_interworking_veneer_size(1) == 0);
         assert(!arm_thumb_emit_interworking_veneer(veneer, 7, 0, &entry));

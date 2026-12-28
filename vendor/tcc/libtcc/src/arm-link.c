@@ -242,7 +242,6 @@ void relocate(TCCState *s1, ElfW_Rel *rel, int type, unsigned char *ptr, addr_t 
                         if (!(val & 1)) {
                             uint8_t *stub;
                             size_t stub_offset, stub_size, entry_offset;
-                            uint32_t arm_branch;
                             int64_t stub_address;
                             Section *target_section;
 
@@ -266,17 +265,13 @@ void relocate(TCCState *s1, ElfW_Rel *rel, int type, unsigned char *ptr, addr_t 
                             if (!arm_thumb_reloc_bl22(hi, lo, displacement,
                                                       &patched_hi, &patched_lo))
                                 tcc_error("ARMv4T Thumb BL veneer out of range at %x", addr);
-                            if (!arm_thumb_interworking_branch24(
-                                    (int64_t)(val & ~(addr_t)1) - (stub_address + 4),
-                                    &arm_branch))
-                                tcc_error("ARMv4T interworking target out of range at %x", addr);
                             write16le(ptr, patched_hi);
                             write16le(ptr + 2, patched_lo);
                             stub = section_ptr_add(target_section, stub_size);
-                            if (arm_thumb_emit_interworking_veneer(stub, stub_size,
-                                    stub_offset, &entry_offset) != stub_size)
+                            if (arm_thumb_emit_interworking_veneer_to(stub, stub_size,
+                                    stub_offset, stub_address - (int64_t)entry_offset,
+                                    (int64_t)(val & ~(addr_t)1), &entry_offset) != stub_size)
                                 tcc_error("cannot emit ARMv4T interworking veneer at %x", addr);
-                            write32le(stub + entry_offset + 4, arm_branch);
                             return;
                         }
                         displacement = addend +
