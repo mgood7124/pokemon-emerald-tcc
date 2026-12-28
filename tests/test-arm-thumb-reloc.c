@@ -73,14 +73,14 @@ int main(void)
     assert(arm_thumb_reloc_pc11_to(0xe001, 0x1008, 0x1000, &result));
     assert(result == 0xe003);
     assert(arm_thumb_reloc_pc11_to(0xe7ff, 0x0ffc, 0x1000, &result));
-    assert(result == 0xe7fd);
+    assert(result == 0xe7fb);
     assert(!arm_thumb_reloc_pc11_to(0xe000, 0x1005, 0x1000, &result));
     assert(arm_thumb_reloc_pc9_to(0xd000, 0x1004, 0x1000, &result));
     assert(result == 0xd000);
     assert(arm_thumb_reloc_pc9_to(0xd001, 0x1008, 0x1000, &result));
     assert(result == 0xd003);
     assert(arm_thumb_reloc_pc9_to(0xd0ff, 0x0ffc, 0x1000, &result));
-    assert(result == 0xd0fd);
+    assert(result == 0xd0fb);
     assert(!arm_thumb_reloc_pc9_to(0xde00, 0x1004, 0x1000, &result));
     assert(!arm_thumb_reloc_pc9_to(0xd000, 0x1005, 0x1000, &result));
 
