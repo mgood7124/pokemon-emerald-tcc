@@ -8,6 +8,7 @@ on:
       - "tests/test-thumb1-encode.sh"
       - "tests/test-thumb1-codegen.c"
       - "tests/test-arm-thumb-mode.sh"
+      - "tests/test-arm-thumb-reloc.c"
       - "tests/test-thumb1-codegen.c"
       - "scripts/bootstrap-tcc.sh"
       - "scripts/verify-psp-artifact.py"
@@ -168,13 +169,13 @@ jobs:
         env:
           CC: ${{ matrix.test_cc }}
         run: make thumb1-test
-      - name: Configure and run CTest integration
+      - name: Configure and run Thumb-1 CTest integration
         run: |
           cmake -S vendor/tcc -B build/thumb1-ci \
             -DCMAKE_BUILD_TYPE=Release \
             -DTCC_TARGET=X86_64 \
             -DBUILD_TESTING=ON
-          cmake --build build/thumb1-ci --target test-thumb1-encode test-thumb1-codegen --parallel
-          ctest --test-dir build/thumb1-ci --output-on-failure -R "^thumb1-(encode|codegen)$"
+          cmake --build build/thumb1-ci --target test-thumb1-encode test-thumb1-codegen test-arm-thumb-reloc --parallel
+          ctest --test-dir build/thumb1-ci --output-on-failure -R "^(thumb1-(encode|codegen)|arm-thumb-reloc)$"
 
 
