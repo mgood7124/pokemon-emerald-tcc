@@ -104,7 +104,7 @@ int main(void)
         assert(patched_hi == 0xf000 && patched_lo == 0xf802);
         assert(arm_thumb_reloc_bl22_to(hi, lo, 0x0ffc, 0x1000,
                                        &patched_hi, &patched_lo));
-        assert(patched_hi == 0xf7ff && patched_lo == 0xffff);
+        assert(patched_hi == 0xf7ff && patched_lo == 0xfffc);
         patched_hi = 0x1234; patched_lo = 0x5678;
         assert(!arm_thumb_reloc_bl22_to(hi, lo, 0x1005, 0x1000,
                                         &patched_hi, &patched_lo));
