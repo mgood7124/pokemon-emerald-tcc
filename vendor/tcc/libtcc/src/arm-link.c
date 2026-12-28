@@ -242,6 +242,7 @@ void relocate(TCCState *s1, ElfW_Rel *rel, int type, unsigned char *ptr, addr_t 
                         if (!(val & 1)) {
                             int index;
                             uint8_t *stub;
+                            size_t stub_offset, stub_size, entry_offset;
                             char *name, buf[1024];
                             Section *target_section;
 
@@ -256,19 +257,24 @@ void relocate(TCCState *s1, ElfW_Rel *rel, int type, unsigned char *ptr, addr_t 
                             name = (char *)symtab_section->link->data + sym->st_name;
                             target_section = s1->sections[sym->st_shndx];
                             snprintf(buf, sizeof(buf), "%s_from_thumb", name);
+                            stub_offset = target_section->data_offset;
+                            stub_size = arm_thumb_interworking_veneer_size(stub_offset);
+                            if (!stub_size)
+                                tcc_error("unaligned ARMv4T interworking veneer at %x", addr);
+                            entry_offset = (4u - (stub_offset & 3u)) & 3u;
                             index = put_elf_sym(symtab_section,
-                                                target_section->data_offset + 1,
+                                                stub_offset + entry_offset + 1,
                                                 sym->st_size, sym->st_info, 0,
                                                 sym->st_shndx, buf);
                             rel->r_info = ELFW(R_INFO)(index, type);
                             put_elf_reloc(symtab_section, target_section,
-                                          target_section->data_offset + 4,
+                                          stub_offset + entry_offset + 4,
                                           R_ARM_JUMP24, sym_index);
-                            stub = section_ptr_add(target_section, 8);
-                            write16le(stub, 0x4778);     /* bx pc */
-                            write16le(stub + 2, 0x46c0); /* nop */
-                            write32le(stub + 4, 0xeafffffe); /* b target */
-                            val = target_section->data_offset + 1;
+                            stub = section_ptr_add(target_section, stub_size);
+                            if (arm_thumb_emit_interworking_veneer(stub, stub_size,
+                                    stub_offset, &entry_offset) != stub_size)
+                                tcc_error("cannot emit ARMv4T interworking veneer at %x", addr);
+                            val = stub_offset + entry_offset + 1;
                         }
                         displacement = addend +
                             (int64_t)(val & ~(addr_t)1) - (int64_t)addr;

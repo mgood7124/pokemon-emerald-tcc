@@ -4,6 +4,24 @@
 
 int main(void)
 {
+    {
+        uint8_t veneer[12];
+        size_t entry = 99, n;
+        n = arm_thumb_emit_interworking_veneer(veneer, sizeof(veneer), 0, &entry);
+        assert(n == 8 && entry == 0);
+        assert(veneer[0] == 0x78 && veneer[1] == 0x47);
+        assert(veneer[2] == 0xc0 && veneer[3] == 0x46);
+        assert(veneer[4] == 0xfe && veneer[5] == 0xff &&
+               veneer[6] == 0xff && veneer[7] == 0xea);
+        n = arm_thumb_emit_interworking_veneer(veneer, sizeof(veneer), 2, &entry);
+        assert(n == 10 && entry == 2);
+        assert(veneer[0] == 0xc0 && veneer[1] == 0x46);
+        assert(veneer[2] == 0x78 && veneer[3] == 0x47);
+        assert(arm_thumb_interworking_veneer_size(1) == 0);
+        assert(!arm_thumb_emit_interworking_veneer(veneer, 7, 0, &entry));
+        assert(!arm_thumb_emit_interworking_veneer(veneer, sizeof(veneer), 1, &entry));
+        assert(!arm_thumb_emit_interworking_veneer(veneer, sizeof(veneer), 0, 0));
+    }
     uint16_t result = 0;
     assert(arm_thumb_reloc_pc11(0xe000, 4, &result) && result == 0xe000);
     assert(arm_thumb_reloc_pc11(0xe000, 2050, &result) && result == 0xe3ff);

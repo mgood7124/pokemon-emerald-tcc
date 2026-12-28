@@ -1,6 +1,7 @@
 #ifndef TCC_ARM_THUMB_RELOC_H
 #define TCC_ARM_THUMB_RELOC_H
 #include <stdint.h>
+#include <stddef.h>
 
 /* displacement is S + A - P; Thumb's architectural PC is P + 4. */
 static inline int arm_thumb_reloc_pc11(uint16_t instruction,
@@ -67,6 +68,40 @@ static inline int arm_thumb_reloc_bl22(uint16_t first, uint16_t second,
     *patched_second = (uint16_t)(0xf800u |
         (((uint64_t)pc_relative >> 1) & 0x07ffu));
     return 1;
+}
+
+
+/* Emit a Thumb-to-ARM interworking call veneer. Align BX PC so that its
+   architectural PC points at the following ARM instruction. Returns the
+   number of bytes written, or zero for invalid alignment/capacity. */
+static inline size_t arm_thumb_interworking_veneer_size(size_t section_offset)
+{
+    if (section_offset & 1u)
+        return 0;
+    return ((4u - (section_offset & 3u)) & 3u) + 8u;
+}
+
+static inline size_t arm_thumb_emit_interworking_veneer(uint8_t *out,
+                                                         size_t capacity,
+                                                         size_t section_offset,
+                                                         size_t *entry_offset)
+{
+    size_t padding, needed;
+    if (!out || !entry_offset || (section_offset & 1u))
+        return 0;
+    padding = (4u - (section_offset & 3u)) & 3u;
+    needed = padding + 8u;
+    if (capacity < needed)
+        return 0;
+    if (padding) {
+        out[0] = 0xc0; out[1] = 0x46; /* Thumb NOP */
+    }
+    out[padding] = 0x78; out[padding + 1] = 0x47; /* BX PC */
+    out[padding + 2] = 0xc0; out[padding + 3] = 0x46; /* Thumb NOP */
+    out[padding + 4] = 0xfe; out[padding + 5] = 0xff;
+    out[padding + 6] = 0xff; out[padding + 7] = 0xea; /* ARM B placeholder */
+    *entry_offset = padding;
+    return needed;
 }
 
 #endif
