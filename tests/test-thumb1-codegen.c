@@ -325,11 +325,12 @@ int main(void)
                                                  0, 0x12345678u, &literal));
         assert(thumb1_codegen_resolve_literal_load(pool, sizeof(pool),
                                                     &used, &literal));
-        assert(used == 12 && pool[4] == 0x01 && pool[5] == 0xe0);
-        assert(pool[6] == 0xc0 && pool[7] == 0x46);
+        assert(used == 12 && pool[4] == 0x00 && pool[5] == 0x48);
+        assert(pool[6] == 0x01 && pool[7] == 0xe0);
         /* Insufficient capacity leaves the entire destination unchanged. */
-        used = 2;
-        pool[0] = 0x00; pool[1] = 0x48;
+        used = 0;
+        assert(thumb1_codegen_emit_literal_load(pool, sizeof(pool), &used,
+                                                 0, 0xfeedfaceu, &literal));
         pool[2] = 0xa5; pool[3] = 0xa5;
         assert(!thumb1_codegen_resolve_literal_load(pool, 7, &used,
                                                      &literal));
