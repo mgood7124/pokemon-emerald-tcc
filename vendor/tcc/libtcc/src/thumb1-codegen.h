@@ -14,6 +14,8 @@
 /* Deferred branch records used while laying out Thumb basic blocks. */
 typedef struct Thumb1Label { size_t code_offset; int bound; } Thumb1Label;
 typedef struct Thumb1BranchFixup { size_t instruction_offset; int condition; } Thumb1BranchFixup;
+/* A two-halfword ARMv4T BL call awaiting final code layout. */
+typedef struct Thumb1CallFixup { size_t instruction_offset; } Thumb1CallFixup;
 
 /* Emit "mov r0, #imm8; bx lr". Returns emitted byte count, or 0 on error. */
 size_t thumb1_codegen_return_imm8(uint8_t *out, size_t capacity, unsigned imm8);
@@ -88,6 +90,13 @@ void thumb1_codegen_label_init(Thumb1Label *label);
 int thumb1_codegen_bind_label(Thumb1Label *label, size_t code_offset, size_t code_size);
 int thumb1_codegen_emit_branch(uint8_t *code, size_t capacity, size_t *code_size, int condition, Thumb1BranchFixup *fixup);
 int thumb1_codegen_resolve_branch(uint8_t *code, size_t code_size, const Thumb1BranchFixup *fixup, const Thumb1Label *label);
+
+/* Emit and resolve a two-halfword Thumb BL call after code layout. */
+int thumb1_codegen_emit_call(uint8_t *code, size_t capacity, size_t *code_size,
+                             Thumb1CallFixup *fixup);
+int thumb1_codegen_resolve_call(uint8_t *code, size_t code_size,
+                                const Thumb1CallFixup *fixup,
+                                const Thumb1Label *label);
 
 /* Emit ADD, SUB, AND, EOR, ORR, MUL or BIC on AAPCS arguments r0/r1. */
 size_t thumb1_codegen_return_binary_args(uint8_t *out, size_t capacity,

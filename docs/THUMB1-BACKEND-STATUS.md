@@ -52,7 +52,7 @@ The next stages are:
    calls, and compiler-generated helper calls.
 4. Add literal pools, ELF Thumb symbol tagging, and relocation tests.
    The codegen layer now has label binding plus deferred forward/backward
-   conditional and unconditional branch fixups; these are still not wired
+   conditional and unconditional branch fixups, plus two-halfword ARMv4T BL call fixups; these are still not wired
    into `arm-gen.c` or the compiler's branch-list representation. Existing
    ARM linker support for some Thumb relocations does not make compiler
    output Thumb-capable.

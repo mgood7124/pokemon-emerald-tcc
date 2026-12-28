@@ -314,6 +314,47 @@ int thumb1_codegen_resolve_branch(uint8_t *code, size_t code_size,
                                        label->code_offset, fixup->condition);
 }
 
+/* Emit a placeholder BL pair; both halfwords are patched atomically later. */
+int thumb1_codegen_emit_call(uint8_t *code, size_t capacity, size_t *code_size,
+                             Thumb1CallFixup *fixup)
+{
+    uint16_t first, second;
+    size_t offset;
+    if (!code || !code_size || !fixup || (*code_size & 1u) ||
+        *code_size > capacity || capacity - *code_size < 4 ||
+        *code_size > (size_t)(INT_MAX - 4) || !thumb1_bl(&first, &second, 0))
+        return 0;
+    offset = *code_size;
+    thumb1_write16(code + offset, first);
+    thumb1_write16(code + offset + 2, second);
+    *code_size = offset + 4;
+    fixup->instruction_offset = offset;
+    return 1;
+}
+
+/* Resolve a BL using target - (instruction address + 4), as ARMv4T requires. */
+int thumb1_codegen_resolve_call(uint8_t *code, size_t code_size,
+                                const Thumb1CallFixup *fixup,
+                                const Thumb1Label *label)
+{
+    uint16_t first, second;
+    int displacement;
+    size_t site;
+    if (!code || !fixup || !label || !label->bound ||
+        (fixup->instruction_offset & 1u) || (label->code_offset & 1u))
+        return 0;
+    site = fixup->instruction_offset;
+    if (site > code_size || code_size - site < 4 ||
+        site > (size_t)(INT_MAX - 4) || label->code_offset > (size_t)INT_MAX)
+        return 0;
+    displacement = (int)label->code_offset - ((int)site + 4);
+    if (!thumb1_bl(&first, &second, displacement))
+        return 0;
+    thumb1_write16(code + site, first);
+    thumb1_write16(code + site + 2, second);
+    return 1;
+}
+
 /* Emit (r0 == r1) ? 1 : 0. */
 size_t thumb1_codegen_return_equal_args(uint8_t *out, size_t capacity)
 {

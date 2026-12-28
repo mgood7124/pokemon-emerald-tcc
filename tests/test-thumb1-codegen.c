@@ -5,7 +5,7 @@
 
 int main(void)
 {
-    uint8_t code[12];
+    uint8_t code[16];
     const uint8_t return_42[] = { 0x2a, 0x20, 0x70, 0x47 };
     const uint8_t return_r3[] = { 0x18, 0x00, 0x70, 0x47 };
     const uint8_t return_r0[] = { 0x70, 0x47 };
@@ -135,6 +135,34 @@ int main(void)
         assert(!thumb1_codegen_bind_label(&exit_label, used, sizeof(code)));
         assert(!thumb1_codegen_resolve_branch(code, used, &to_exit, &unbound));
         assert(!thumb1_codegen_emit_branch(code, sizeof(code), &used, 14, &to_exit));
+    }
+
+    /* ARMv4T BL call fixups support forward and backward Thumb calls. */
+    {
+        Thumb1Label callee, entry;
+        Thumb1CallFixup forward_call, backward_call;
+        size_t used = 0;
+        thumb1_codegen_label_init(&callee);
+        thumb1_codegen_label_init(&entry);
+        assert(thumb1_codegen_emit_call(code, sizeof(code), &used, &forward_call));
+        assert(used == 4);
+        assert(!thumb1_codegen_resolve_call(code, used, &forward_call, &callee));
+        /* Four bytes of intervening code; target is at offset eight. */
+        code[4] = 0xc0; code[5] = 0x46;
+        code[6] = 0xc0; code[7] = 0x46;
+        assert(thumb1_codegen_bind_label(&callee, 8, sizeof(code)));
+        used = 8;
+        assert(thumb1_codegen_emit_call(code, sizeof(code), &used, &backward_call));
+        assert(used == 12);
+        assert(thumb1_codegen_bind_label(&entry, 0, sizeof(code)));
+        assert(thumb1_codegen_resolve_call(code, used, &forward_call, &callee));
+        assert(thumb1_codegen_resolve_call(code, used, &backward_call, &entry));
+        assert(code[0] == 0x00 && code[1] == 0xf0);
+        assert(code[2] == 0x02 && code[3] == 0xf8);
+        assert(code[8] == 0xff && code[9] == 0xf7);
+        assert(code[10] == 0xfa && code[11] == 0xff);
+        assert(!thumb1_codegen_resolve_call(code, 10, &backward_call, &entry));
+        assert(!thumb1_codegen_emit_call(code, 12, &used, &backward_call));
     }
 
     /* Label fixups: offsets are relative to the start of the code buffer. */
