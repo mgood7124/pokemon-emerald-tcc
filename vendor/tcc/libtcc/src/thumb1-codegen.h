@@ -16,6 +16,11 @@ typedef struct Thumb1Label { size_t code_offset; int bound; } Thumb1Label;
 typedef struct Thumb1BranchFixup { size_t instruction_offset; int condition; } Thumb1BranchFixup;
 /* A two-halfword ARMv4T BL call awaiting final code layout. */
 typedef struct Thumb1CallFixup { size_t instruction_offset; } Thumb1CallFixup;
+/* A literal load awaiting placement of its 32-bit pool word. */
+typedef struct Thumb1LiteralFixup {
+    size_t instruction_offset;
+    uint32_t value;
+} Thumb1LiteralFixup;
 
 /* Emit "mov r0, #imm8; bx lr". Returns emitted byte count, or 0 on error. */
 size_t thumb1_codegen_return_imm8(uint8_t *out, size_t capacity, unsigned imm8);
@@ -88,6 +93,20 @@ size_t thumb1_codegen_return_unary(uint8_t *out, size_t capacity,
 int thumb1_codegen_patch_branch(uint8_t *code, size_t code_size,
                                 size_t instruction_offset,
                                 size_t target_offset, int condition);
+
+/*
+ * Emit a PC-relative LDR literal placeholder and later append/patch its
+ * 32-bit pool word. Resolution inserts a Thumb NOP when needed to align
+ * the pool and is atomic on failure. Place pools after a branch/return so
+ * execution cannot fall through into literal data.
+ */
+int thumb1_codegen_emit_literal_load(uint8_t *code, size_t capacity,
+                                     size_t *code_size, unsigned rd,
+                                     uint32_t value,
+                                     Thumb1LiteralFixup *fixup);
+int thumb1_codegen_resolve_literal_load(uint8_t *code, size_t capacity,
+                                        size_t *code_size,
+                                        const Thumb1LiteralFixup *fixup);
 
 /* Resolve PC-relative LDR literal and ADR instructions after layout. */
 int thumb1_codegen_patch_ldr_literal(uint8_t *code, size_t code_size,

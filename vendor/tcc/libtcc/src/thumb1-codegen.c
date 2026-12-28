@@ -315,6 +315,71 @@ int thumb1_codegen_patch_branch(uint8_t *code, size_t code_size,
 }
 
 /*
+ * Reserve a PC-relative LDR literal at the current end of the stream.
+ * The literal itself is appended only after the caller has completed code
+ * layout, allowing ordinary instructions/branches to be emitted meanwhile.
+ */
+int thumb1_codegen_emit_literal_load(uint8_t *code, size_t capacity,
+                                     size_t *code_size, unsigned rd,
+                                     uint32_t value,
+                                     Thumb1LiteralFixup *fixup)
+{
+    uint16_t instruction;
+    size_t site;
+    if (!code || !code_size || !fixup || (*code_size & 1u) ||
+        *code_size > capacity || capacity - *code_size < 2 ||
+        !thumb1_ldr_literal(&instruction, rd, 0))
+        return 0;
+    site = *code_size;
+    thumb1_write16(code + site, instruction);
+    *code_size = site + 2;
+    fixup->instruction_offset = site;
+    fixup->value = value;
+    return 1;
+}
+
+/*
+ * Append one aligned word and patch its LDR. A failed request leaves both
+ * the stream length and all bytes unchanged.
+ */
+int thumb1_codegen_resolve_literal_load(uint8_t *code, size_t capacity,
+                                        size_t *code_size,
+                                        const Thumb1LiteralFixup *fixup)
+{
+    size_t old_size, padding, literal_offset, pc;
+    uint16_t nop;
+    if (!code || !code_size || !fixup || (*code_size & 1u) ||
+        *code_size > capacity || fixup->instruction_offset > *code_size ||
+        *code_size - fixup->instruction_offset < 2 ||
+        fixup->instruction_offset > SIZE_MAX - 4)
+        return 0;
+    old_size = *code_size;
+    padding = old_size & 2u ? 2u : 0u;
+    if (old_size > SIZE_MAX - padding - 4u ||
+        capacity - old_size < padding + 4u)
+        return 0;
+    literal_offset = old_size + padding;
+    pc = (fixup->instruction_offset + 4u) & ~(size_t)3u;
+    if (literal_offset < pc || literal_offset - pc > 1020u)
+        return 0;
+    if (padding && !thumb1_nop(&nop))
+        return 0;
+
+    if (padding)
+        thumb1_write16(code + old_size, nop);
+    code[literal_offset] = (uint8_t)fixup->value;
+    code[literal_offset + 1] = (uint8_t)(fixup->value >> 8);
+    code[literal_offset + 2] = (uint8_t)(fixup->value >> 16);
+    code[literal_offset + 3] = (uint8_t)(fixup->value >> 24);
+    if (!thumb1_codegen_patch_ldr_literal(code, literal_offset + 4u,
+                                           fixup->instruction_offset,
+                                           literal_offset))
+        return 0;
+    *code_size = literal_offset + 4u;
+    return 1;
+}
+
+/*
  * Resolve a PC-relative literal load. Thumb aligns (instruction + 4) down
  * to a word boundary; the literal must be a forward, word-aligned word
  * within the 1020-byte LDR literal reach.
