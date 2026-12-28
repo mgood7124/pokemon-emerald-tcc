@@ -29,4 +29,27 @@ static inline int arm_thumb_reloc_pc9(uint16_t instruction,
                          (((uint16_t)(pc_relative >> 1)) & 0x00ffu));
     return 1;
 }
+/* Patch the ARMv4T two-halfword Thumb BL encoding (not Thumb-2 BL).
+   displacement is S + A - P; the architectural Thumb PC is P + 4. */
+static inline int arm_thumb_reloc_bl22(uint16_t first, uint16_t second,
+                                       int64_t displacement,
+                                       uint16_t *patched_first,
+                                       uint16_t *patched_second)
+{
+    int64_t pc_relative;
+    if (!patched_first || !patched_second ||
+        (first & 0xf800u) != 0xf000u ||
+        (second & 0xf800u) != 0xf800u)
+        return 0;
+    pc_relative = displacement - 4;
+    if ((pc_relative & 1) ||
+        pc_relative < -4194304 || pc_relative > 4194302)
+        return 0;
+    *patched_first = (uint16_t)(0xf000u |
+        (((uint64_t)pc_relative >> 12) & 0x07ffu));
+    *patched_second = (uint16_t)(0xf800u |
+        (((uint64_t)pc_relative >> 1) & 0x07ffu));
+    return 1;
+}
+
 #endif

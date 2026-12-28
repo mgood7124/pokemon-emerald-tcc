@@ -20,5 +20,20 @@ int main(void)
     assert(!arm_thumb_reloc_pc9(0xde00, 4, &result));
     assert(!arm_thumb_reloc_pc9(0xe000, 4, &result));
     assert(!arm_thumb_reloc_pc9(0xd000, 5, &result));
+
+    {
+        uint16_t hi = 0xf000, lo = 0xf800, patched_hi = 0, patched_lo = 0;
+        assert(arm_thumb_reloc_bl22(hi, lo, 4, &patched_hi, &patched_lo));
+        assert(patched_hi == 0xf000 && patched_lo == 0xf800);
+        assert(arm_thumb_reloc_bl22(hi, lo, 4194306, &patched_hi, &patched_lo));
+        assert(patched_hi == 0xf3ff && patched_lo == 0xffff);
+        assert(arm_thumb_reloc_bl22(hi, lo, -4194300, &patched_hi, &patched_lo));
+        assert(patched_hi == 0xf400 && patched_lo == 0xf800);
+        assert(!arm_thumb_reloc_bl22(hi, lo, 4194308, &patched_hi, &patched_lo));
+        assert(!arm_thumb_reloc_bl22(hi, lo, -4194302, &patched_hi, &patched_lo));
+        assert(!arm_thumb_reloc_bl22(0xe000, lo, 4, &patched_hi, &patched_lo));
+        assert(!arm_thumb_reloc_bl22(hi, 0xe800, 4, &patched_hi, &patched_lo));
+        assert(!arm_thumb_reloc_bl22(hi, lo, 5, &patched_hi, &patched_lo));
+    }
     return 0;
 }

@@ -225,6 +225,32 @@ void relocate(TCCState *s1, ElfW_Rel *rel, int type, unsigned char *ptr, addr_t 
         case R_ARM_THM_JUMP24:
             {
                 int x, hi, lo, s, j1, j2, i1, i2, imm10, imm11;
+                /* ARMv4T BL uses two imm11 fields; it has no Thumb-2 J1/J2
+                   bits. Keep this path separate so ARM7TDMI links correctly. */
+                if (type == R_ARM_THM_PC22) {
+                    uint16_t patched_hi, patched_lo;
+                    int64_t addend, displacement;
+                    hi = read16le(ptr);
+                    lo = read16le(ptr + 2);
+                    if ((hi & 0xf800u) == 0xf000u &&
+                        (lo & 0xf800u) == 0xf800u) {
+                        addend = (int64_t)(((hi & 0x07ffu) << 11) |
+                                           (lo & 0x07ffu));
+                        if (addend & 0x200000)
+                            addend -= 0x400000;
+                        addend *= 2;
+                        if (!(val & 1))
+                            tcc_error("ARMv4T Thumb BL cannot call ARM-state target at %x", addr);
+                        displacement = addend +
+                            (int64_t)(val & ~(addr_t)1) - (int64_t)addr;
+                        if (!arm_thumb_reloc_bl22(hi, lo, displacement,
+                                                  &patched_hi, &patched_lo))
+                            tcc_error("ARMv4T Thumb BL out of range at %x", addr);
+                        write16le(ptr, patched_hi);
+                        write16le(ptr + 2, patched_lo);
+                        return;
+                    }
+                }
                 int to_thumb, is_call, to_plt, blx_bit = 1 << 12;
                 Section *plt;
 
