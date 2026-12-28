@@ -31,6 +31,21 @@ int main(void)
     assert(thumb1_codegen_return_imm8(code, 3, 42) == 0);
     assert(thumb1_codegen_return_imm8(code, sizeof(code), 256) == 0);
 
+    /* Full-width constants use an inline aligned PC-relative literal. */
+    {
+        const uint8_t return_wide[] = {
+            0x00, 0x48, /* ldr r0, [pc, #0] */
+            0x70, 0x47, /* bx lr */
+            0x78, 0x56, 0x34, 0x12 /* literal 0x12345678 */
+        };
+        assert(thumb1_codegen_return_imm32(code, sizeof(code), 0x7f) == 4);
+        assert(code[0] == 0x7f && code[1] == 0x20);
+        assert(code[2] == 0x70 && code[3] == 0x47);
+        assert(thumb1_codegen_return_imm32(code, sizeof(code), 0x12345678u) == 8);
+        assert(memcmp(code, return_wide, sizeof(return_wide)) == 0);
+        assert(thumb1_codegen_return_imm32(code, 7, 0x12345678u) == 0);
+    }
+
     assert(thumb1_codegen_return_reg(code, sizeof(code), 3) == 4);
     assert(memcmp(code, return_r3, sizeof(return_r3)) == 0);
     assert(thumb1_codegen_return_reg(code, sizeof(code), 0) == 2);

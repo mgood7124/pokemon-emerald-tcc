@@ -19,6 +19,36 @@ size_t thumb1_codegen_return_imm8(uint8_t *out, size_t capacity, unsigned imm8)
     return 4;
 }
 
+/*
+ * Return an arbitrary 32-bit constant. Values encodable by MOVS use the
+ * two-instruction leaf path; other values use an aligned PC-relative
+ * literal word immediately after BX LR.
+ */
+size_t thumb1_codegen_return_imm32(uint8_t *out, size_t capacity,
+                                   uint32_t value)
+{
+    uint16_t instruction, bx;
+    if (!out || !thumb1_bx(&bx, 14))
+        return 0;
+    if (value <= 255u) {
+        if (capacity < 4 || !thumb1_mov_imm(&instruction, 0, value))
+            return 0;
+        thumb1_write16(out, instruction);
+        thumb1_write16(out + 2, bx);
+        return 4;
+    }
+    if (capacity < 8 || !thumb1_ldr_literal(&instruction, 0, 0))
+        return 0;
+    thumb1_write16(out, instruction);
+    thumb1_write16(out + 2, bx);
+    /* At offset zero, Align(PC, 4) is four: the literal follows BX LR. */
+    out[4] = (uint8_t)value;
+    out[5] = (uint8_t)(value >> 8);
+    out[6] = (uint8_t)(value >> 16);
+    out[7] = (uint8_t)(value >> 24);
+    return 8;
+}
+
 size_t thumb1_codegen_return_reg(uint8_t *out, size_t capacity, unsigned reg)
 {
     uint16_t mov, bx;

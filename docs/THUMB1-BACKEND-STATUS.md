@@ -10,7 +10,8 @@ compiler**, and passing `-mthumb` must not be assumed to produce Thumb code.
 `thumb1-codegen.c` composes validated instruction encoders into complete
 little-endian instruction streams for these leaf-function shapes:
 
-- return an 8-bit immediate in r0;
+- return an 8-bit immediate in r0, or any 32-bit constant via an inline
+  aligned PC-relative literal load when MOVS cannot encode the value;
 - return an existing low register in r0;
 - return the sum of two 8-bit immediates in r0;
 - add the first two AAPCS integer arguments (`r0 += r1`) and return in `r0`;

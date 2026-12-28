@@ -20,6 +20,9 @@ typedef struct Thumb1CallFixup { size_t instruction_offset; } Thumb1CallFixup;
 /* Emit "mov r0, #imm8; bx lr". Returns emitted byte count, or 0 on error. */
 size_t thumb1_codegen_return_imm8(uint8_t *out, size_t capacity, unsigned imm8);
 
+/* Emit a return of any 32-bit constant (MOVS or PC-relative literal load). */
+size_t thumb1_codegen_return_imm32(uint8_t *out, size_t capacity, uint32_t value);
+
 /* Emit "mov r0, rN; bx lr" (or just "bx lr" when N is r0). */
 size_t thumb1_codegen_return_reg(uint8_t *out, size_t capacity, unsigned reg);
 
