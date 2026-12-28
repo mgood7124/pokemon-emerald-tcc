@@ -199,5 +199,25 @@ int main(void)
         assert(!arm_thumb_reloc_pc9_to(0xde00, 0x1004, 0x1000, &untouched));
         assert(untouched == 0x5a5a);
     }
+    /* Exhaust every signed 22-bit ARMv4T BL implicit addend. A target at
+       P+4 cancels the architectural PC bias, so linking must preserve both
+       immediate fields exactly for all 4,194,304 encodings. */
+    {
+        unsigned addend_bits;
+        for (addend_bits = 0; addend_bits < 0x400000u; ++addend_bits) {
+            uint16_t first = (uint16_t)(0xf000u | (addend_bits >> 11));
+            uint16_t second = (uint16_t)(0xf800u | (addend_bits & 0x7ffu));
+            uint16_t linked_first = 0, linked_second = 0;
+            int64_t decoded = 0;
+            assert(arm_thumb_reloc_bl22_addend(first, second, &decoded));
+            assert(decoded == ((addend_bits & 0x200000u) ?
+                   (int64_t)addend_bits - 0x400000ll :
+                   (int64_t)addend_bits) * 2);
+            assert(arm_thumb_reloc_bl22_to(first, second, 0x1004, 0x1000,
+                                           &linked_first, &linked_second));
+            assert(linked_first == first);
+            assert(linked_second == second);
+        }
+    }
     return 0;
 }
