@@ -62,6 +62,22 @@ int main(void)
     assert(thumb1_codegen_return_compare_args(code, sizeof(code), 10) == 12);
     assert(code[2] == 0x01 && code[3] == 0xda); /* BGE */
     assert(thumb1_codegen_return_compare_args(code, sizeof(code), 14) == 0);
+    {
+        const uint8_t compare_imm[] = {
+            0x2a, 0x28, /* cmp r0, #42 */
+            0x01, 0xd0, /* beq true case */
+            0x00, 0x20, 0x70, 0x47,
+            0x01, 0x20, 0x70, 0x47
+        };
+        assert(thumb1_codegen_return_compare_imm8(code, sizeof(code), 42, 0) == 12);
+        assert(memcmp(code, compare_imm, sizeof(compare_imm)) == 0);
+        assert(thumb1_codegen_return_compare_imm8(code, sizeof(code), 255, 13) == 12);
+        assert(code[0] == 0xff && code[1] == 0x28);
+        assert(code[2] == 0x01 && code[3] == 0xdd); /* BLE */
+        assert(thumb1_codegen_return_compare_imm8(code, sizeof(code), 256, 0) == 0);
+        assert(thumb1_codegen_return_compare_imm8(code, sizeof(code), 1, 14) == 0);
+        assert(thumb1_codegen_return_compare_imm8(code, 11, 1, 0) == 0);
+    }
     assert(thumb1_codegen_return_compare_args(code, 11, 0) == 0);
     assert(thumb1_codegen_return_equal_args(code, 12) == 12);
     assert(memcmp(code, return_equal_args, sizeof(return_equal_args)) == 0);

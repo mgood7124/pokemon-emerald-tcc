@@ -60,6 +60,11 @@ size_t thumb1_codegen_return_compare_args(uint8_t *out, size_t capacity,
                                           unsigned condition);
 
 /* Emit (r0 == r1) ? 1 : 0 using EQ. */
+
+/* Compare AAPCS argument r0 with an unsigned imm8 and return a predicate. */
+size_t thumb1_codegen_return_compare_imm8(uint8_t *out, size_t capacity,
+                                          unsigned immediate,
+                                          unsigned condition);
 size_t thumb1_codegen_return_equal_args(uint8_t *out, size_t capacity);
 
 /*

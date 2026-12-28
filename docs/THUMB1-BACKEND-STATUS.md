@@ -16,7 +16,7 @@ little-endian instruction streams for these leaf-function shapes:
 - return the sum of two 8-bit immediates in r0;
 - add the first two AAPCS integer arguments (`r0 += r1`) and return in `r0`;
 - lower two-argument ADD, SUB, AND, EOR, ORR, MUL, and BIC operations;
-- compare the first two AAPCS arguments with any Thumb condition code (EQ through LE) and return 0/1 using a local conditional branch;
+- compare the first two AAPCS arguments, or compare r0 with an imm8 constant, using any Thumb condition code (EQ through LE) and return 0/1 using a local conditional branch;
 - perform indexed byte, halfword, and word loads (including signed byte/halfword loads) using AAPCS base/offset arguments;
 - perform indexed byte, halfword, and word stores using AAPCS base/offset/value arguments, returning the stored value;
 - lower variable LSL, LSR, ASR and ROR operations on the first two AAPCS arguments;

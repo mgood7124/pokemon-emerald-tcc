@@ -288,6 +288,32 @@ size_t thumb1_codegen_return_compare_args(uint8_t *out, size_t capacity,
 }
 
 /*
+ * Compare r0 with an immediate constant. Thumb-1 has a dedicated CMP
+ * immediate encoding, which is important for the constant-heavy control
+ * flow in embedded C. Return the selected condition as an int in r0.
+ */
+size_t thumb1_codegen_return_compare_imm8(uint8_t *out, size_t capacity,
+                                          unsigned immediate,
+                                          unsigned condition)
+{
+    uint16_t cmp, branch, zero, one, bx;
+    if (!out || capacity < 12 || immediate > 255u || condition > 13u ||
+        !thumb1_cmp_imm(&cmp, 0, immediate) ||
+        !thumb1_cond_branch(&branch, condition, 2) ||
+        !thumb1_mov_imm(&zero, 0, 0) ||
+        !thumb1_mov_imm(&one, 0, 1) ||
+        !thumb1_bx(&bx, 14))
+        return 0;
+    thumb1_write16(out, cmp);
+    thumb1_write16(out + 2, branch);
+    thumb1_write16(out + 4, zero);
+    thumb1_write16(out + 6, bx);
+    thumb1_write16(out + 8, one);
+    thumb1_write16(out + 10, bx);
+    return 12;
+}
+
+/*
  * Patch a forward or backward branch after labels have been laid out.
  * Validate the complete request before touching the instruction bytes.
  */
