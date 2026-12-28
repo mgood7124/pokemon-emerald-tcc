@@ -17,6 +17,19 @@ int main(void)
         assert(n == 10 && entry == 2);
         assert(veneer[0] == 0xc0 && veneer[1] == 0x46);
         assert(veneer[2] == 0x78 && veneer[3] == 0x47);
+        {
+            uint32_t branch = 0;
+            assert(arm_thumb_interworking_branch24(8, &branch));
+            assert(branch == 0xea000000u);
+            assert(arm_thumb_interworking_branch24(12, &branch));
+            assert(branch == 0xea000001u);
+            assert(arm_thumb_interworking_branch24(-33554424, &branch));
+            assert(branch == 0xea800000u);
+            assert(!arm_thumb_interworking_branch24(10, &branch));
+            assert(!arm_thumb_interworking_branch24(33554432, &branch));
+            assert(!arm_thumb_interworking_branch24(-33554428, &branch));
+            assert(!arm_thumb_interworking_branch24(8, 0));
+        }
         assert(arm_thumb_interworking_veneer_size(1) == 0);
         assert(!arm_thumb_emit_interworking_veneer(veneer, 7, 0, &entry));
         assert(!arm_thumb_emit_interworking_veneer(veneer, sizeof(veneer), 1, &entry));

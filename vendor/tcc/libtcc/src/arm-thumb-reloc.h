@@ -104,4 +104,21 @@ static inline size_t arm_thumb_emit_interworking_veneer(uint8_t *out,
     return needed;
 }
 
+/* Encode an ARM-state B relocation. displacement is S + A - P; ARM's
+   architectural PC is P + 8. */
+static inline int arm_thumb_interworking_branch24(int64_t displacement,
+                                                  uint32_t *instruction)
+{
+    int64_t pc_relative;
+    if (!instruction)
+        return 0;
+    pc_relative = displacement - 8;
+    if ((pc_relative & 3) || pc_relative < -33554432 ||
+        pc_relative > 33554428)
+        return 0;
+    *instruction = 0xea000000u |
+        ((uint32_t)(pc_relative / 4) & 0x00ffffffu);
+    return 1;
+}
+
 #endif
