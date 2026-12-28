@@ -130,17 +130,19 @@ static inline size_t arm_thumb_emit_interworking_veneer_to(uint8_t *out,
                                                             int64_t target_address,
                                                             size_t *entry_offset)
 {
-    size_t written, entry;
+    size_t entry, written;
     uint32_t branch;
+    if (!out || !entry_offset || (section_offset & 1u))
+        return 0;
+    entry = (4u - (section_offset & 3u)) & 3u;
+    if (((veneer_address + (int64_t)entry) & 3) ||
+        !arm_thumb_interworking_branch24(
+            target_address - (veneer_address + (int64_t)entry + 4),
+            &branch))
+        return 0;
     written = arm_thumb_emit_interworking_veneer(out, capacity,
                                                   section_offset, &entry);
     if (!written)
-        return 0;
-    if ((veneer_address + (int64_t)entry) & 3)
-        return 0;
-    if (!arm_thumb_interworking_branch24(
-            target_address - (veneer_address + (int64_t)entry + 4),
-            &branch))
         return 0;
     out[entry + 4] = (uint8_t)branch;
     out[entry + 5] = (uint8_t)(branch >> 8);

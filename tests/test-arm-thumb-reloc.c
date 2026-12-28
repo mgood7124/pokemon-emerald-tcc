@@ -33,7 +33,7 @@ int main(void)
             {
                 size_t veneer_entry = 99;
                 assert(arm_thumb_emit_interworking_veneer_to(veneer, sizeof(veneer),
-                       0, 0x1000, 0x1008, &veneer_entry) == 8);
+                       0, 0x1000, 0x100c, &veneer_entry) == 8);
                 assert(veneer_entry == 0);
                 assert(veneer[4] == 0x00 && veneer[5] == 0x00 &&
                        veneer[6] == 0x00 && veneer[7] == 0xea);
