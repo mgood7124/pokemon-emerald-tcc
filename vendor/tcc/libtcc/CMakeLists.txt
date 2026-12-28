@@ -123,6 +123,17 @@ if(BUILD_TESTING)
     endif()
     set_target_properties(test-arm-thumb-reloc PROPERTIES
         C_STANDARD 99 C_STANDARD_REQUIRED ON)
+    # Exercise hostile ELF relocation addresses under UBSan. Keep the
+    # sanitizer scoped to this small, standalone arithmetic test so normal
+    # libtcc builds remain unaffected.
+    option(TCC_TEST_ARM_RELOC_UBSAN
+        "Run ARM Thumb relocation tests with undefined-behaviour sanitizer" ON)
+    if(TCC_TEST_ARM_RELOC_UBSAN AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(test-arm-thumb-reloc PRIVATE
+            -fsanitize=undefined -fno-sanitize-recover=undefined)
+        target_link_options(test-arm-thumb-reloc PRIVATE
+            -fsanitize=undefined -fno-sanitize-recover=undefined)
+    endif()
     add_test(NAME arm-thumb-reloc COMMAND test-arm-thumb-reloc)
 endif()
 

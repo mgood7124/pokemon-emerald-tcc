@@ -32,6 +32,9 @@ int main(void)
             assert(!arm_thumb_interworking_branch24(8, 0));
             assert(!arm_thumb_interworking_branch24(INT64_MIN, &branch));
             assert(!arm_thumb_interworking_branch24(INT64_MAX, &branch));
+            /* Boundary values around ARM PC+8 subtraction and branch range. */
+            assert(!arm_thumb_interworking_branch24(INT64_MIN + 7, &branch));
+            assert(!arm_thumb_interworking_branch24(INT64_MAX - 3, &branch));
             {
                 size_t untouched_entry = 77;
                 assert(!arm_thumb_emit_interworking_veneer_to(veneer, sizeof(veneer),
