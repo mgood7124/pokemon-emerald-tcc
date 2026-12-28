@@ -113,6 +113,28 @@ int main(void)
     assert(thumb1_codegen_prologue(code, 2, 0x30, 4) == 0);
     assert(thumb1_codegen_prologue(code, sizeof(code), 0x100, 0) == 0);
 
+    /* Multi-block label/fixup flow, including a backward edge. */
+    {
+        Thumb1Label loop, exit_label, unbound;
+        Thumb1BranchFixup to_loop, to_exit;
+        size_t used = 0;
+        thumb1_codegen_label_init(&loop);
+        thumb1_codegen_label_init(&exit_label);
+        thumb1_codegen_label_init(&unbound);
+        assert(!thumb1_codegen_resolve_branch(code, sizeof(code), &to_loop, &loop));
+        assert(thumb1_codegen_bind_label(&loop, used, sizeof(code)));
+        assert(thumb1_codegen_emit_branch(code, sizeof(code), &used, 0, &to_exit));
+        assert(thumb1_codegen_emit_branch(code, sizeof(code), &used, -1, &to_loop));
+        assert(thumb1_codegen_bind_label(&exit_label, used, sizeof(code)));
+        assert(thumb1_codegen_resolve_branch(code, used, &to_exit, &exit_label));
+        assert(thumb1_codegen_resolve_branch(code, used, &to_loop, &loop));
+        assert(code[0] == 0x00 && code[1] == 0xd0);
+        assert(code[2] == 0xfd && code[3] == 0xe7);
+        assert(!thumb1_codegen_bind_label(&exit_label, used, sizeof(code)));
+        assert(!thumb1_codegen_resolve_branch(code, used, &to_exit, &unbound));
+        assert(!thumb1_codegen_emit_branch(code, sizeof(code), &used, 14, &to_exit));
+    }
+
     /* Label fixups: offsets are relative to the start of the code buffer. */
     memset(code, 0, sizeof(code));
     code[2] = 0x00; code[3] = 0xd0; /* placeholder BEQ */

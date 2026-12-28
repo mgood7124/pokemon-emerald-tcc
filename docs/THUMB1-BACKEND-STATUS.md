@@ -50,10 +50,12 @@ The next stages are:
    AAPCS/ARM EABI stack alignment.
 3. Add Thumb-1 lowering for general arithmetic, comparisons, memory accesses,
    calls, and compiler-generated helper calls.
-4. Generalize local branch fixups beyond the fixed-size comparison predicate,
-   then add literal pools, ELF Thumb symbol tagging,
-   and relocation tests. Existing ARM linker support for some Thumb
-   relocations does not make compiler output Thumb-capable.
+4. Add literal pools, ELF Thumb symbol tagging, and relocation tests.
+   The codegen layer now has label binding plus deferred forward/backward
+   conditional and unconditional branch fixups; these are still not wired
+   into `arm-gen.c` or the compiler's branch-list representation. Existing
+   ARM linker support for some Thumb relocations does not make compiler
+   output Thumb-capable.
 5. Add end-to-end C compilation tests that inspect ELF attributes, symbol
    state bits, and disassembly, then run representative output in an ARMv4T
    emulator.

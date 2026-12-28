@@ -1,5 +1,6 @@
 #include "thumb1-codegen.h"
 #include "thumb1-encode.h"
+#include <limits.h>
 
 static void thumb1_write16(uint8_t *out, uint16_t instruction)
 {
@@ -253,9 +254,10 @@ int thumb1_codegen_patch_branch(uint8_t *code, size_t code_size,
     int displacement;
     if (!code || (instruction_offset & 1u) || (target_offset & 1u) ||
         instruction_offset > code_size || code_size - instruction_offset < 2 ||
-        target_offset > code_size || condition < -1 || condition > 13)
+        target_offset > code_size || condition < -1 || condition > 13 ||
+        instruction_offset > (size_t)(INT_MAX - 4) || target_offset > (size_t)INT_MAX)
         return 0;
-    displacement = (int)target_offset - (int)(instruction_offset + 4u);
+    displacement = (int)target_offset - ((int)instruction_offset + 4);
     if (condition == -1) {
         if (!thumb1_branch(&instruction, displacement))
             return 0;
@@ -265,6 +267,51 @@ int thumb1_codegen_patch_branch(uint8_t *code, size_t code_size,
     }
     thumb1_write16(code + instruction_offset, instruction);
     return 1;
+}
+
+void thumb1_codegen_label_init(Thumb1Label *label)
+{
+    if (!label) return;
+    label->code_offset = 0;
+    label->bound = 0;
+}
+
+int thumb1_codegen_bind_label(Thumb1Label *label, size_t code_offset, size_t code_size)
+{
+    if (!label || (code_offset & 1u) || code_offset > code_size ||
+        code_offset > (size_t)INT_MAX || label->bound) return 0;
+    label->code_offset = code_offset;
+    label->bound = 1;
+    return 1;
+}
+
+int thumb1_codegen_emit_branch(uint8_t *code, size_t capacity, size_t *code_size,
+                               int condition, Thumb1BranchFixup *fixup)
+{
+    uint16_t instruction;
+    size_t offset;
+    if (!code || !code_size || !fixup || condition < -1 || condition > 13 ||
+        (*code_size & 1u) || *code_size > capacity || capacity - *code_size < 2 ||
+        *code_size > (size_t)(INT_MAX - 4)) return 0;
+    if (condition == -1) {
+        if (!thumb1_branch(&instruction, 0)) return 0;
+    } else if (!thumb1_cond_branch(&instruction, (unsigned)condition, 0)) return 0;
+    offset = *code_size;
+    thumb1_write16(code + offset, instruction);
+    *code_size = offset + 2;
+    fixup->instruction_offset = offset;
+    fixup->condition = condition;
+    return 1;
+}
+
+int thumb1_codegen_resolve_branch(uint8_t *code, size_t code_size,
+                                  const Thumb1BranchFixup *fixup,
+                                  const Thumb1Label *label)
+{
+    if (!fixup || !label || !label->bound || fixup->condition < -1 || fixup->condition > 13)
+        return 0;
+    return thumb1_codegen_patch_branch(code, code_size, fixup->instruction_offset,
+                                       label->code_offset, fixup->condition);
 }
 
 /* Emit (r0 == r1) ? 1 : 0. */
