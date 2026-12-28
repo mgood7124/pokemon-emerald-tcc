@@ -44,6 +44,7 @@ static inline int arm_thumb_reloc_pc9(uint16_t instruction,
     int64_t pc_relative;
     if (!result || (instruction & 0xf000u) != 0xd000u ||
         ((instruction >> 8) & 0x0fu) >= 0x0eu) return 0;
+    if (displacement < INT64_MIN + 4) return 0;
     pc_relative = displacement - 4;
     if ((pc_relative & 1) || pc_relative < -256 || pc_relative > 254) return 0;
     *result = (uint16_t)((instruction & 0xff00u) |

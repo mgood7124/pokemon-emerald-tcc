@@ -1,3 +1,0 @@
-PSPSDK repository: https://github.com/pspdev/pspsdk
-PSPSDK revision: 3534a9b29b160016cb6ac70f6e31a275ef0860a0
-Role: PSP platform headers and library source. Application builds consume an installed PSPSDK prefix (include/, lib/). SDK GCC/binutils must not compile or link application code; TCC must own that work. Preserve upstream LICENSE and notices for imported source.
