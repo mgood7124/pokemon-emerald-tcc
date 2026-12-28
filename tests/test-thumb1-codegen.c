@@ -215,6 +215,25 @@ int main(void)
                                                 0, 509, &call));
     }
 
+    /* PC-relative literal/ADR fixups use Align(instruction + 4, 4). */
+    memset(code, 0, sizeof(code));
+    assert(thumb1_ldr_literal((uint16_t *)&(uint16_t){0}, 0, 0));
+    code[0] = 0x00; code[1] = 0x48; /* ldr r0, [pc, #0] */
+    code[4] = 0x00; code[5] = 0xbf; code[6] = 0x00; code[7] = 0xbf;
+    code[8] = 0x78; code[9] = 0x56; code[10] = 0x34; code[11] = 0x12;
+    assert(thumb1_codegen_patch_ldr_literal(code, 12, 0, 8));
+    assert(code[0] == 0x01 && code[1] == 0x48); /* +4 bytes */
+    assert(!thumb1_codegen_patch_ldr_literal(code, 12, 0, 4)); /* before PC */
+    assert(code[0] == 0x01 && code[1] == 0x48); /* failed patch is atomic */
+    code[2] = 0x00; code[3] = 0xa0; /* adr r0, [pc, #0] */
+    assert(thumb1_codegen_patch_adr(code, 12, 2, 8));
+    assert(code[2] == 0x01 && code[3] == 0xa0);
+    assert(!thumb1_codegen_patch_adr(code, 12, 2, 7));
+    assert(code[2] == 0x01 && code[3] == 0xa0);
+    assert(!thumb1_codegen_patch_ldr_literal(code, 12, 2, 8)); /* wrong opcode */
+    assert(!thumb1_codegen_patch_ldr_literal(code, 11, 0, 8)); /* truncated pool */
+    assert(!thumb1_codegen_patch_adr(code, 12, 3, 8)); /* misaligned site */
+
     /* Label fixups: offsets are relative to the start of the code buffer. */
     memset(code, 0, sizeof(code));
     code[2] = 0x00; code[3] = 0xd0; /* placeholder BEQ */

@@ -269,6 +269,71 @@ int thumb1_codegen_patch_branch(uint8_t *code, size_t code_size,
     return 1;
 }
 
+/*
+ * Resolve a PC-relative literal load. Thumb aligns (instruction + 4) down
+ * to a word boundary; the literal must be a forward, word-aligned word
+ * within the 1020-byte LDR literal reach.
+ */
+int thumb1_codegen_patch_ldr_literal(uint8_t *code, size_t code_size,
+                                     size_t instruction_offset,
+                                     size_t literal_offset)
+{
+    uint16_t instruction;
+    size_t pc;
+    unsigned displacement;
+    if (!code || (instruction_offset & 1u) ||
+        instruction_offset > code_size || code_size - instruction_offset < 2 ||
+        instruction_offset > SIZE_MAX - 4 ||
+        literal_offset > code_size || code_size - literal_offset < 4)
+        return 0;
+    instruction = (uint16_t)(code[instruction_offset] |
+                            ((uint16_t)code[instruction_offset + 1] << 8));
+    if ((instruction & 0xf800u) != 0x4800u)
+        return 0;
+    pc = (instruction_offset + 4u) & ~(size_t)3u;
+    if (literal_offset < pc || ((literal_offset - pc) & 3u))
+        return 0;
+    displacement = (unsigned)(literal_offset - pc);
+    if (displacement > 1020u)
+        return 0;
+    instruction = (uint16_t)((instruction & 0xff00u) |
+                             (displacement >> 2));
+    code[instruction_offset] = (uint8_t)instruction;
+    code[instruction_offset + 1] = (uint8_t)(instruction >> 8);
+    return 1;
+}
+
+/*
+ * Resolve ADR Rd,label. Its PC base is the same aligned PC as LDR literal,
+ * but unlike LDR the target is an address and need not contain four bytes.
+ */
+int thumb1_codegen_patch_adr(uint8_t *code, size_t code_size,
+                             size_t instruction_offset, size_t target_offset)
+{
+    uint16_t instruction;
+    size_t pc;
+    unsigned displacement;
+    if (!code || (instruction_offset & 1u) ||
+        instruction_offset > code_size || code_size - instruction_offset < 2 ||
+        instruction_offset > SIZE_MAX - 4 || target_offset > code_size)
+        return 0;
+    instruction = (uint16_t)(code[instruction_offset] |
+                            ((uint16_t)code[instruction_offset + 1] << 8));
+    if ((instruction & 0xf800u) != 0xa000u)
+        return 0;
+    pc = (instruction_offset + 4u) & ~(size_t)3u;
+    if (target_offset < pc || ((target_offset - pc) & 3u))
+        return 0;
+    displacement = (unsigned)(target_offset - pc);
+    if (displacement > 1020u)
+        return 0;
+    instruction = (uint16_t)((instruction & 0xff00u) |
+                             (displacement >> 2));
+    code[instruction_offset] = (uint8_t)instruction;
+    code[instruction_offset + 1] = (uint8_t)(instruction >> 8);
+    return 1;
+}
+
 void thumb1_codegen_label_init(Thumb1Label *label)
 {
     if (!label) return;

@@ -50,7 +50,10 @@ The next stages are:
    AAPCS/ARM EABI stack alignment.
 3. Add Thumb-1 lowering for general arithmetic, comparisons, memory accesses,
    calls, and compiler-generated helper calls.
-4. Add literal pools, ELF Thumb symbol tagging, and relocation tests.
+4. Add literal-pool placement, ELF Thumb symbol tagging, and relocation tests.
+   The standalone codegen layer now resolves forward PC-relative LDR literal
+   and ADR references after layout, applying Thumb's aligned PC base and
+   rejecting out-of-range, backward, misaligned, or truncated literal targets.
    The codegen layer also exposes a general framed-call composer. It accepts a
 caller-selected low-register save mask and local byte count, then emits the
 validated aligned prologue, deferred BL, and matching epilogue as one

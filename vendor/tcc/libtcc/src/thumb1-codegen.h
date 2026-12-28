@@ -85,6 +85,13 @@ int thumb1_codegen_patch_branch(uint8_t *code, size_t code_size,
                                 size_t instruction_offset,
                                 size_t target_offset, int condition);
 
+/* Resolve PC-relative LDR literal and ADR instructions after layout. */
+int thumb1_codegen_patch_ldr_literal(uint8_t *code, size_t code_size,
+                                     size_t instruction_offset,
+                                     size_t literal_offset);
+int thumb1_codegen_patch_adr(uint8_t *code, size_t code_size,
+                             size_t instruction_offset, size_t target_offset);
+
 /* Initialize/bind labels and emit/resolve forward or backward branches. */
 void thumb1_codegen_label_init(Thumb1Label *label);
 int thumb1_codegen_bind_label(Thumb1Label *label, size_t code_offset, size_t code_size);
