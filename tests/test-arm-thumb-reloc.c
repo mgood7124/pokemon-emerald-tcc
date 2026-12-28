@@ -30,6 +30,20 @@ int main(void)
             assert(branch == 0xea7fffffu);
             assert(!arm_thumb_interworking_branch24(-33554428, &branch));
             assert(!arm_thumb_interworking_branch24(8, 0));
+            assert(!arm_thumb_interworking_branch24(INT64_MIN, &branch));
+            assert(!arm_thumb_interworking_branch24(INT64_MAX, &branch));
+            {
+                size_t untouched_entry = 77;
+                assert(!arm_thumb_emit_interworking_veneer_to(veneer, sizeof(veneer),
+                       0, INT64_MAX, 0, &untouched_entry));
+                assert(untouched_entry == 77);
+                assert(!arm_thumb_emit_interworking_veneer_to(veneer, sizeof(veneer),
+                       0, 0, INT64_MIN, &untouched_entry));
+                assert(untouched_entry == 77);
+                assert(!arm_thumb_emit_interworking_veneer_to(veneer, sizeof(veneer),
+                       0, INT64_MIN, INT64_MAX, &untouched_entry));
+                assert(untouched_entry == 77);
+            }
             {
                 size_t veneer_entry = 99;
                 assert(arm_thumb_emit_interworking_veneer_to(veneer, sizeof(veneer),

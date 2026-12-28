@@ -201,7 +201,7 @@ static inline int arm_thumb_interworking_branch24(int64_t displacement,
                                                   uint32_t *instruction)
 {
     int64_t pc_relative;
-    if (!instruction)
+    if (!instruction || displacement < INT64_MIN + 8)
         return 0;
     pc_relative = displacement - 8;
     if ((pc_relative & 3) || pc_relative < -33554432 ||
@@ -222,14 +222,20 @@ static inline size_t arm_thumb_emit_interworking_veneer_to(uint8_t *out,
                                                             size_t *entry_offset)
 {
     size_t entry, written;
+    int64_t branch_pc, displacement;
     uint32_t branch;
     if (!out || !entry_offset || (section_offset & 1u))
         return 0;
     entry = (4u - (section_offset & 3u)) & 3u;
-    if (((veneer_address + (int64_t)entry) & 3) ||
-        !arm_thumb_interworking_branch24(
-            target_address - (veneer_address + (int64_t)entry + 4),
-            &branch))
+    /* Check both address additions and the target subtraction before doing
+       signed arithmetic: malformed ELF addresses must not invoke UB. */
+    if (!arm_thumb_reloc_displacement((int64_t)entry + 4,
+                                      veneer_address, 0, &branch_pc) ||
+        (branch_pc < INT64_MIN + 4) ||
+        (((branch_pc - 4) & 3) != 0) ||
+        !arm_thumb_reloc_displacement(target_address, 0, branch_pc,
+                                      &displacement) ||
+        !arm_thumb_interworking_branch24(displacement, &branch))
         return 0;
     written = arm_thumb_emit_interworking_veneer(out, capacity,
                                                   section_offset, &entry);
