@@ -130,6 +130,7 @@ static inline int arm_thumb_reloc_bl22(uint16_t first, uint16_t second,
         (first & 0xf800u) != 0xf000u ||
         (second & 0xf800u) != 0xf800u)
         return 0;
+    if (displacement < INT64_MIN + 4) return 0;
     pc_relative = displacement - 4;
     if ((pc_relative & 1) ||
         pc_relative < -4194304 || pc_relative > 4194302)
