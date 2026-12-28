@@ -154,5 +154,50 @@ int main(void)
         assert(!arm_thumb_reloc_bl22(hi, lo, INT64_MIN,
                                      &patched_hi, &patched_lo));
     }
+
+    /* Exhaustively exercise every signed immediate in both ARMv4T
+       16-bit branch relocation formats. */
+    {
+        unsigned imm;
+        for (imm = 0; imm < 0x800; ++imm) {
+            uint16_t instruction = (uint16_t)(0xe000u | imm);
+            uint16_t patched = 0;
+            int displacement = ((imm & 0x400u) ?
+                                (int)imm - 0x800 : (int)imm) * 2;
+            int biased = displacement - 4;
+            assert(arm_thumb_reloc_pc11_to(instruction, 0, 0, &patched) ==
+                   (biased >= -2048 && biased <= 2046));
+            if (biased >= -2048 && biased <= 2046)
+                assert((patched & 0x07ffu) ==
+                       ((unsigned)(biased >> 1) & 0x07ffu));
+        }
+        for (imm = 0; imm < 0x100; ++imm) {
+            unsigned cond;
+            for (cond = 0; cond < 14; ++cond) {
+                uint16_t instruction = (uint16_t)(0xd000u | (cond << 8) | imm);
+                uint16_t patched = 0;
+                int displacement = ((imm & 0x80u) ?
+                                    (int)imm - 0x100 : (int)imm) * 2;
+                int biased = displacement - 4;
+                assert(arm_thumb_reloc_pc9_to(instruction, 0, 0, &patched) ==
+                       (biased >= -256 && biased <= 254));
+                if (biased >= -256 && biased <= 254) {
+                    assert((patched & 0x00ffu) ==
+                           ((unsigned)(biased >> 1) & 0x00ffu));
+                    assert((patched & 0xff00u) == (instruction & 0xff00u));
+                }
+            }
+        }
+    }
+    /* Failed relocations must leave caller-owned output untouched. */
+    {
+        uint16_t untouched = 0x5a5a;
+        assert(!arm_thumb_reloc_pc11_to(0xd000, 0x1004, 0x1000, &untouched));
+        assert(untouched == 0x5a5a);
+        assert(!arm_thumb_reloc_pc9_to(0xe000, 0x1004, 0x1000, &untouched));
+        assert(untouched == 0x5a5a);
+        assert(!arm_thumb_reloc_pc9_to(0xde00, 0x1004, 0x1000, &untouched));
+        assert(untouched == 0x5a5a);
+    }
     return 0;
 }
