@@ -342,58 +342,132 @@ int thumb1_codegen_emit_literal_load(uint8_t *code, size_t capacity,
  * Append one aligned word and patch its LDR. A failed request leaves both
  * the stream length and all bytes unchanged.
  */
+/*
+ * Resolve a group of pending literal loads into one branch-protected pool.
+ * Equal constants share one word. Pool entries retain first-use order; if
+ * any load cannot reach its entry, the operation fails without changing
+ * the emitted stream. Callers can then flush a smaller pool earlier.
+ */
+int thumb1_codegen_resolve_literal_pool(uint8_t *code, size_t capacity,
+                                        size_t *code_size,
+                                        const Thumb1LiteralFixup *fixups,
+                                        size_t fixup_count)
+{
+    size_t old_size, padding, pool_offset, unique_count = 0;
+    size_t i, j, ordinal, literal_offset, pc, pool_end;
+    uint16_t nop, branch, instruction;
+    if (!code || !code_size || !fixups || fixup_count == 0 ||
+        (*code_size & 1u) || *code_size > capacity ||
+        *code_size > SIZE_MAX - 6u)
+        return 0;
+    old_size = *code_size;
+    padding = (4u - ((old_size + 2u) & 3u)) & 3u;
+    if (padding > 2u || old_size > SIZE_MAX - 2u - padding)
+        return 0;
+    pool_offset = old_size + 2u + padding;
+
+    /* Count distinct values without allocating or modifying caller memory. */
+    for (i = 0; i < fixup_count; ++i) {
+        int seen = 0;
+        if (fixups[i].instruction_offset > old_size ||
+            old_size - fixups[i].instruction_offset < 2 ||
+            fixups[i].instruction_offset > SIZE_MAX - 4)
+            return 0;
+        instruction = (uint16_t)(code[fixups[i].instruction_offset] |
+                      ((uint16_t)code[fixups[i].instruction_offset + 1] << 8));
+        if ((instruction & 0xf800u) != 0x4800u)
+            return 0;
+        for (j = 0; j < i; ++j)
+            if (fixups[j].value == fixups[i].value) {
+                seen = 1;
+                break;
+            }
+        if (!seen) {
+            if (unique_count == SIZE_MAX / 4u)
+                return 0;
+            ++unique_count;
+        }
+    }
+    if (unique_count > (SIZE_MAX - pool_offset) / 4u)
+        return 0;
+    pool_end = pool_offset + unique_count * 4u;
+    if (pool_end > capacity || pool_end > (size_t)INT_MAX)
+        return 0;
+    if (!thumb1_branch(&branch, (int)(pool_end - (old_size + 4u))) ||
+        (padding && !thumb1_nop(&nop)))
+        return 0;
+
+    /* Validate every PC-relative reference before the first write. */
+    for (i = 0; i < fixup_count; ++i) {
+        ordinal = 0;
+        for (j = 0; j < i; ++j)
+            if (fixups[j].value != fixups[i].value) {
+                size_t k;
+                int first = 1;
+                for (k = 0; k < j; ++k)
+                    if (fixups[k].value == fixups[j].value) {
+                        first = 0;
+                        break;
+                    }
+                if (first)
+                    ++ordinal;
+            }
+        literal_offset = pool_offset + ordinal * 4u;
+        pc = (fixups[i].instruction_offset + 4u) & ~(size_t)3u;
+        if (literal_offset < pc || literal_offset - pc > 1020u)
+            return 0;
+    }
+
+    /* All checks have passed: append branch, alignment, unique words. */
+    thumb1_write16(code + old_size, branch);
+    if (padding)
+        thumb1_write16(code + old_size + 2u, nop);
+    ordinal = 0;
+    for (i = 0; i < fixup_count; ++i) {
+        int seen = 0;
+        for (j = 0; j < i; ++j)
+            if (fixups[j].value == fixups[i].value) {
+                seen = 1;
+                break;
+            }
+        if (seen)
+            continue;
+        literal_offset = pool_offset + ordinal * 4u;
+        code[literal_offset] = (uint8_t)fixups[i].value;
+        code[literal_offset + 1] = (uint8_t)(fixups[i].value >> 8);
+        code[literal_offset + 2] = (uint8_t)(fixups[i].value >> 16);
+        code[literal_offset + 3] = (uint8_t)(fixups[i].value >> 24);
+        ++ordinal;
+    }
+    for (i = 0; i < fixup_count; ++i) {
+        ordinal = 0;
+        for (j = 0; j < i; ++j)
+            if (fixups[j].value != fixups[i].value) {
+                size_t k;
+                int first = 1;
+                for (k = 0; k < j; ++k)
+                    if (fixups[k].value == fixups[j].value) {
+                        first = 0;
+                        break;
+                    }
+                if (first)
+                    ++ordinal;
+            }
+        literal_offset = pool_offset + ordinal * 4u;
+        (void)thumb1_codegen_patch_ldr_literal(code, pool_end,
+                                               fixups[i].instruction_offset,
+                                               literal_offset);
+    }
+    *code_size = pool_end;
+    return 1;
+}
+
 int thumb1_codegen_resolve_literal_load(uint8_t *code, size_t capacity,
                                         size_t *code_size,
                                         const Thumb1LiteralFixup *fixup)
 {
-    size_t old_size, padding, literal_offset, pc, branch_target;
-    uint16_t nop, instruction, branch;
-    if (!code || !code_size || !fixup || (*code_size & 1u) ||
-        *code_size > capacity || fixup->instruction_offset > *code_size ||
-        *code_size - fixup->instruction_offset < 2 ||
-        fixup->instruction_offset > SIZE_MAX - 4)
-        return 0;
-    instruction = (uint16_t)(code[fixup->instruction_offset] |
-                    ((uint16_t)code[fixup->instruction_offset + 1] << 8));
-    if ((instruction & 0xf800u) != 0x4800u)
-        return 0;
-
-    /*
-     * Add a short branch around the pool. Its target is the first byte
-     * after the literal word, so normal fall-through can never execute
-     * pool data. Align the word after the branch using an ARMv4T NOP.
-     */
-    old_size = *code_size;
-    if (old_size > SIZE_MAX - 6u)
-        return 0;
-    padding = (4u - ((old_size + 2u) & 3u)) & 3u;
-    if (padding > 2u || capacity - old_size < 2u + padding + 4u)
-        return 0;
-    literal_offset = old_size + 2u + padding;
-    pc = (fixup->instruction_offset + 4u) & ~(size_t)3u;
-    if (literal_offset < pc || literal_offset - pc > 1020u ||
-        literal_offset > (size_t)INT_MAX - 4u)
-        return 0;
-    branch_target = literal_offset + 4u;
-    if (branch_target > (size_t)INT_MAX ||
-        !thumb1_branch(&branch, (int)(branch_target - (old_size + 4u))) ||
-        (padding && !thumb1_nop(&nop)))
-        return 0;
-
-    /* All validation is complete; the remaining writes cannot fail. */
-    thumb1_write16(code + old_size, branch);
-    if (padding)
-        thumb1_write16(code + old_size + 2u, nop);
-    code[literal_offset] = (uint8_t)fixup->value;
-    code[literal_offset + 1] = (uint8_t)(fixup->value >> 8);
-    code[literal_offset + 2] = (uint8_t)(fixup->value >> 16);
-    code[literal_offset + 3] = (uint8_t)(fixup->value >> 24);
-    if (!thumb1_codegen_patch_ldr_literal(code, literal_offset + 4u,
-                                           fixup->instruction_offset,
-                                           literal_offset))
-        return 0;
-    *code_size = literal_offset + 4u;
-    return 1;
+    return thumb1_codegen_resolve_literal_pool(code, capacity, code_size,
+                                                fixup, 1);
 }
 
 /*

@@ -286,6 +286,31 @@ int main(void)
     assert(!thumb1_codegen_patch_ldr_literal(code, 11, 0, 8)); /* truncated pool */
     assert(!thumb1_codegen_patch_adr(code, 12, 3, 8)); /* misaligned site */
 
+    /* Multiple pending loads share one branch-protected literal pool. */
+    {
+        uint8_t multi[32];
+        Thumb1LiteralFixup refs[3];
+        size_t used = 0;
+        assert(thumb1_codegen_emit_literal_load(multi, sizeof(multi), &used,
+                                                 0, 0x11223344u, &refs[0]));
+        assert(thumb1_codegen_emit_literal_load(multi, sizeof(multi), &used,
+                                                 1, 0xaabbccddu, &refs[1]));
+        assert(thumb1_codegen_emit_literal_load(multi, sizeof(multi), &used,
+                                                 2, 0x11223344u, &refs[2]));
+        assert(used == 6);
+        assert(thumb1_codegen_resolve_literal_pool(multi, sizeof(multi),
+                                                    &used, refs, 3));
+        assert(used == 16); /* branch + alignment NOP + two unique words */
+        assert(multi[6] == 0x02 && multi[7] == 0xe0); /* skip 8-byte pool */
+        assert(multi[8] == 0xc0 && multi[9] == 0x46);
+        assert(multi[10] == 0x44 && multi[11] == 0x33 &&
+               multi[12] == 0x22 && multi[13] == 0x11);
+        assert(multi[14] == 0xdd && multi[15] == 0xcc);
+        assert(multi[0] == 0x01 && multi[1] == 0x48); /* literal #0 */
+        assert(multi[2] == 0x01 && multi[3] == 0x49); /* literal #1 */
+        assert(multi[4] == 0x01 && multi[5] == 0x4a); /* dedup #0 */
+    }
+
     /* Label fixups: offsets are relative to the start of the code buffer. */
     memset(code, 0, sizeof(code));
     code[2] = 0x00; code[3] = 0xd0; /* placeholder BEQ */

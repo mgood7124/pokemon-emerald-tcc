@@ -56,9 +56,9 @@ The next stages are:
 4. Complete literal-pool placement, ELF Thumb symbol tagging, and relocation tests.
    The standalone codegen layer now supports deferred LDR literal pool
    placement: it emits a load placeholder, then appends a word-aligned pool
-   entry and patches the instruction after code layout. The resolver emits
-   a branch around the pool, inserts a NOP for alignment when needed, and
-   rejects out-of-range/capacity failures atomically.
+   entry and patches the instruction after code layout. The resolver batches multiple pending loads into one branch-protected
+   pool, deduplicates equal constants, inserts a NOP for alignment when needed,
+   and rejects out-of-range/capacity failures atomically.
    The lower-level LDR literal and ADR patchers apply Thumb's aligned PC base
    and reject invalid targets.
    The codegen layer also exposes a general framed-call composer. It accepts a

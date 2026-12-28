@@ -103,6 +103,10 @@ int thumb1_codegen_emit_literal_load(uint8_t *code, size_t capacity,
                                      size_t *code_size, unsigned rd,
                                      uint32_t value,
                                      Thumb1LiteralFixup *fixup);
+int thumb1_codegen_resolve_literal_pool(uint8_t *code, size_t capacity,
+                                        size_t *code_size,
+                                        const Thumb1LiteralFixup *fixups,
+                                        size_t fixup_count);
 int thumb1_codegen_resolve_literal_load(uint8_t *code, size_t capacity,
                                         size_t *code_size,
                                         const Thumb1LiteralFixup *fixup);
