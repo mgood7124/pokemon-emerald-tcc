@@ -51,7 +51,12 @@ The next stages are:
 3. Add Thumb-1 lowering for general arithmetic, comparisons, memory accesses,
    calls, and compiler-generated helper calls.
 4. Add literal pools, ELF Thumb symbol tagging, and relocation tests.
-   The codegen layer now includes an AAPCS-aligned non-leaf call-wrapper
+   The codegen layer also exposes a general framed-call composer. It accepts a
+caller-selected low-register save mask and local byte count, then emits the
+validated aligned prologue, deferred BL, and matching epilogue as one
+transaction. Invalid frames and insufficient buffers are rejected.
+
+The codegen layer now includes an AAPCS-aligned non-leaf call-wrapper
 primitive (`PUSH {r4,lr}; BL target; POP {r4,pc}`), preserving the link
 register and the callee-saved r4 while keeping the stack 8-byte aligned at
 the call. Its BL is resolved through the same deferred call-fixup API.

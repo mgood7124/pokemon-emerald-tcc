@@ -360,6 +360,44 @@ int thumb1_codegen_emit_call_wrapper(uint8_t *code, size_t capacity,
     return 1;
 }
 
+/*
+ * Compose the tested frame primitives around a deferred BL. The frame
+ * helper includes LR in the saved set, pads to AAPCS 8-byte alignment,
+ * and restores through PC without disturbing the callee's r0 result.
+ */
+int thumb1_codegen_emit_framed_call(uint8_t *code, size_t capacity,
+                                    size_t *code_size, uint16_t saved_regs,
+                                    unsigned local_bytes,
+                                    Thumb1CallFixup *fixup)
+{
+    size_t start, prologue, epilogue, call_size;
+    if (!code || !code_size || !fixup || (*code_size & 1u) ||
+        *code_size > capacity)
+        return 0;
+    start = *code_size;
+    if (capacity - start < 8)
+        return 0;
+    prologue = thumb1_codegen_prologue(code + start, capacity - start,
+                                       saved_regs, local_bytes);
+    if (!prologue)
+        return 0;
+    *code_size = start + prologue;
+    if (!thumb1_codegen_emit_call(code, capacity, code_size, fixup)) {
+        *code_size = start;
+        return 0;
+    }
+    call_size = *code_size;
+    epilogue = thumb1_codegen_epilogue(code + call_size,
+                                       capacity - call_size,
+                                       saved_regs, local_bytes);
+    if (!epilogue) {
+        *code_size = start;
+        return 0;
+    }
+    *code_size = call_size + epilogue;
+    return 1;
+}
+
 /* Resolve a BL using target - (instruction address + 4), as ARMv4T requires. */
 int thumb1_codegen_resolve_call(uint8_t *code, size_t code_size,
                                 const Thumb1CallFixup *fixup,

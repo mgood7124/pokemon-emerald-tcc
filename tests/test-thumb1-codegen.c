@@ -184,6 +184,27 @@ int main(void)
         assert(!thumb1_codegen_emit_call_wrapper(code, 7, &used, &call));
     }
 
+    /* General framed call: save r4/r5/LR, reserve aligned locals, call, restore. */
+    {
+        Thumb1Label callee;
+        Thumb1CallFixup call;
+        size_t used = 0;
+        thumb1_codegen_label_init(&callee);
+        assert(thumb1_codegen_emit_framed_call(code, sizeof(code), &used,
+                                               0x30, 4, &call));
+        assert(used == 12 && call.instruction_offset == 4);
+        assert(code[0] == 0x30 && code[1] == 0xb5); /* push {r4,r5,lr} */
+        assert(code[2] == 0x83 && code[3] == 0xb0); /* sub sp, #12 */
+        assert(code[4] == 0x00 && code[5] == 0xf0);
+        assert(code[6] == 0x00 && code[7] == 0xf8); /* BL placeholder */
+        assert(code[8] == 0x03 && code[9] == 0xb0); /* add sp, #12 */
+        assert(code[10] == 0x30 && code[11] == 0xbd); /* pop {r4,r5,pc} */
+        assert(thumb1_codegen_bind_label(&callee, 12, sizeof(code)));
+        assert(thumb1_codegen_resolve_call(code, used, &call, &callee));
+        assert(!thumb1_codegen_emit_framed_call(code, sizeof(code), &used,
+                                                0, 509, &call));
+    }
+
     /* Label fixups: offsets are relative to the start of the code buffer. */
     memset(code, 0, sizeof(code));
     code[2] = 0x00; code[3] = 0xd0; /* placeholder BEQ */

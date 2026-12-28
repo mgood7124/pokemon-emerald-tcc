@@ -104,6 +104,12 @@ int thumb1_codegen_emit_call_wrapper(uint8_t *code, size_t capacity,
                                      size_t *code_size,
                                      Thumb1CallFixup *fixup);
 
+/* General non-leaf frame wrapper; saves selected r0-r7 plus LR. */
+int thumb1_codegen_emit_framed_call(uint8_t *code, size_t capacity,
+                                    size_t *code_size, uint16_t saved_regs,
+                                    unsigned local_bytes,
+                                    Thumb1CallFixup *fixup);
+
 /* Emit ADD, SUB, AND, EOR, ORR, MUL or BIC on AAPCS arguments r0/r1. */
 size_t thumb1_codegen_return_binary_args(uint8_t *out, size_t capacity,
                                          unsigned operation);
