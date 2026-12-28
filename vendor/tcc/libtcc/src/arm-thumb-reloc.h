@@ -30,6 +30,47 @@ static inline int arm_thumb_reloc_pc9(uint16_t instruction,
                          (((uint16_t)(pc_relative >> 1)) & 0x00ffu));
     return 1;
 }
+/* Apply a 16-bit Thumb branch relocation from its implicit addend and
+   final symbol/place addresses. The relocation place is the instruction
+   address; the helpers below account for the architectural PC bias. */
+static inline int arm_thumb_reloc_pc11_to(uint16_t instruction,
+                                          int64_t target_address,
+                                          int64_t place_address,
+                                          uint16_t *result)
+{
+    int64_t addend;
+    if ((instruction & 0xf800u) != 0xe000u)
+        return 0;
+    addend = (int64_t)(instruction & 0x07ffu);
+    if (addend & 0x0400)
+        addend -= 0x0800;
+    addend *= 2;
+    return arm_thumb_reloc_pc11(instruction,
+                                addend + target_address - place_address,
+                                result);
+}
+
+static inline int arm_thumb_reloc_pc9_to(uint16_t instruction,
+                                         int64_t target_address,
+                                         int64_t place_address,
+                                         uint16_t *result)
+{
+    int64_t addend;
+    unsigned condition;
+    if ((instruction & 0xf000u) != 0xd000u)
+        return 0;
+    condition = (instruction >> 8) & 0x0fu;
+    if (condition >= 0x0eu)
+        return 0;
+    addend = (int64_t)(instruction & 0x00ffu);
+    if (addend & 0x0080)
+        addend -= 0x0100;
+    addend *= 2;
+    return arm_thumb_reloc_pc9(instruction,
+                               addend + target_address - place_address,
+                               result);
+}
+
 /* Decode the implicit signed ARMv4T Thumb BL addend (A). The two
    imm11 fields form a signed 22-bit halfword displacement. */
 static inline int arm_thumb_reloc_bl22_addend(uint16_t first, uint16_t second,

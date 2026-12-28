@@ -67,6 +67,22 @@ int main(void)
     assert(!arm_thumb_reloc_pc9(0xde00, 4, &result));
     assert(!arm_thumb_reloc_pc9(0xe000, 4, &result));
     assert(!arm_thumb_reloc_pc9(0xd000, 5, &result));
+    /* Exercise ELF S + A - P arithmetic, including Thumb PC+4. */
+    assert(arm_thumb_reloc_pc11_to(0xe000, 0x1004, 0x1000, &result));
+    assert(result == 0xe000);
+    assert(arm_thumb_reloc_pc11_to(0xe001, 0x1008, 0x1000, &result));
+    assert(result == 0xe003);
+    assert(arm_thumb_reloc_pc11_to(0xe7ff, 0x0ffc, 0x1000, &result));
+    assert(result == 0xe7fd);
+    assert(!arm_thumb_reloc_pc11_to(0xe000, 0x1005, 0x1000, &result));
+    assert(arm_thumb_reloc_pc9_to(0xd000, 0x1004, 0x1000, &result));
+    assert(result == 0xd000);
+    assert(arm_thumb_reloc_pc9_to(0xd001, 0x1008, 0x1000, &result));
+    assert(result == 0xd003);
+    assert(arm_thumb_reloc_pc9_to(0xd0ff, 0x0ffc, 0x1000, &result));
+    assert(result == 0xd0fd);
+    assert(!arm_thumb_reloc_pc9_to(0xde00, 0x1004, 0x1000, &result));
+    assert(!arm_thumb_reloc_pc9_to(0xd000, 0x1005, 0x1000, &result));
 
     {
         uint16_t hi = 0xf000, lo = 0xf800, patched_hi = 0, patched_lo = 0;
