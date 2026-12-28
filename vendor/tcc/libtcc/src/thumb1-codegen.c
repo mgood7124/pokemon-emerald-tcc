@@ -348,6 +348,29 @@ int thumb1_codegen_emit_literal_load(uint8_t *code, size_t capacity,
  * any load cannot reach its entry, the operation fails without changing
  * the emitted stream. Callers can then flush a smaller pool earlier.
  */
+/* Return the first-use-order pool slot for fixups[index]. */
+static size_t thumb1_literal_pool_ordinal(const Thumb1LiteralFixup *fixups,
+                                          size_t index)
+{
+    size_t first = index, i, j, ordinal = 0;
+    for (i = 0; i < index; ++i)
+        if (fixups[i].value == fixups[index].value) {
+            first = i;
+            break;
+        }
+    for (i = 0; i < first; ++i) {
+        int seen = 0;
+        for (j = 0; j < i; ++j)
+            if (fixups[j].value == fixups[i].value) {
+                seen = 1;
+                break;
+            }
+        if (!seen)
+            ++ordinal;
+    }
+    return ordinal;
+}
+
 int thumb1_codegen_resolve_literal_pool(uint8_t *code, size_t capacity,
                                         size_t *code_size,
                                         const Thumb1LiteralFixup *fixups,
@@ -399,19 +422,7 @@ int thumb1_codegen_resolve_literal_pool(uint8_t *code, size_t capacity,
 
     /* Validate every PC-relative reference before the first write. */
     for (i = 0; i < fixup_count; ++i) {
-        ordinal = 0;
-        for (j = 0; j < i; ++j)
-            if (fixups[j].value != fixups[i].value) {
-                size_t k;
-                int first = 1;
-                for (k = 0; k < j; ++k)
-                    if (fixups[k].value == fixups[j].value) {
-                        first = 0;
-                        break;
-                    }
-                if (first)
-                    ++ordinal;
-            }
+        ordinal = thumb1_literal_pool_ordinal(fixups, i);
         literal_offset = pool_offset + ordinal * 4u;
         pc = (fixups[i].instruction_offset + 4u) & ~(size_t)3u;
         if (literal_offset < pc || literal_offset - pc > 1020u)
@@ -440,19 +451,7 @@ int thumb1_codegen_resolve_literal_pool(uint8_t *code, size_t capacity,
         ++ordinal;
     }
     for (i = 0; i < fixup_count; ++i) {
-        ordinal = 0;
-        for (j = 0; j < i; ++j)
-            if (fixups[j].value != fixups[i].value) {
-                size_t k;
-                int first = 1;
-                for (k = 0; k < j; ++k)
-                    if (fixups[k].value == fixups[j].value) {
-                        first = 0;
-                        break;
-                    }
-                if (first)
-                    ++ordinal;
-            }
+        ordinal = thumb1_literal_pool_ordinal(fixups, i);
         literal_offset = pool_offset + ordinal * 4u;
         (void)thumb1_codegen_patch_ldr_literal(code, pool_end,
                                                fixups[i].instruction_offset,
