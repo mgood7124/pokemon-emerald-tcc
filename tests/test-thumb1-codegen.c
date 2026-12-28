@@ -121,6 +121,8 @@ int main(void)
         thumb1_codegen_label_init(&loop);
         thumb1_codegen_label_init(&exit_label);
         thumb1_codegen_label_init(&unbound);
+        to_loop.instruction_offset = 0;
+        to_loop.condition = -1;
         assert(!thumb1_codegen_resolve_branch(code, sizeof(code), &to_loop, &loop));
         assert(thumb1_codegen_bind_label(&loop, used, sizeof(code)));
         assert(thumb1_codegen_emit_branch(code, sizeof(code), &used, 0, &to_exit));
