@@ -239,8 +239,37 @@ void relocate(TCCState *s1, ElfW_Rel *rel, int type, unsigned char *ptr, addr_t 
                         if (sym->st_shndx == SHN_UNDEF &&
                             ELFW(ST_BIND)(sym->st_info) == STB_WEAK)
                             return;
-                        if (!(val & 1))
-                            tcc_error("ARMv4T Thumb BL cannot call ARM-state target at %x", addr);
+                        if (!(val & 1)) {
+                            int index;
+                            uint8_t *stub;
+                            char *name, buf[1024];
+                            Section *target_section;
+
+                            /* ARMv4T has no BLX. Route the call through a
+                               Thumb-to-ARM veneer: BX PC; NOP; B target.
+                               BL sets LR's Thumb bit, so the ARM callee can
+                               return to the original Thumb caller with BX LR. */
+                            if (sym->st_shndx == SHN_UNDEF ||
+                                sym->st_shndx >= SHN_LORESERVE ||
+                                !s1->sections[sym->st_shndx])
+                                tcc_error("cannot create ARMv4T interworking veneer for %x", addr);
+                            name = (char *)symtab_section->link->data + sym->st_name;
+                            target_section = s1->sections[sym->st_shndx];
+                            snprintf(buf, sizeof(buf), "%s_from_thumb", name);
+                            index = put_elf_sym(symtab_section,
+                                                target_section->data_offset + 1,
+                                                sym->st_size, sym->st_info, 0,
+                                                sym->st_shndx, buf);
+                            rel->r_info = ELFW(R_INFO)(index, type);
+                            put_elf_reloc(symtab_section, target_section,
+                                          target_section->data_offset + 4,
+                                          R_ARM_JUMP24, sym_index);
+                            stub = section_ptr_add(target_section, 8);
+                            write16le(stub, 0x4778);     /* bx pc */
+                            write16le(stub + 2, 0x46c0); /* nop */
+                            write32le(stub + 4, 0xeafffffe); /* b target */
+                            val = target_section->data_offset + 1;
+                        }
                         displacement = addend +
                             (int64_t)(val & ~(addr_t)1) - (int64_t)addr;
                         if (!arm_thumb_reloc_bl22(hi, lo, displacement,
