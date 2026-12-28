@@ -346,8 +346,8 @@ int thumb1_codegen_resolve_literal_load(uint8_t *code, size_t capacity,
                                         size_t *code_size,
                                         const Thumb1LiteralFixup *fixup)
 {
-    size_t old_size, padding, literal_offset, pc;
-    uint16_t nop, instruction;
+    size_t old_size, padding, literal_offset, pc, branch_target;
+    uint16_t nop, instruction, branch;
     if (!code || !code_size || !fixup || (*code_size & 1u) ||
         *code_size > capacity || fixup->instruction_offset > *code_size ||
         *code_size - fixup->instruction_offset < 2 ||
@@ -357,20 +357,33 @@ int thumb1_codegen_resolve_literal_load(uint8_t *code, size_t capacity,
                     ((uint16_t)code[fixup->instruction_offset + 1] << 8));
     if ((instruction & 0xf800u) != 0x4800u)
         return 0;
+
+    /*
+     * Add a short branch around the pool. Its target is the first byte
+     * after the literal word, so normal fall-through can never execute
+     * pool data. Align the word after the branch using an ARMv4T NOP.
+     */
     old_size = *code_size;
-    padding = old_size & 2u ? 2u : 0u;
-    if (old_size > SIZE_MAX - padding - 4u ||
-        capacity - old_size < padding + 4u)
+    if (old_size > SIZE_MAX - 6u)
         return 0;
-    literal_offset = old_size + padding;
+    padding = (4u - ((old_size + 2u) & 3u)) & 3u;
+    if (padding > 2u || capacity - old_size < 2u + padding + 4u)
+        return 0;
+    literal_offset = old_size + 2u + padding;
     pc = (fixup->instruction_offset + 4u) & ~(size_t)3u;
-    if (literal_offset < pc || literal_offset - pc > 1020u)
+    if (literal_offset < pc || literal_offset - pc > 1020u ||
+        literal_offset > (size_t)INT_MAX - 4u)
         return 0;
-    if (padding && !thumb1_nop(&nop))
+    branch_target = literal_offset + 4u;
+    if (branch_target > (size_t)INT_MAX ||
+        !thumb1_branch(&branch, (int)(branch_target - (old_size + 4u))) ||
+        (padding && !thumb1_nop(&nop)))
         return 0;
 
+    /* All validation is complete; the remaining writes cannot fail. */
+    thumb1_write16(code + old_size, branch);
     if (padding)
-        thumb1_write16(code + old_size, nop);
+        thumb1_write16(code + old_size + 2u, nop);
     code[literal_offset] = (uint8_t)fixup->value;
     code[literal_offset + 1] = (uint8_t)(fixup->value >> 8);
     code[literal_offset + 2] = (uint8_t)(fixup->value >> 16);

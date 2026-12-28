@@ -96,9 +96,8 @@ int thumb1_codegen_patch_branch(uint8_t *code, size_t code_size,
 
 /*
  * Emit a PC-relative LDR literal placeholder and later append/patch its
- * 32-bit pool word. Resolution inserts a Thumb NOP when needed to align
- * the pool and is atomic on failure. Place pools after a branch/return so
- * execution cannot fall through into literal data.
+ * 32-bit pool word. Resolution emits a branch around the pool and inserts
+ * a Thumb NOP when needed to align the word. Failure is atomic.
  */
 int thumb1_codegen_emit_literal_load(uint8_t *code, size_t capacity,
                                      size_t *code_size, unsigned rd,

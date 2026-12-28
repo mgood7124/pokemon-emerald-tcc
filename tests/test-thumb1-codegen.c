@@ -310,19 +310,31 @@ int main(void)
         assert(thumb1_codegen_emit_literal_load(pool, sizeof(pool), &used,
                                                  3, 0x89abcdefu, &literal));
         assert(used == 2 && literal.instruction_offset == 0);
-        /* The 2-byte stream end requires a NOP before the aligned pool. */
+        /* Pool resolution inserts a branch-around before the literal. */
         assert(thumb1_codegen_resolve_literal_load(pool, sizeof(pool),
                                                     &used, &literal));
         assert(used == 8);
         assert(pool[0] == 0x00 && pool[1] == 0x4b); /* ldr r3, [pc, #0] */
-        assert(pool[2] == 0xc0 && pool[3] == 0x46); /* alignment NOP */
+        assert(pool[2] == 0x01 && pool[3] == 0xe0); /* branch over word */
         assert(pool[4] == 0xef && pool[5] == 0xcd);
-        /* No room for the word: length and bytes remain untouched. */
+        assert(pool[6] == 0xab && pool[7] == 0x89);
+        /* A stream ending at offset four needs a NOP after its branch. */
+        used = 4;
+        pool[2] = 0x00; pool[3] = 0x48;
+        assert(thumb1_codegen_emit_literal_load(pool, sizeof(pool), &used,
+                                                 0, 0x12345678u, &literal));
+        assert(thumb1_codegen_resolve_literal_load(pool, sizeof(pool),
+                                                    &used, &literal));
+        assert(used == 12 && pool[4] == 0x01 && pool[5] == 0xe0);
+        assert(pool[6] == 0xc0 && pool[7] == 0x46);
+        /* Insufficient capacity leaves the entire destination unchanged. */
         used = 2;
         pool[0] = 0x00; pool[1] = 0x48;
-        assert(!thumb1_codegen_resolve_literal_load(pool, 5, &used,
+        pool[2] = 0xa5; pool[3] = 0xa5;
+        assert(!thumb1_codegen_resolve_literal_load(pool, 7, &used,
                                                      &literal));
-        assert(used == 2 && pool[0] == 0x00 && pool[1] == 0x48);
+        assert(used == 2 && pool[0] == 0x00 && pool[1] == 0x48 &&
+               pool[2] == 0xa5 && pool[3] == 0xa5);
     }
 
     assert(thumb1_codegen_return_sum_imm8(code, sizeof(code), 5, 7) == 6);
