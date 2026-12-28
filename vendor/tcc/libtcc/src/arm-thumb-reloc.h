@@ -29,6 +29,23 @@ static inline int arm_thumb_reloc_pc9(uint16_t instruction,
                          (((uint16_t)(pc_relative >> 1)) & 0x00ffu));
     return 1;
 }
+/* Decode the implicit signed ARMv4T Thumb BL addend (A). The two
+   imm11 fields form a signed 22-bit halfword displacement. */
+static inline int arm_thumb_reloc_bl22_addend(uint16_t first, uint16_t second,
+                                               int64_t *addend)
+{
+    int64_t value;
+    if (!addend || (first & 0xf800u) != 0xf000u ||
+        (second & 0xf800u) != 0xf800u)
+        return 0;
+    value = (int64_t)(((first & 0x07ffu) << 11) |
+                      (second & 0x07ffu));
+    if (value & 0x200000)
+        value -= 0x400000;
+    *addend = value * 2;
+    return 1;
+}
+
 /* Patch the ARMv4T two-halfword Thumb BL encoding (not Thumb-2 BL).
    displacement is S + A - P; the architectural Thumb PC is P + 4. */
 static inline int arm_thumb_reloc_bl22(uint16_t first, uint16_t second,

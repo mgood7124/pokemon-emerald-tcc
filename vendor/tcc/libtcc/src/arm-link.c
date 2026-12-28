@@ -232,13 +232,13 @@ void relocate(TCCState *s1, ElfW_Rel *rel, int type, unsigned char *ptr, addr_t 
                     int64_t addend, displacement;
                     hi = read16le(ptr);
                     lo = read16le(ptr + 2);
-                    if ((hi & 0xf800u) == 0xf000u &&
-                        (lo & 0xf800u) == 0xf800u) {
-                        addend = (int64_t)(((hi & 0x07ffu) << 11) |
-                                           (lo & 0x07ffu));
-                        if (addend & 0x200000)
-                            addend -= 0x400000;
-                        addend *= 2;
+                    if (arm_thumb_reloc_bl22_addend(hi, lo, &addend)) {
+                        /* Match the weak-undefined handling in the Thumb-2
+                           relocation path: leave the call for the runtime
+                           resolver instead of rejecting its zero value. */
+                        if (sym->st_shndx == SHN_UNDEF &&
+                            ELFW(ST_BIND)(sym->st_info) == STB_WEAK)
+                            return;
                         if (!(val & 1))
                             tcc_error("ARMv4T Thumb BL cannot call ARM-state target at %x", addr);
                         displacement = addend +

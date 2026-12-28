@@ -33,6 +33,19 @@ int main(void)
         assert(!arm_thumb_reloc_bl22(hi, lo, -4194302, &patched_hi, &patched_lo));
         assert(!arm_thumb_reloc_bl22(0xe000, lo, 4, &patched_hi, &patched_lo));
         assert(!arm_thumb_reloc_bl22(hi, 0xe800, 4, &patched_hi, &patched_lo));
+        {
+            int64_t addend = 123;
+            assert(arm_thumb_reloc_bl22_addend(hi, lo, &addend) && addend == 0);
+            assert(arm_thumb_reloc_bl22_addend(0xf000, 0xffff, &addend));
+            assert(addend == 4094);
+            assert(arm_thumb_reloc_bl22_addend(0xf7ff, 0xf800, &addend));
+            assert(addend == -4194304);
+            assert(arm_thumb_reloc_bl22_addend(0xf400, 0xf800, &addend));
+            assert(addend == -4194304);
+            assert(!arm_thumb_reloc_bl22_addend(0xe000, 0xf800, &addend));
+            assert(!arm_thumb_reloc_bl22_addend(0xf000, 0xe800, &addend));
+            assert(!arm_thumb_reloc_bl22_addend(0xf000, 0xf800, 0));
+        }
         assert(!arm_thumb_reloc_bl22(hi, lo, 5, &patched_hi, &patched_lo));
     }
     return 0;
