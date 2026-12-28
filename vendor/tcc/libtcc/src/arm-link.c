@@ -26,6 +26,7 @@ enum float_abi {
 #else /* !TARGET_DEFS_ONLY */
 
 #include "tcc.h"
+#include "arm-thumb-reloc.h"
 
 /* Returns 1 for a code relocation, 0 for a data relocation. For unknown
    relocations, returns -1. */
@@ -52,6 +53,8 @@ int code_reloc (int reloc_type)
 	case R_ARM_PLT32:
 	case R_ARM_THM_PC22:
 	case R_ARM_THM_JUMP24:
+	case R_ARM_THM_PC11:
+	case R_ARM_THM_PC9:
 	case R_ARM_PREL31:
 	case R_ARM_V4BX:
 	case R_ARM_JUMP_SLOT:
@@ -80,6 +83,8 @@ int gotplt_entry_type (int reloc_type)
 	case R_ARM_PLT32:
 	case R_ARM_THM_PC22:
 	case R_ARM_THM_JUMP24:
+	case R_ARM_THM_PC11:
+	case R_ARM_THM_PC9:
 	case R_ARM_MOVT_ABS:
 	case R_ARM_MOVW_ABS_NC:
 	case R_ARM_THM_MOVT_ABS:
@@ -306,6 +311,41 @@ void relocate(TCCState *s1, ElfW_Rel *rel, int type, unsigned char *ptr, addr_t 
                 (*(uint16_t *)(ptr+2)) = (uint16_t) ((lo & 0xc000) |
                                 (j1 << 13) | blx_bit | (j2 << 11) |
                                 imm11);
+            }
+            return;
+        /* ARMv4T Thumb-1 16-bit branch relocations (not Thumb-2). */
+        case R_ARM_THM_PC11:
+        case R_ARM_THM_PC9:
+            {
+                uint16_t instruction, patched;
+                int64_t addend, displacement;
+                instruction = read16le(ptr);
+                if (type == R_ARM_THM_PC11) {
+                    if ((instruction & 0xf800u) != 0xe000u)
+                        tcc_error("invalid Thumb-1 unconditional branch relocation at %x", addr);
+                    addend = (int64_t)(instruction & 0x7ffu);
+                    if (addend & 0x400)
+                        addend -= 0x800;
+                    addend *= 2;
+                } else {
+                    if ((instruction & 0xf000u) != 0xd000u ||
+                        ((instruction >> 8) & 0xfu) >= 0xeu)
+                        tcc_error("invalid Thumb-1 conditional branch relocation at %x", addr);
+                    addend = (int64_t)(instruction & 0xffu);
+                    if (addend & 0x80)
+                        addend -= 0x100;
+                    addend *= 2;
+                }
+                /* ELF Thumb function values carry the state bit in bit 0. */
+                displacement = addend +
+                    (int64_t)(val & ~(addr_t)1) - (int64_t)addr;
+                if (type == R_ARM_THM_PC11) {
+                    if (!arm_thumb_reloc_pc11(instruction, displacement, &patched))
+                        tcc_error("Thumb-1 branch out of range at %x", addr);
+                } else if (!arm_thumb_reloc_pc9(instruction, displacement, &patched)) {
+                    tcc_error("Thumb-1 conditional branch out of range at %x", addr);
+                }
+                write16le(ptr, patched);
             }
             return;
         case R_ARM_MOVT_ABS:

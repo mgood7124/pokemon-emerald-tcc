@@ -1,0 +1,24 @@
+#include <assert.h>
+#include <stdint.h>
+#include "../vendor/tcc/libtcc/src/arm-thumb-reloc.h"
+
+int main(void)
+{
+    uint16_t result = 0;
+    assert(arm_thumb_reloc_pc11(0xe000, 4, &result) && result == 0xe000);
+    assert(arm_thumb_reloc_pc11(0xe000, 2050, &result) && result == 0xe3ff);
+    assert(arm_thumb_reloc_pc11(0xe000, -2044, &result) && result == 0xe400);
+    assert(!arm_thumb_reloc_pc11(0xe000, 2052, &result));
+    assert(!arm_thumb_reloc_pc11(0xe000, -2046, &result));
+    assert(!arm_thumb_reloc_pc11(0xd000, 4, &result));
+    assert(!arm_thumb_reloc_pc11(0xe000, 5, &result));
+    assert(arm_thumb_reloc_pc9(0xd100, 4, &result) && result == 0xd100);
+    assert(arm_thumb_reloc_pc9(0xd000, 258, &result) && result == 0xd07f);
+    assert(arm_thumb_reloc_pc9(0xd000, -252, &result) && result == 0xd080);
+    assert(!arm_thumb_reloc_pc9(0xd000, 260, &result));
+    assert(!arm_thumb_reloc_pc9(0xd000, -254, &result));
+    assert(!arm_thumb_reloc_pc9(0xde00, 4, &result));
+    assert(!arm_thumb_reloc_pc9(0xe000, 4, &result));
+    assert(!arm_thumb_reloc_pc9(0xd000, 5, &result));
+    return 0;
+}

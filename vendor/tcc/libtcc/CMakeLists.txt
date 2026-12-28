@@ -116,6 +116,14 @@ if(BUILD_TESTING)
     set_target_properties(test-thumb1-codegen PROPERTIES
         C_STANDARD 99 C_STANDARD_REQUIRED ON)
     add_test(NAME thumb1-codegen COMMAND test-thumb1-codegen)
+    add_executable(test-arm-thumb-reloc
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../../tests/test-arm-thumb-reloc.c)
+    if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(test-arm-thumb-reloc PRIVATE -UNDEBUG)
+    endif()
+    set_target_properties(test-arm-thumb-reloc PROPERTIES
+        C_STANDARD 99 C_STANDARD_REQUIRED ON)
+    add_test(NAME arm-thumb-reloc COMMAND test-arm-thumb-reloc)
 endif()
 
 add_library(libtcc SHARED

@@ -15,7 +15,7 @@ MGBA_BUILD := $(CURDIR)/build/mgba
 PSPSDK_ROOT ?= $(if $(PSPDEV),$(PSPDEV)/psp/sdk,)
 PSP_OUTPUT_KIND ?= elf
 
-.PHONY: arm-thumb-mode-test all optimized clang-optimized thumb1-test thumb1-cmake-test thumb1-codegen-test tcc-thumb1-backend setup tcc-emerald-objects tcc-gba-smoke tcc-psp-backend psp-sdk-source psp-sdk-check psp-sdk-flags pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc tcc-arm tcc-gba-check tcc-production-audit test mgba-source mgba run-mgba modern clean
+.PHONY: arm-thumb-reloc-test arm-thumb-mode-test all optimized clang-optimized thumb1-test thumb1-cmake-test thumb1-codegen-test tcc-thumb1-backend setup tcc-emerald-objects tcc-gba-smoke tcc-psp-backend psp-sdk-source psp-sdk-check psp-sdk-flags pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc tcc-arm tcc-gba-check tcc-production-audit test mgba-source mgba run-mgba modern clean
 
 # Default build uses TCC for Emerald C translation units. This is the fastest
 # useful build until the Thumb-1 backend and native GBA ROM linker are ready.
@@ -134,6 +134,11 @@ thumb1-cmake-test: tcc-source
 		-DBUILD_TESTING=ON
 	cmake --build "$(CURDIR)/build/thumb1-cmake-test" --target test-thumb1-encode test-thumb1-codegen --parallel
 	ctest --test-dir "$(CURDIR)/build/thumb1-cmake-test" --output-on-failure -R '^thumb1-(encode|codegen)$'
+arm-thumb-reloc-test:
+	mkdir -p build
+	$(BOOTSTRAP_CC) -std=c99 -Wall -Wextra -Werror tests/test-arm-thumb-reloc.c -o build/arm-thumb-reloc-test
+	./build/arm-thumb-reloc-test
+
 arm-thumb-mode-test: tcc-arm
 	sh ./tests/test-arm-thumb-mode.sh "$(CURDIR)/build/tcc-arm/bin/tcc"
 
@@ -167,7 +172,7 @@ tcc-psp-prx: tcc-psp
 verify-psp-artifact:
 	python3 ./scripts/verify-psp-artifact.py "$(PSP_ARTIFACT)" --kind "$(PSP_ARTIFACT_KIND)"
 
-test: thumb1-test thumb1-codegen-test thumb1-cmake-test arm-thumb-mode-test
+test: thumb1-test thumb1-codegen-test thumb1-cmake-test arm-thumb-reloc-test arm-thumb-mode-test
 	python3 -m unittest discover -s tests -v
 	sh ./tests/test-mips-encode.sh
 	sh ./tests/test-mips-psp-elf.sh
