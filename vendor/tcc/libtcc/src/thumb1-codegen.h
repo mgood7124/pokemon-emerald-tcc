@@ -37,8 +37,9 @@ size_t thumb1_codegen_return_sum_args(uint8_t *out, size_t capacity);
 /*
  * Emit an AAPCS Thumb function frame. saved_regs is the r0-r7 mask to
  * preserve; LR is always saved and restored through PC. local_bytes is
- * rounded up as needed so SP remains 8-byte aligned at calls. The frame
- * adjustment is limited to one Thumb-1 ADD/SUB SP immediate (0..508).
+ * rounded up as needed so SP remains 8-byte aligned at calls. Adjustments
+ * larger than the Thumb-1 immediate range are split into multiple ADD/SUB
+ * SP instructions of at most 508 bytes each.
  * Returns total bytes emitted, or 0 for invalid input/capacity.
  */
 size_t thumb1_codegen_prologue(uint8_t *out, size_t capacity,
