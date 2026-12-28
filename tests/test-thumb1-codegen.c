@@ -1,0 +1,372 @@
+#include <assert.h>
+#include <stdint.h>
+#include <string.h>
+#include "../vendor/tcc/libtcc/src/thumb1-codegen.h"
+
+int main(void)
+{
+    uint8_t code[16];
+    const uint8_t return_42[] = { 0x2a, 0x20, 0x70, 0x47 };
+    const uint8_t return_r3[] = { 0x18, 0x00, 0x70, 0x47 };
+    const uint8_t return_r0[] = { 0x70, 0x47 };
+    const uint8_t return_sum_args[] = { 0x08, 0x18, 0x70, 0x47 };
+    const uint8_t return_equal_args[] = {
+        0x88, 0x42, /* cmp r0, r1 */
+        0x01, 0xd0, /* beq +2 (to true case) */
+        0x00, 0x20, /* mov r0, #0 */
+        0x70, 0x47, /* bx lr */
+        0x01, 0x20, /* mov r0, #1 */
+        0x70, 0x47  /* bx lr */
+    };
+    const uint8_t return_sub_args[] = { 0x08, 0x1a, 0x70, 0x47 };
+    const uint8_t return_sum[] = {
+        0x05, 0x20, /* mov r0, #5 */
+        0x07, 0x30, /* add r0, #7 */
+        0x70, 0x47  /* bx lr */
+    };
+
+    memset(code, 0xcc, sizeof(code));
+    assert(thumb1_codegen_return_imm8(code, sizeof(code), 42) == 4);
+    assert(memcmp(code, return_42, sizeof(return_42)) == 0);
+    assert(thumb1_codegen_return_imm8(code, 3, 42) == 0);
+    assert(thumb1_codegen_return_imm8(code, sizeof(code), 256) == 0);
+
+    /* Full-width constants use an inline aligned PC-relative literal. */
+    {
+        const uint8_t return_wide[] = {
+            0x00, 0x48, /* ldr r0, [pc, #0] */
+            0x70, 0x47, /* bx lr */
+            0x78, 0x56, 0x34, 0x12 /* literal 0x12345678 */
+        };
+        assert(thumb1_codegen_return_imm32(code, sizeof(code), 0x7f) == 4);
+        assert(code[0] == 0x7f && code[1] == 0x20);
+        assert(code[2] == 0x70 && code[3] == 0x47);
+        assert(thumb1_codegen_return_imm32(code, sizeof(code), 0x12345678u) == 8);
+        assert(memcmp(code, return_wide, sizeof(return_wide)) == 0);
+        assert(thumb1_codegen_return_imm32(code, 7, 0x12345678u) == 0);
+    }
+
+    assert(thumb1_codegen_return_reg(code, sizeof(code), 3) == 4);
+    assert(memcmp(code, return_r3, sizeof(return_r3)) == 0);
+    assert(thumb1_codegen_return_reg(code, sizeof(code), 0) == 2);
+    assert(memcmp(code, return_r0, sizeof(return_r0)) == 0);
+    assert(thumb1_codegen_return_reg(code, sizeof(code), 8) == 0);
+    assert(thumb1_codegen_return_reg(code, 1, 0) == 0);
+
+    assert(thumb1_codegen_return_sum_args(code, sizeof(code)) == 4);
+    assert(memcmp(code, return_sum_args, sizeof(return_sum_args)) == 0);
+    assert(thumb1_codegen_return_sum_args(code, 3) == 0);
+    assert(thumb1_codegen_return_equal_args(code, 11) == 0);
+    assert(thumb1_codegen_return_compare_args(code, sizeof(code), 1) == 12);
+    assert(code[2] == 0x01 && code[3] == 0xd1); /* BNE */
+    assert(thumb1_codegen_return_compare_args(code, sizeof(code), 10) == 12);
+    assert(code[2] == 0x01 && code[3] == 0xda); /* BGE */
+    assert(thumb1_codegen_return_compare_args(code, sizeof(code), 14) == 0);
+    assert(thumb1_codegen_return_compare_args(code, 11, 0) == 0);
+    assert(thumb1_codegen_return_equal_args(code, 12) == 12);
+    assert(memcmp(code, return_equal_args, sizeof(return_equal_args)) == 0);
+    assert(thumb1_codegen_return_binary_args(code, sizeof(code), 1) == 4);
+    assert(memcmp(code, return_sub_args, sizeof(return_sub_args)) == 0);
+    assert(thumb1_codegen_return_binary_args(code, sizeof(code), 2) == 4);
+    assert(code[0] == 0x08 && code[1] == 0x40);
+    assert(thumb1_codegen_return_binary_args(code, sizeof(code), 6) == 4);
+    assert(code[0] == 0x88 && code[1] == 0x43);
+    assert(thumb1_codegen_return_binary_args(code, sizeof(code), 7) == 0);
+
+    /* Variable shifts: r0 is value, r1 is shift count. */
+    assert(thumb1_codegen_return_shift_args(code, sizeof(code), 0) == 4);
+    assert(code[0] == 0x88 && code[1] == 0x40); /* lsl r0, r1 */
+    assert(thumb1_codegen_return_shift_args(code, sizeof(code), 1) == 4);
+    assert(code[0] == 0xc8 && code[1] == 0x40); /* lsr r0, r1 */
+    assert(thumb1_codegen_return_shift_args(code, sizeof(code), 2) == 4);
+    assert(code[0] == 0x08 && code[1] == 0x41); /* asr r0, r1 */
+    assert(thumb1_codegen_return_shift_args(code, sizeof(code), 3) == 4);
+    assert(code[0] == 0xc8 && code[1] == 0x41); /* ror r0, r1 */
+    assert(thumb1_codegen_return_shift_args(code, sizeof(code), 4) == 0);
+    assert(thumb1_codegen_return_unary(code, sizeof(code), 0) == 4);
+    assert(code[0] == 0x40 && code[1] == 0x42); /* neg r0, r0 */
+    assert(thumb1_codegen_return_unary(code, sizeof(code), 1) == 4);
+    assert(code[0] == 0xc0 && code[1] == 0x43); /* mvn r0, r0 */
+    assert(thumb1_codegen_return_unary(code, sizeof(code), 2) == 0);
+
+    /* Indexed loads: base r0, byte offset r1. */
+    assert(thumb1_codegen_return_load_indexed_args(code, sizeof(code), 4, 0) == 4);
+    assert(code[0] == 0x40 && code[1] == 0x52); /* ldr r0, [r0, r1] */
+    assert(thumb1_codegen_return_load_indexed_args(code, sizeof(code), 1, 0) == 4);
+    assert(code[0] == 0x40 && code[1] == 0x5c); /* ldrb r0, [r0, r1] */
+    assert(thumb1_codegen_return_load_indexed_args(code, sizeof(code), 1, 1) == 4);
+    assert(code[0] == 0x40 && code[1] == 0x56); /* ldsb r0, [r0, r1] */
+    assert(thumb1_codegen_return_load_indexed_args(code, sizeof(code), 2, 1) == 4);
+    assert(code[0] == 0x40 && code[1] == 0x5e); /* ldsh r0, [r0, r1] */
+    assert(thumb1_codegen_return_load_indexed_args(code, sizeof(code), 4, 1) == 0);
+    assert(thumb1_codegen_return_load_indexed_args(code, 3, 4, 0) == 0);
+    assert(thumb1_codegen_return_store_indexed_args(code, sizeof(code), 4) == 6);
+    assert(code[0] == 0x42 && code[1] == 0x50); /* str r2, [r0, r1] */
+    assert(code[2] == 0x10 && code[3] == 0x00); /* mov r0, r2 */
+    assert(code[4] == 0x70 && code[5] == 0x47);
+    assert(thumb1_codegen_return_store_indexed_args(code, sizeof(code), 3) == 0);
+    assert(thumb1_codegen_return_store_indexed_args(code, 5, 4) == 0);
+
+    /* Save r4/r5/LR (12 bytes): 4-byte local request pads to 12,
+       keeping SP 8-byte aligned across calls. */
+    assert(thumb1_codegen_prologue(code, sizeof(code), 0x30, 4) == 4);
+    assert(code[0] == 0x30 && code[1] == 0xb5); /* push {r4,r5,lr} */
+    assert(code[2] == 0x83 && code[3] == 0xb0); /* sub sp, #12 */
+    assert(thumb1_codegen_epilogue(code, sizeof(code), 0x30, 4) == 4);
+    assert(code[0] == 0x03 && code[1] == 0xb0); /* add sp, #12 */
+    assert(code[2] == 0x30 && code[3] == 0xbd); /* pop {r4,r5,pc} */
+    assert(thumb1_codegen_prologue(code, sizeof(code), 0, 0) == 2);
+    assert(code[0] == 0x00 && code[1] == 0xb5); /* push {lr} */
+    assert(thumb1_codegen_epilogue(code, sizeof(code), 0, 0) == 2);
+    assert(code[0] == 0x00 && code[1] == 0xbd); /* pop {pc} */
+    assert(thumb1_codegen_prologue(code, sizeof(code), 0, 1) == 0);
+    assert(thumb1_codegen_prologue(code, sizeof(code), 0, 2) == 0);
+    assert(thumb1_codegen_prologue(code, sizeof(code), 0, 3) == 0);
+    assert(thumb1_codegen_epilogue(code, sizeof(code), 0, 5) == 0);
+    assert(thumb1_codegen_prologue(code, sizeof(code), 0, 509) == 0);
+    assert(thumb1_codegen_prologue(code, sizeof(code), 0, 0xffffffffu) == 0);
+    assert(thumb1_codegen_prologue(code, 2, 0x30, 4) == 0);
+    assert(thumb1_codegen_prologue(code, sizeof(code), 0x100, 0) == 0);
+
+    /* Large frames are split into legal <=508-byte SP adjustments. */
+    {
+        uint8_t large[32];
+        size_t prologue, epilogue;
+        /* 600 local bytes + 4 bytes of alignment padding = 604. */
+        prologue = thumb1_codegen_prologue(large, sizeof(large), 0, 600);
+        assert(prologue == 6);
+        assert(large[0] == 0x00 && large[1] == 0xb5); /* push {lr} */
+        assert(large[2] == 0x7f && large[3] == 0xb0); /* sub sp, #508 */
+        assert(large[4] == 0x18 && large[5] == 0xb0); /* sub sp, #96 */
+        assert(thumb1_codegen_prologue(large, 5, 0, 600) == 0);
+        epilogue = thumb1_codegen_epilogue(large, sizeof(large), 0, 600);
+        assert(epilogue == 6);
+        assert(large[0] == 0x18 && large[1] == 0xb0); /* add sp, #96 */
+        assert(large[2] == 0x7f && large[3] == 0xb0); /* add sp, #508 */
+        assert(large[4] == 0x00 && large[5] == 0xbd); /* pop {pc} */
+        assert(thumb1_codegen_epilogue(large, 5, 0, 600) == 0);
+        assert(thumb1_codegen_prologue(large, sizeof(large), 0, 0xfffffffcu) == 0);
+    }
+
+    /* Multi-block label/fixup flow, including a backward edge. */
+    {
+        Thumb1Label loop, exit_label, unbound;
+        Thumb1BranchFixup to_loop, to_exit;
+        size_t used = 0;
+        thumb1_codegen_label_init(&loop);
+        thumb1_codegen_label_init(&exit_label);
+        thumb1_codegen_label_init(&unbound);
+        to_loop.instruction_offset = 0;
+        to_loop.condition = -1;
+        assert(!thumb1_codegen_resolve_branch(code, sizeof(code), &to_loop, &loop));
+        assert(thumb1_codegen_bind_label(&loop, used, sizeof(code)));
+        assert(thumb1_codegen_emit_branch(code, sizeof(code), &used, 0, &to_exit));
+        assert(thumb1_codegen_emit_branch(code, sizeof(code), &used, -1, &to_loop));
+        assert(thumb1_codegen_bind_label(&exit_label, used, sizeof(code)));
+        assert(thumb1_codegen_resolve_branch(code, used, &to_exit, &exit_label));
+        assert(thumb1_codegen_resolve_branch(code, used, &to_loop, &loop));
+        assert(code[0] == 0x00 && code[1] == 0xd0);
+        assert(code[2] == 0xfd && code[3] == 0xe7);
+        assert(!thumb1_codegen_bind_label(&exit_label, used, sizeof(code)));
+        assert(!thumb1_codegen_resolve_branch(code, used, &to_exit, &unbound));
+        assert(!thumb1_codegen_emit_branch(code, sizeof(code), &used, 14, &to_exit));
+    }
+
+    /* ARMv4T BL call fixups support forward and backward Thumb calls. */
+    {
+        Thumb1Label callee, entry;
+        Thumb1CallFixup forward_call, backward_call;
+        size_t used = 0;
+        thumb1_codegen_label_init(&callee);
+        thumb1_codegen_label_init(&entry);
+        assert(thumb1_codegen_emit_call(code, sizeof(code), &used, &forward_call));
+        assert(used == 4);
+        assert(!thumb1_codegen_resolve_call(code, used, &forward_call, &callee));
+        /* Four bytes of intervening code; target is at offset eight. */
+        code[4] = 0xc0; code[5] = 0x46;
+        code[6] = 0xc0; code[7] = 0x46;
+        assert(thumb1_codegen_bind_label(&callee, 8, sizeof(code)));
+        used = 8;
+        assert(thumb1_codegen_emit_call(code, sizeof(code), &used, &backward_call));
+        assert(used == 12);
+        assert(thumb1_codegen_bind_label(&entry, 0, sizeof(code)));
+        assert(thumb1_codegen_resolve_call(code, used, &forward_call, &callee));
+        assert(thumb1_codegen_resolve_call(code, used, &backward_call, &entry));
+        assert(code[0] == 0x00 && code[1] == 0xf0);
+        assert(code[2] == 0x02 && code[3] == 0xf8);
+        assert(code[8] == 0xff && code[9] == 0xf7);
+        assert(code[10] == 0xfa && code[11] == 0xff);
+        assert(!thumb1_codegen_resolve_call(code, 10, &backward_call, &entry));
+        assert(!thumb1_codegen_emit_call(code, 12, &used, &backward_call));
+    }
+
+    /* A non-leaf wrapper preserves LR and maintains 8-byte call alignment. */
+    {
+        Thumb1Label callee;
+        Thumb1CallFixup call;
+        size_t used = 0;
+        thumb1_codegen_label_init(&callee);
+        assert(thumb1_codegen_emit_call_wrapper(code, sizeof(code), &used, &call));
+        assert(used == 8 && call.instruction_offset == 2);
+        assert(code[0] == 0x10 && code[1] == 0xb5); /* push {r4,lr} */
+        assert(code[2] == 0x00 && code[3] == 0xf0);
+        assert(code[4] == 0x00 && code[5] == 0xf8); /* placeholder BL */
+        assert(code[6] == 0x10 && code[7] == 0xbd); /* pop {r4,pc} */
+        assert(thumb1_codegen_bind_label(&callee, 8, sizeof(code)));
+        assert(thumb1_codegen_resolve_call(code, used, &call, &callee));
+        assert(code[2] == 0x00 && code[3] == 0xf0);
+        assert(code[4] == 0x00 && code[5] == 0xf8);
+        assert(!thumb1_codegen_emit_call_wrapper(code, 7, &used, &call));
+    }
+
+    /* General framed call: save r4/r5/LR, reserve aligned locals, call, restore. */
+    {
+        Thumb1Label callee;
+        Thumb1CallFixup call;
+        size_t used = 0;
+        thumb1_codegen_label_init(&callee);
+        memset(code, 0xa5, sizeof(code));
+        call.instruction_offset = 99;
+        assert(!thumb1_codegen_emit_framed_call(code, 11, &used,
+                                                0x30, 4, &call));
+        assert(used == 0 && call.instruction_offset == 99);
+        {
+            size_t i;
+            for (i = 0; i < sizeof(code); ++i)
+                assert(code[i] == 0xa5);
+        }
+        assert(thumb1_codegen_emit_framed_call(code, sizeof(code), &used,
+                                               0x30, 4, &call));
+        assert(used == 12 && call.instruction_offset == 4);
+        assert(code[0] == 0x30 && code[1] == 0xb5); /* push {r4,r5,lr} */
+        assert(code[2] == 0x83 && code[3] == 0xb0); /* sub sp, #12 */
+        assert(code[4] == 0x00 && code[5] == 0xf0);
+        assert(code[6] == 0x00 && code[7] == 0xf8); /* BL placeholder */
+        assert(code[8] == 0x03 && code[9] == 0xb0); /* add sp, #12 */
+        assert(code[10] == 0x30 && code[11] == 0xbd); /* pop {r4,r5,pc} */
+        assert(thumb1_codegen_bind_label(&callee, 12, sizeof(code)));
+        assert(thumb1_codegen_resolve_call(code, used, &call, &callee));
+        assert(!thumb1_codegen_emit_framed_call(code, sizeof(code), &used,
+                                                0, 509, &call));
+    }
+    /* Framed calls compose multi-instruction stack adjustments too. */
+    {
+        uint8_t large[32];
+        Thumb1CallFixup call;
+        size_t used = 0;
+        memset(large, 0, sizeof(large));
+        assert(thumb1_codegen_emit_framed_call(large, sizeof(large), &used,
+                                               0, 600, &call));
+        assert(used == 16 && call.instruction_offset == 6);
+        assert(large[0] == 0x00 && large[1] == 0xb5); /* push {lr} */
+        assert(large[2] == 0x7f && large[3] == 0xb0); /* sub sp, #508 */
+        assert(large[4] == 0x18 && large[5] == 0xb0); /* sub sp, #96 */
+        assert(large[6] == 0x00 && large[7] == 0xf0); /* BL */
+        assert(large[8] == 0x00 && large[9] == 0xf8);
+        assert(large[10] == 0x18 && large[11] == 0xb0); /* add sp, #96 */
+        assert(large[12] == 0x7f && large[13] == 0xb0); /* add sp, #508 */
+        assert(large[14] == 0x00 && large[15] == 0xbd); /* pop {pc} */
+    }
+
+    /* PC-relative literal/ADR fixups use Align(instruction + 4, 4). */
+    memset(code, 0, sizeof(code));
+    code[0] = 0x00; code[1] = 0x48; /* ldr r0, [pc, #0] */
+    code[4] = 0x00; code[5] = 0xbf; code[6] = 0x00; code[7] = 0xbf;
+    code[8] = 0x78; code[9] = 0x56; code[10] = 0x34; code[11] = 0x12;
+    assert(thumb1_codegen_patch_ldr_literal(code, 12, 0, 8));
+    assert(code[0] == 0x01 && code[1] == 0x48); /* +4 bytes */
+    assert(!thumb1_codegen_patch_ldr_literal(code, 12, 0, 4)); /* before PC */
+    assert(code[0] == 0x01 && code[1] == 0x48); /* failed patch is atomic */
+    code[2] = 0x00; code[3] = 0xa0; /* adr r0, [pc, #0] */
+    assert(thumb1_codegen_patch_adr(code, 12, 2, 8));
+    assert(code[2] == 0x01 && code[3] == 0xa0);
+    assert(!thumb1_codegen_patch_adr(code, 12, 2, 7));
+    assert(code[2] == 0x01 && code[3] == 0xa0);
+    assert(!thumb1_codegen_patch_ldr_literal(code, 12, 2, 8)); /* wrong opcode */
+    assert(!thumb1_codegen_patch_ldr_literal(code, 11, 0, 8)); /* truncated pool */
+    assert(!thumb1_codegen_patch_adr(code, 12, 3, 8)); /* misaligned site */
+
+    /* Multiple pending loads share one branch-protected literal pool. */
+    {
+        uint8_t multi[32];
+        Thumb1LiteralFixup refs[3];
+        size_t used = 0;
+        assert(thumb1_codegen_emit_literal_load(multi, sizeof(multi), &used,
+                                                 0, 0x11223344u, &refs[0]));
+        assert(thumb1_codegen_emit_literal_load(multi, sizeof(multi), &used,
+                                                 1, 0xaabbccddu, &refs[1]));
+        assert(thumb1_codegen_emit_literal_load(multi, sizeof(multi), &used,
+                                                 2, 0x11223344u, &refs[2]));
+        assert(used == 6);
+        assert(thumb1_codegen_resolve_literal_pool(multi, sizeof(multi),
+                                                    &used, refs, 3));
+        assert(used == 16); /* branch + alignment NOP + two unique words */
+        assert(multi[6] == 0x03 && multi[7] == 0xe0); /* skip 8-byte pool */
+        assert(multi[8] == 0xc0 && multi[9] == 0x46);
+        assert(multi[10] == 0x44 && multi[11] == 0x33 &&
+               multi[12] == 0x22 && multi[13] == 0x11);
+        assert(multi[14] == 0xdd && multi[15] == 0xcc);
+        assert(multi[0] == 0x01 && multi[1] == 0x48); /* literal #0 */
+        assert(multi[2] == 0x01 && multi[3] == 0x49); /* literal #1 */
+        assert(multi[4] == 0x00 && multi[5] == 0x4a); /* dedup #0 */
+    }
+
+    /* Label fixups: offsets are relative to the start of the code buffer. */
+    memset(code, 0, sizeof(code));
+    code[2] = 0x00; code[3] = 0xd0; /* placeholder BEQ */
+    assert(thumb1_codegen_patch_branch(code, 12, 2, 8, 0));
+    assert(code[2] == 0x01 && code[3] == 0xd0); /* BEQ forward */
+    code[8] = 0x00; code[9] = 0xe0; /* placeholder B */
+    assert(thumb1_codegen_patch_branch(code, 12, 8, 2, -1));
+    assert(code[8] == 0xfb && code[9] == 0xe7); /* B backward */
+    assert(!thumb1_codegen_patch_branch(code, 12, 2, 8, 14));
+    assert(!thumb1_codegen_patch_branch(code, 12, 3, 8, 0));
+    assert(!thumb1_codegen_patch_branch(code, 12, 2, 13, 0));
+    assert(!thumb1_codegen_patch_branch(code, 12, 12, 8, 0));
+    assert(!thumb1_codegen_patch_branch(code, 12, 2, 8, -2));
+    assert(code[2] == 0x01 && code[3] == 0xd0); /* failures don't mutate */
+
+    /* Deferred literal-pool placement aligns data and patches the load. */
+    {
+        uint8_t pool[16];
+        Thumb1LiteralFixup literal;
+        size_t used = 0;
+        memset(pool, 0xa5, sizeof(pool));
+        assert(thumb1_codegen_emit_literal_load(pool, sizeof(pool), &used,
+                                                 3, 0x89abcdefu, &literal));
+        assert(used == 2 && literal.instruction_offset == 0);
+        /* Pool resolution inserts a branch-around before the literal. */
+        assert(thumb1_codegen_resolve_literal_load(pool, sizeof(pool),
+                                                    &used, &literal));
+        assert(used == 8);
+        assert(pool[0] == 0x00 && pool[1] == 0x4b); /* ldr r3, [pc, #0] */
+        assert(pool[2] == 0x01 && pool[3] == 0xe0); /* branch over word */
+        assert(pool[4] == 0xef && pool[5] == 0xcd);
+        assert(pool[6] == 0xab && pool[7] == 0x89);
+        /* A stream ending at offset four needs a NOP after its branch. */
+        used = 4;
+        pool[2] = 0x00; pool[3] = 0x48;
+        assert(thumb1_codegen_emit_literal_load(pool, sizeof(pool), &used,
+                                                 0, 0x12345678u, &literal));
+        assert(thumb1_codegen_resolve_literal_load(pool, sizeof(pool),
+                                                    &used, &literal));
+        assert(used == 12 && pool[4] == 0x00 && pool[5] == 0x48);
+        assert(pool[6] == 0x01 && pool[7] == 0xe0);
+        /* Insufficient capacity leaves the entire destination unchanged. */
+        used = 0;
+        assert(thumb1_codegen_emit_literal_load(pool, sizeof(pool), &used,
+                                                 0, 0xfeedfaceu, &literal));
+        pool[2] = 0xa5; pool[3] = 0xa5;
+        assert(!thumb1_codegen_resolve_literal_load(pool, 7, &used,
+                                                     &literal));
+        assert(used == 2 && pool[0] == 0x00 && pool[1] == 0x48 &&
+               pool[2] == 0xa5 && pool[3] == 0xa5);
+    }
+
+    assert(thumb1_codegen_return_sum_imm8(code, sizeof(code), 5, 7) == 6);
+    assert(memcmp(code, return_sum, sizeof(return_sum)) == 0);
+    assert(thumb1_codegen_return_sum_imm8(code, 5, 5, 7) == 0);
+    assert(thumb1_codegen_return_sum_imm8(code, sizeof(code), 256, 7) == 0);
+    assert(thumb1_codegen_return_sum_imm8(code, sizeof(code), 5, 256) == 0);
+    return 0;
+}

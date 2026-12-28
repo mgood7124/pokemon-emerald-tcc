@@ -1,0 +1,11 @@
+/vendor/pokeemerald/
+/vendor/agbcc/
+/vendor/tcc/
+/vendor/mgba/
+/build/
+/.cache/
+*.gba
+*.elf
+*.map
+
+/work/

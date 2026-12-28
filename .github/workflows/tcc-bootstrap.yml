@@ -1,0 +1,181 @@
+name: Native TCC bootstrap
+
+on:
+  push:
+    paths:
+      - "vendor/tcc/**"
+      - "tests/test-thumb1-encode.c"
+      - "tests/test-thumb1-encode.sh"
+      - "tests/test-thumb1-codegen.c"
+      - "tests/test-arm-thumb-mode.sh"
+      - "tests/test-arm-thumb-reloc.c"
+      - "tests/test-thumb1-codegen.c"
+      - "scripts/bootstrap-tcc.sh"
+      - "scripts/verify-psp-artifact.py"
+      - "tests/test_psp_artifact.py"
+      - "tests/tcc-mips-encode.c"
+      - "tests/tcc-mips-reloc.c"
+      - "tests/tcc-mips-abi.c"
+      - "tests/tcc-mips-elf32.c"
+      - "tests/tcc-mips-psp-elf.c"
+      - "tests/tcc-mips-psp-link.c"
+      - "tests/test-mips-psp-link.sh"
+      - "tests/test-mips-psp-elf.sh"
+      - "tests/test-mips-psp-link.sh"
+      - "tests/tcc-mips-codegen.c"
+      - "tests/tcc-mips-frame.c"
+      - "tests/tcc-mips-call.c"
+      - "tests/tcc-mips-param.c"
+      - "tests/tcc-mips-return.c"
+      - "tests/test-mips-encode.sh"
+      - "scripts/psp-sdk-config.sh"
+      - "tests/test-psp-sdk-config.sh"
+      - "vendor/pspsdk/**"
+      - "scripts/build-tcc-arm.sh"
+      - "Makefile"
+      - ".github/workflows/tcc-bootstrap.yml"
+  pull_request:
+    paths:
+      - "tests/test-thumb1-encode.c"
+      - "tests/test-thumb1-encode.sh"
+      - "scripts/psp-sdk-config.sh"
+      - "tests/test-psp-sdk-config.sh"
+      - "vendor/pspsdk/**"
+      - "vendor/tcc/**"
+      - "scripts/bootstrap-tcc.sh"
+      - "tests/tcc-mips-encode.c"
+      - "tests/tcc-mips-reloc.c"
+      - "tests/tcc-mips-abi.c"
+      - "tests/tcc-mips-elf32.c"
+      - "tests/tcc-mips-psp-elf.c"
+      - "tests/test-mips-psp-elf.sh"
+      - "tests/tcc-mips-codegen.c"
+      - "tests/tcc-mips-frame.c"
+      - "tests/tcc-mips-param.c"
+      - "tests/test-mips-encode.sh"
+      - "Makefile"
+      - ".github/workflows/tcc-bootstrap.yml"
+
+# Keep only the newest run for each branch or pull request.
+# A push and its PR event use distinct refs; within each event stream,
+# newer commits cancel obsolete in-progress builds.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux-native-bootstrap:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        bootstrap_cc: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build native TCC with the host compiler
+        run: make tcc-bootstrap BOOTSTRAP_CC=${{ matrix.bootstrap_cc }}
+      - name: Test TCC C compilation, assembly, archive, and link
+        shell: bash
+        run: |
+          TCC=build/tcc-bootstrap/bin/tcc
+          printf '%s\n' 'void _start(void) {}' > build/tcc-smoke.c
+          "$TCC" -c build/tcc-smoke.c -o build/tcc-smoke.o
+          cat > build/tcc-asm-smoke.S <<'EOF'
+          .globl asm_probe
+          asm_probe:
+              ret
+          EOF
+          "$TCC" -c build/tcc-asm-smoke.S -o build/tcc-asm-smoke.o
+          "$TCC" -ar rcs build/libtcc-smoke.a build/tcc-smoke.o build/tcc-asm-smoke.o
+          "$TCC" -static -nostdlib -o build/tcc-smoke.elf build/tcc-smoke.o
+          test -s build/tcc-smoke.o
+          test -s build/tcc-asm-smoke.o
+          test -s build/libtcc-smoke.a
+          test -s build/tcc-smoke.elf
+          readelf -h build/tcc-smoke.elf
+
+  arm-target-backend:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        bootstrap_cc: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build ARM-target TCC driver through Makefile
+        run: make tcc-arm BOOTSTRAP_CC=${{ matrix.bootstrap_cc }}
+      - name: Compile ARMv4 C and assembly objects and statically link
+        shell: bash
+        run: |
+          TCC=build/tcc-arm/bin/tcc
+          cat > build/arm-smoke.c <<'EOF'
+          typedef unsigned int u32;
+          u32 add4(u32 a,u32 b,u32 c,u32 d) { return a+b+c+d; }
+          void _start(void) {}
+          EOF
+          "$TCC" -nostdinc -c build/arm-smoke.c -o build/arm-smoke.o
+          cat > build/arm-asm-smoke.S <<'EOF'
+          .text
+          .global arm_asm_probe
+          arm_asm_probe:
+              bx lr
+          EOF
+          "$TCC" -c build/arm-asm-smoke.S -o build/arm-asm-smoke.o
+          "$TCC" -static -nostdlib -o build/arm-smoke.elf build/arm-smoke.o build/arm-asm-smoke.o
+          readelf -h build/arm-smoke.o | grep -q 'Machine:.*ARM'
+          readelf -h build/arm-smoke.elf | grep -q 'Machine:.*ARM'
+      - name: Verify Thumb requests fail closed until code generation is integrated
+        run: sh ./tests/test-arm-thumb-mode.sh build/tcc-arm/bin/tcc
+
+  psp-artifact-format-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify PSP ELF and plain PRX format checks
+        run: python3 -m unittest discover -s tests -p 'test_psp_artifact.py' -v
+
+  psp-sdk-configuration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate SDK include and library discovery
+        run: sh ./tests/test-psp-sdk-config.sh
+
+  psp-mips-encoder-primitives:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        bootstrap_cc: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test MIPS32 Allegrex encoding primitives
+        env:
+          CC: ${{ matrix.bootstrap_cc }}
+        run: |
+          sh ./tests/test-mips-encode.sh
+          sh ./tests/test-mips-psp-elf.sh
+          sh ./tests/test-mips-psp-link.sh
+
+  thumb1-encoder-regression:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        test_cc: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run standalone Thumb-1 encoder tests
+        env:
+          CC: ${{ matrix.test_cc }}
+        run: make thumb1-test
+      - name: Configure and run Thumb-1 CTest integration
+        run: |
+          cmake -S vendor/tcc -B build/thumb1-ci \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DTCC_TARGET=X86_64 \
+            -DBUILD_TESTING=ON
+          cmake --build build/thumb1-ci --target test-thumb1-encode test-thumb1-codegen test-arm-thumb-reloc --parallel
+          ctest --test-dir build/thumb1-ci --output-on-failure -R "^(thumb1-(encode|codegen)|arm-thumb-reloc)$"
+
+

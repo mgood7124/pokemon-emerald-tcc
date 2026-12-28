@@ -1,0 +1,141 @@
+#include <assert.h>
+#include <stdint.h>
+#include "../vendor/tcc/libtcc/src/arm-thumb-reloc.h"
+
+int main(void)
+{
+    {
+        uint8_t veneer[12];
+        size_t entry = 99, n;
+        n = arm_thumb_emit_interworking_veneer(veneer, sizeof(veneer), 0, &entry);
+        assert(n == 8 && entry == 0);
+        assert(veneer[0] == 0x78 && veneer[1] == 0x47);
+        assert(veneer[2] == 0xc0 && veneer[3] == 0x46);
+        assert(veneer[4] == 0xfe && veneer[5] == 0xff &&
+               veneer[6] == 0xff && veneer[7] == 0xea);
+        n = arm_thumb_emit_interworking_veneer(veneer, sizeof(veneer), 2, &entry);
+        assert(n == 10 && entry == 2);
+        assert(veneer[0] == 0xc0 && veneer[1] == 0x46);
+        assert(veneer[2] == 0x78 && veneer[3] == 0x47);
+        {
+            uint32_t branch = 0;
+            assert(arm_thumb_interworking_branch24(8, &branch));
+            assert(branch == 0xea000000u);
+            assert(arm_thumb_interworking_branch24(12, &branch));
+            assert(branch == 0xea000001u);
+            assert(arm_thumb_interworking_branch24(-33554424, &branch));
+            assert(branch == 0xea800000u);
+            assert(!arm_thumb_interworking_branch24(10, &branch));
+            assert(arm_thumb_interworking_branch24(33554436, &branch));
+            assert(branch == 0xea7fffffu);
+            assert(!arm_thumb_interworking_branch24(-33554428, &branch));
+            assert(!arm_thumb_interworking_branch24(8, 0));
+            {
+                size_t veneer_entry = 99;
+                assert(arm_thumb_emit_interworking_veneer_to(veneer, sizeof(veneer),
+                       0, 0x1000, 0x100c, &veneer_entry) == 8);
+                assert(veneer_entry == 0);
+                assert(veneer[4] == 0x00 && veneer[5] == 0x00 &&
+                       veneer[6] == 0x00 && veneer[7] == 0xea);
+                assert(arm_thumb_emit_interworking_veneer_to(veneer, sizeof(veneer),
+                       2, 0x1002, 0x1010, &veneer_entry) == 10);
+                assert(veneer_entry == 2);
+                assert(veneer[6] == 0x00 && veneer[7] == 0x00 &&
+                       veneer[8] == 0x00 && veneer[9] == 0xea);
+                assert(!arm_thumb_emit_interworking_veneer_to(veneer, sizeof(veneer),
+                       0, 0x1000, 0x100a, &veneer_entry));
+            }
+        }
+        assert(arm_thumb_interworking_veneer_size(1) == 0);
+        assert(!arm_thumb_emit_interworking_veneer(veneer, 7, 0, &entry));
+        assert(!arm_thumb_emit_interworking_veneer(veneer, sizeof(veneer), 1, &entry));
+        assert(!arm_thumb_emit_interworking_veneer(veneer, sizeof(veneer), 0, 0));
+    }
+    uint16_t result = 0;
+    assert(arm_thumb_reloc_pc11(0xe000, 4, &result) && result == 0xe000);
+    assert(arm_thumb_reloc_pc11(0xe000, 2050, &result) && result == 0xe3ff);
+    assert(arm_thumb_reloc_pc11(0xe000, -2044, &result) && result == 0xe400);
+    assert(!arm_thumb_reloc_pc11(0xe000, 2052, &result));
+    assert(!arm_thumb_reloc_pc11(0xe000, -2046, &result));
+    assert(!arm_thumb_reloc_pc11(0xd000, 4, &result));
+    assert(!arm_thumb_reloc_pc11(0xe000, 5, &result));
+    assert(arm_thumb_reloc_pc9(0xd100, 4, &result) && result == 0xd100);
+    assert(arm_thumb_reloc_pc9(0xd000, 258, &result) && result == 0xd07f);
+    assert(arm_thumb_reloc_pc9(0xd000, -252, &result) && result == 0xd080);
+    assert(!arm_thumb_reloc_pc9(0xd000, 260, &result));
+    assert(!arm_thumb_reloc_pc9(0xd000, -254, &result));
+    assert(!arm_thumb_reloc_pc9(0xde00, 4, &result));
+    assert(!arm_thumb_reloc_pc9(0xe000, 4, &result));
+    assert(!arm_thumb_reloc_pc9(0xd000, 5, &result));
+    /* Exercise ELF S + A - P arithmetic, including Thumb PC+4. */
+    assert(arm_thumb_reloc_pc11_to(0xe000, 0x1004, 0x1000, &result));
+    assert(result == 0xe000);
+    assert(arm_thumb_reloc_pc11_to(0xe001, 0x1008, 0x1000, &result));
+    assert(result == 0xe003);
+    assert(arm_thumb_reloc_pc11_to(0xe7ff, 0x0ffc, 0x1000, &result));
+    assert(result == 0xe7fb);
+    assert(!arm_thumb_reloc_pc11_to(0xe000, 0x1005, 0x1000, &result));
+    /* Reject overflowing ELF address arithmetic and PC-bias underflow. */
+    assert(!arm_thumb_reloc_pc11_to(0xe000, INT64_MAX, -1, &result));
+    assert(!arm_thumb_reloc_pc11_to(0xe000, INT64_MIN, 1, &result));
+    assert(!arm_thumb_reloc_pc11(0xe000, INT64_MIN, &result));
+    assert(arm_thumb_reloc_pc9_to(0xd000, 0x1004, 0x1000, &result));
+    assert(result == 0xd000);
+    assert(arm_thumb_reloc_pc9_to(0xd001, 0x1008, 0x1000, &result));
+    assert(result == 0xd003);
+    assert(arm_thumb_reloc_pc9_to(0xd0ff, 0x0ffc, 0x1000, &result));
+    assert(result == 0xd0fb);
+    assert(!arm_thumb_reloc_pc9_to(0xde00, 0x1004, 0x1000, &result));
+    assert(!arm_thumb_reloc_pc9_to(0xd000, 0x1005, 0x1000, &result));
+    assert(!arm_thumb_reloc_pc9_to(0xd000, INT64_MAX, -1, &result));
+    assert(!arm_thumb_reloc_pc9(0xd000, INT64_MIN, &result));
+
+    {
+        uint16_t hi = 0xf000, lo = 0xf800, patched_hi = 0, patched_lo = 0;
+        assert(arm_thumb_reloc_bl22(hi, lo, 4, &patched_hi, &patched_lo));
+        assert(patched_hi == 0xf000 && patched_lo == 0xf800);
+        assert(arm_thumb_reloc_bl22(hi, lo, 4194306, &patched_hi, &patched_lo));
+        assert(patched_hi == 0xf3ff && patched_lo == 0xffff);
+        assert(arm_thumb_reloc_bl22(hi, lo, -4194300, &patched_hi, &patched_lo));
+        assert(patched_hi == 0xf400 && patched_lo == 0xf800);
+        assert(!arm_thumb_reloc_bl22(hi, lo, 4194308, &patched_hi, &patched_lo));
+        assert(!arm_thumb_reloc_bl22(hi, lo, -4194302, &patched_hi, &patched_lo));
+        assert(!arm_thumb_reloc_bl22(0xe000, lo, 4, &patched_hi, &patched_lo));
+        assert(!arm_thumb_reloc_bl22(hi, 0xe800, 4, &patched_hi, &patched_lo));
+        {
+            int64_t addend = 123;
+            assert(arm_thumb_reloc_bl22_addend(hi, lo, &addend) && addend == 0);
+            assert(arm_thumb_reloc_bl22_addend(0xf000, 0xffff, &addend));
+            assert(addend == 4094);
+            assert(arm_thumb_reloc_bl22_addend(0xf7ff, 0xf800, &addend));
+            assert(addend == -4096);
+            assert(arm_thumb_reloc_bl22_addend(0xf400, 0xf800, &addend));
+            assert(addend == -4194304);
+            assert(!arm_thumb_reloc_bl22_addend(0xe000, 0xf800, &addend));
+            assert(!arm_thumb_reloc_bl22_addend(0xf000, 0xe800, &addend));
+            assert(!arm_thumb_reloc_bl22_addend(0xf000, 0xf800, 0));
+        }
+        assert(!arm_thumb_reloc_bl22(hi, lo, 5, &patched_hi, &patched_lo));
+        /* End-to-end relocation arithmetic: S + A - P with the implicit
+           BL addend, including the architectural Thumb PC bias. */
+        assert(arm_thumb_reloc_bl22_to(hi, lo, 0x1004, 0x1000,
+                                       &patched_hi, &patched_lo));
+        assert(patched_hi == 0xf000 && patched_lo == 0xf800);
+        assert(arm_thumb_reloc_bl22_to(hi, lo, 0x1008, 0x1000,
+                                       &patched_hi, &patched_lo));
+        assert(patched_hi == 0xf000 && patched_lo == 0xf802);
+        assert(arm_thumb_reloc_bl22_to(hi, lo, 0x0ffc, 0x1000,
+                                       &patched_hi, &patched_lo));
+        assert(patched_hi == 0xf7ff && patched_lo == 0xfffc);
+        patched_hi = 0x1234; patched_lo = 0x5678;
+        assert(!arm_thumb_reloc_bl22_to(hi, lo, 0x1005, 0x1000,
+                                        &patched_hi, &patched_lo));
+        assert(patched_hi == 0x1234 && patched_lo == 0x5678);
+        assert(!arm_thumb_reloc_bl22_to(hi, lo, INT64_MAX, -1,
+                                        &patched_hi, &patched_lo));
+        assert(patched_hi == 0x1234 && patched_lo == 0x5678);
+        assert(!arm_thumb_reloc_bl22(hi, lo, INT64_MIN,
+                                     &patched_hi, &patched_lo));
+    }
+    return 0;
+}
