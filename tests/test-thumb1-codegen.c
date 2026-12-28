@@ -77,6 +77,24 @@ int main(void)
         assert(thumb1_codegen_return_compare_imm8(code, sizeof(code), 256, 0) == 0);
         assert(thumb1_codegen_return_compare_imm8(code, sizeof(code), 1, 14) == 0);
         assert(thumb1_codegen_return_compare_imm8(code, 11, 1, 0) == 0);
+
+        /* Every imm8 and every legal Thumb condition must lower exactly. */
+        {
+            unsigned imm, cond;
+            for (imm = 0; imm <= 255; ++imm) {
+                for (cond = 0; cond < 14; ++cond) {
+                    assert(thumb1_codegen_return_compare_imm8(
+                               code, sizeof(code), imm, cond) == 12);
+                    assert(code[0] == (uint8_t)imm && code[1] == 0x28);
+                    assert(code[2] == 0x01);
+                    assert(code[3] == (uint8_t)(0xd0u | (cond << 4)));
+                    assert(code[4] == 0x00 && code[5] == 0x20);
+                    assert(code[6] == 0x70 && code[7] == 0x47);
+                    assert(code[8] == 0x01 && code[9] == 0x20);
+                    assert(code[10] == 0x70 && code[11] == 0x47);
+                }
+            }
+        }
     }
     assert(thumb1_codegen_return_compare_args(code, 11, 0) == 0);
     assert(thumb1_codegen_return_equal_args(code, 12) == 12);
