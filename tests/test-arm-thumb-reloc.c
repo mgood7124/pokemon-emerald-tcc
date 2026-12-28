@@ -94,6 +94,21 @@ int main(void)
             assert(!arm_thumb_reloc_bl22_addend(0xf000, 0xf800, 0));
         }
         assert(!arm_thumb_reloc_bl22(hi, lo, 5, &patched_hi, &patched_lo));
+        /* End-to-end relocation arithmetic: S + A - P with the implicit
+           BL addend, including the architectural Thumb PC bias. */
+        assert(arm_thumb_reloc_bl22_to(hi, lo, 0x1004, 0x1000,
+                                       &patched_hi, &patched_lo));
+        assert(patched_hi == 0xf000 && patched_lo == 0xf800);
+        assert(arm_thumb_reloc_bl22_to(hi, lo, 0x1008, 0x1000,
+                                       &patched_hi, &patched_lo));
+        assert(patched_hi == 0xf000 && patched_lo == 0xf802);
+        assert(arm_thumb_reloc_bl22_to(hi, lo, 0x0ffc, 0x1000,
+                                       &patched_hi, &patched_lo));
+        assert(patched_hi == 0xf7ff && patched_lo == 0xffff);
+        patched_hi = 0x1234; patched_lo = 0x5678;
+        assert(!arm_thumb_reloc_bl22_to(hi, lo, 0x1005, 0x1000,
+                                        &patched_hi, &patched_lo));
+        assert(patched_hi == 0x1234 && patched_lo == 0x5678);
     }
     return 0;
 }

@@ -71,6 +71,23 @@ static inline int arm_thumb_reloc_bl22(uint16_t first, uint16_t second,
 }
 
 
+/* Apply an ARMv4T Thumb BL relocation from its implicit addend and
+   final target/place addresses. This keeps the addend decode, PC bias and
+   range validation in one independently testable operation. */
+static inline int arm_thumb_reloc_bl22_to(uint16_t first, uint16_t second,
+                                          int64_t target_address,
+                                          int64_t place_address,
+                                          uint16_t *patched_first,
+                                          uint16_t *patched_second)
+{
+    int64_t addend, displacement;
+    if (!arm_thumb_reloc_bl22_addend(first, second, &addend))
+        return 0;
+    displacement = addend + target_address - place_address;
+    return arm_thumb_reloc_bl22(first, second, displacement,
+                                patched_first, patched_second);
+}
+
 /* Emit a Thumb-to-ARM interworking call veneer. Align BX PC so that its
    architectural PC points at the following ARM instruction. Returns the
    number of bytes written, or zero for invalid alignment/capacity. */

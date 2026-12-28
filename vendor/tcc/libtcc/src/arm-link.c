@@ -261,9 +261,9 @@ void relocate(TCCState *s1, ElfW_Rel *rel, int type, unsigned char *ptr, addr_t 
                             entry_offset = (4u - (stub_offset & 3u)) & 3u;
                             stub_address = (int64_t)target_section->sh_addr +
                                            (int64_t)stub_offset + (int64_t)entry_offset;
-                            displacement = addend + stub_address - (int64_t)addr;
-                            if (!arm_thumb_reloc_bl22(hi, lo, displacement,
-                                                      &patched_hi, &patched_lo))
+                            if (!arm_thumb_reloc_bl22_to(hi, lo, stub_address,
+                                                         (int64_t)addr,
+                                                         &patched_hi, &patched_lo))
                                 tcc_error("ARMv4T Thumb BL veneer out of range at %x", addr);
                             write16le(ptr, patched_hi);
                             write16le(ptr + 2, patched_lo);
@@ -274,10 +274,9 @@ void relocate(TCCState *s1, ElfW_Rel *rel, int type, unsigned char *ptr, addr_t 
                                 tcc_error("cannot emit ARMv4T interworking veneer at %x", addr);
                             return;
                         }
-                        displacement = addend +
-                            (int64_t)(val & ~(addr_t)1) - (int64_t)addr;
-                        if (!arm_thumb_reloc_bl22(hi, lo, displacement,
-                                                  &patched_hi, &patched_lo))
+                        if (!arm_thumb_reloc_bl22_to(hi, lo,
+                                (int64_t)(val & ~(addr_t)1), (int64_t)addr,
+                                &patched_hi, &patched_lo))
                             tcc_error("ARMv4T Thumb BL out of range at %x", addr);
                         write16le(ptr, patched_hi);
                         write16le(ptr + 2, patched_lo);
