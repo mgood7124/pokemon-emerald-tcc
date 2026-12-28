@@ -74,7 +74,12 @@ It also has label binding plus deferred forward/backward
    conditional and unconditional branch fixups, plus two-halfword ARMv4T BL call fixups; these are still not wired
    into `arm-gen.c` or the compiler's branch-list representation. Existing
    ARM linker support for some Thumb relocations does not make compiler
-   output Thumb-capable.
+   output Thumb-capable. The legacy ARMv4T `R_ARM_THM_PC22` path now creates
+   a Thumb-to-ARM call veneer for defined ARM-state targets (`BX PC; NOP;
+   B target`). The original Thumb BL establishes a Thumb return address in
+   LR, allowing the ARM callee to return through `BX LR`. This is call-only:
+   ARMv4T has no BLX instruction, and a plain Thumb branch cannot safely
+   enter ARM state.
 5. Add end-to-end C compilation tests that inspect ELF attributes, symbol
    state bits, and disassembly, then run representative output in an ARMv4T
    emulator.
