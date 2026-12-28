@@ -347,11 +347,15 @@ int thumb1_codegen_resolve_literal_load(uint8_t *code, size_t capacity,
                                         const Thumb1LiteralFixup *fixup)
 {
     size_t old_size, padding, literal_offset, pc;
-    uint16_t nop;
+    uint16_t nop, instruction;
     if (!code || !code_size || !fixup || (*code_size & 1u) ||
         *code_size > capacity || fixup->instruction_offset > *code_size ||
         *code_size - fixup->instruction_offset < 2 ||
         fixup->instruction_offset > SIZE_MAX - 4)
+        return 0;
+    instruction = (uint16_t)(code[fixup->instruction_offset] |
+                    ((uint16_t)code[fixup->instruction_offset + 1] << 8));
+    if ((instruction & 0xf800u) != 0x4800u)
         return 0;
     old_size = *code_size;
     padding = old_size & 2u ? 2u : 0u;
