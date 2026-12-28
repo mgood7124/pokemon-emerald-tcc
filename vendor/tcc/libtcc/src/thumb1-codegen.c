@@ -370,30 +370,35 @@ int thumb1_codegen_emit_framed_call(uint8_t *code, size_t capacity,
                                     unsigned local_bytes,
                                     Thumb1CallFixup *fixup)
 {
-    size_t start, prologue, epilogue, call_size;
+    uint8_t prologue_code[4], epilogue_code[4];
+    size_t start, prologue, epilogue, call_size, i;
     if (!code || !code_size || !fixup || (*code_size & 1u) ||
         *code_size > capacity)
         return 0;
     start = *code_size;
-    if (capacity - start < 8)
-        return 0;
-    prologue = thumb1_codegen_prologue(code + start, capacity - start,
+
+    /*
+     * Validate both frame halves before touching the caller's buffer. A
+     * short buffer must not leave a prologue or BL placeholder behind.
+     */
+    prologue = thumb1_codegen_prologue(prologue_code, sizeof(prologue_code),
                                        saved_regs, local_bytes);
-    if (!prologue)
+    epilogue = thumb1_codegen_epilogue(epilogue_code, sizeof(epilogue_code),
+                                       saved_regs, local_bytes);
+    if (!prologue || !epilogue ||
+        capacity - start < prologue + 4 + epilogue)
         return 0;
+
+    for (i = 0; i < prologue; ++i)
+        code[start + i] = prologue_code[i];
     *code_size = start + prologue;
     if (!thumb1_codegen_emit_call(code, capacity, code_size, fixup)) {
         *code_size = start;
         return 0;
     }
     call_size = *code_size;
-    epilogue = thumb1_codegen_epilogue(code + call_size,
-                                       capacity - call_size,
-                                       saved_regs, local_bytes);
-    if (!epilogue) {
-        *code_size = start;
-        return 0;
-    }
+    for (i = 0; i < epilogue; ++i)
+        code[call_size + i] = epilogue_code[i];
     *code_size = call_size + epilogue;
     return 1;
 }

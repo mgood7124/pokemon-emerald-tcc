@@ -190,6 +190,16 @@ int main(void)
         Thumb1CallFixup call;
         size_t used = 0;
         thumb1_codegen_label_init(&callee);
+        memset(code, 0xa5, sizeof(code));
+        call.instruction_offset = 99;
+        assert(!thumb1_codegen_emit_framed_call(code, 11, &used,
+                                                0x30, 4, &call));
+        assert(used == 0 && call.instruction_offset == 99);
+        {
+            size_t i;
+            for (i = 0; i < sizeof(code); ++i)
+                assert(code[i] == 0xa5);
+        }
         assert(thumb1_codegen_emit_framed_call(code, sizeof(code), &used,
                                                0x30, 4, &call));
         assert(used == 12 && call.instruction_offset == 4);
