@@ -39,7 +39,7 @@ int main(void)
             assert(arm_thumb_reloc_bl22_addend(0xf000, 0xffff, &addend));
             assert(addend == 4094);
             assert(arm_thumb_reloc_bl22_addend(0xf7ff, 0xf800, &addend));
-            assert(addend == -4194304);
+            assert(addend == -4096);
             assert(arm_thumb_reloc_bl22_addend(0xf400, 0xf800, &addend));
             assert(addend == -4194304);
             assert(!arm_thumb_reloc_bl22_addend(0xe000, 0xf800, &addend));
