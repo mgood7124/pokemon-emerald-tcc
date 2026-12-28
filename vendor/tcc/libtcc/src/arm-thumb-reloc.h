@@ -30,7 +30,8 @@ static inline int arm_thumb_reloc_pc11(uint16_t instruction,
 {
     int64_t pc_relative;
     if (!result || (instruction & 0xf800u) != 0xe000u) return 0;
-    if (displacement < INT64_MIN + 4) return 0;\n    if (displacement < INT64_MIN + 4) return 0;\n    pc_relative = displacement - 4;
+    if (displacement < INT64_MIN + 4) return 0;
+    pc_relative = displacement - 4;
     if ((pc_relative & 1) || pc_relative < -2048 || pc_relative > 2046) return 0;
     *result = (uint16_t)((instruction & 0xf800u) |
                          (((uint16_t)(pc_relative >> 1)) & 0x07ffu));
