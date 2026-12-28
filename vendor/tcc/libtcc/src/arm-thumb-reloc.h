@@ -67,9 +67,13 @@ static inline int arm_thumb_reloc_pc11_to(uint16_t instruction,
     if (addend & 0x0400)
         addend -= 0x0800;
     addend *= 2;
-    return arm_thumb_reloc_pc11(instruction,
-                                addend + target_address - place_address,
-                                result);
+    {
+        int64_t displacement;
+        if (!arm_thumb_reloc_displacement(addend, target_address,
+                                          place_address, &displacement))
+            return 0;
+        return arm_thumb_reloc_pc11(instruction, displacement, result);
+    }
 }
 
 static inline int arm_thumb_reloc_pc9_to(uint16_t instruction,
@@ -88,9 +92,13 @@ static inline int arm_thumb_reloc_pc9_to(uint16_t instruction,
     if (addend & 0x0080)
         addend -= 0x0100;
     addend *= 2;
-    return arm_thumb_reloc_pc9(instruction,
-                               addend + target_address - place_address,
-                               result);
+    {
+        int64_t displacement;
+        if (!arm_thumb_reloc_displacement(addend, target_address,
+                                          place_address, &displacement))
+            return 0;
+        return arm_thumb_reloc_pc9(instruction, displacement, result);
+    }
 }
 
 /* Decode the implicit signed ARMv4T Thumb BL addend (A). The two
@@ -146,7 +154,9 @@ static inline int arm_thumb_reloc_bl22_to(uint16_t first, uint16_t second,
     int64_t addend, displacement;
     if (!arm_thumb_reloc_bl22_addend(first, second, &addend))
         return 0;
-    displacement = addend + target_address - place_address;
+    if (!arm_thumb_reloc_displacement(addend, target_address,
+                                      place_address, &displacement))
+        return 0;
     return arm_thumb_reloc_bl22(first, second, displacement,
                                 patched_first, patched_second);
 }
