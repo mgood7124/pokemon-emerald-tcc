@@ -62,6 +62,21 @@ int main(void)
     assert(thumb1_codegen_return_compare_args(code, sizeof(code), 10) == 12);
     assert(code[2] == 0x01 && code[3] == 0xda); /* BGE */
     assert(thumb1_codegen_return_compare_args(code, sizeof(code), 14) == 0);
+    /* All fourteen legal condition codes use the expected branch opcode. */
+    {
+        unsigned condition;
+        for (condition = 0; condition < 14; ++condition) {
+            assert(thumb1_codegen_return_compare_args(
+                       code, sizeof(code), condition) == 12);
+            assert(code[0] == 0x88 && code[1] == 0x42); /* cmp r0, r1 */
+            assert(code[2] == 0x01);
+            assert(code[3] == (uint8_t)(0xd0u | (condition << 4)));
+            assert(code[4] == 0x00 && code[5] == 0x20);
+            assert(code[6] == 0x70 && code[7] == 0x47);
+            assert(code[8] == 0x01 && code[9] == 0x20);
+            assert(code[10] == 0x70 && code[11] == 0x47);
+        }
+    }
     {
         const uint8_t compare_imm[] = {
             0x2a, 0x28, /* cmp r0, #42 */
