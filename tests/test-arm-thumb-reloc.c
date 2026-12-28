@@ -26,7 +26,8 @@ int main(void)
             assert(arm_thumb_interworking_branch24(-33554424, &branch));
             assert(branch == 0xea800000u);
             assert(!arm_thumb_interworking_branch24(10, &branch));
-            assert(!arm_thumb_interworking_branch24(33554432, &branch));
+            assert(arm_thumb_interworking_branch24(33554436, &branch));
+            assert(branch == 0xea7fffffu);
             assert(!arm_thumb_interworking_branch24(-33554428, &branch));
             assert(!arm_thumb_interworking_branch24(8, 0));
         }
