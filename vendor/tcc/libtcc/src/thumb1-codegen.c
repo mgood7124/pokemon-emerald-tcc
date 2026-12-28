@@ -450,35 +450,39 @@ int thumb1_codegen_emit_framed_call(uint8_t *code, size_t capacity,
                                     unsigned local_bytes,
                                     Thumb1CallFixup *fixup)
 {
-    uint8_t prologue_code[4], epilogue_code[4];
-    size_t start, prologue, epilogue, call_size, i;
+    uint16_t push, pop;
+    unsigned frame;
+    size_t start, adjustments, prologue, epilogue, call_size;
     if (!code || !code_size || !fixup || (*code_size & 1u) ||
-        *code_size > capacity)
+        *code_size > capacity ||
+        !thumb1_frame_size(saved_regs, local_bytes, &frame) ||
+        !thumb1_push(&push, saved_regs, 1) ||
+        !thumb1_pop(&pop, saved_regs, 1))
         return 0;
     start = *code_size;
-
-    /*
-     * Validate both frame halves before touching the caller's buffer. A
-     * short buffer must not leave a prologue or BL placeholder behind.
-     */
-    prologue = thumb1_codegen_prologue(prologue_code, sizeof(prologue_code),
-                                       saved_regs, local_bytes);
-    epilogue = thumb1_codegen_epilogue(epilogue_code, sizeof(epilogue_code),
-                                       saved_regs, local_bytes);
-    if (!prologue || !epilogue ||
-        capacity - start < prologue + 4 + epilogue)
+    adjustments = thumb1_sp_adjust_count(frame);
+    if (adjustments > (SIZE_MAX - 2u) / 2u) return 0;
+    prologue = 2u + adjustments * 2u;
+    epilogue = prologue;
+    if (prologue > SIZE_MAX - 4u - epilogue ||
+        capacity - start < prologue + 4u + epilogue)
         return 0;
 
-    for (i = 0; i < prologue; ++i)
-        code[start + i] = prologue_code[i];
+    /*
+     * All validation and capacity checks are complete. Emit the frame
+     * directly into the destination so large frames need no fixed scratch
+     * arrays and a short buffer remains an atomic failure.
+     */
+    (void)thumb1_codegen_prologue(code + start, capacity - start,
+                                  saved_regs, local_bytes);
     *code_size = start + prologue;
     if (!thumb1_codegen_emit_call(code, capacity, code_size, fixup)) {
         *code_size = start;
         return 0;
     }
     call_size = *code_size;
-    for (i = 0; i < epilogue; ++i)
-        code[call_size + i] = epilogue_code[i];
+    (void)thumb1_codegen_epilogue(code + call_size, capacity - call_size,
+                                  saved_regs, local_bytes);
     *code_size = call_size + epilogue;
     return 1;
 }

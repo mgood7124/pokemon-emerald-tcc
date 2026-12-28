@@ -234,6 +234,24 @@ int main(void)
         assert(!thumb1_codegen_emit_framed_call(code, sizeof(code), &used,
                                                 0, 509, &call));
     }
+    /* Framed calls compose multi-instruction stack adjustments too. */
+    {
+        uint8_t large[32];
+        Thumb1CallFixup call;
+        size_t used = 0;
+        memset(large, 0, sizeof(large));
+        assert(thumb1_codegen_emit_framed_call(large, sizeof(large), &used,
+                                               0, 600, &call));
+        assert(used == 16 && call.instruction_offset == 6);
+        assert(large[0] == 0x00 && large[1] == 0xb5); /* push {lr} */
+        assert(large[2] == 0x7f && large[3] == 0xb0); /* sub sp, #508 */
+        assert(large[4] == 0x18 && large[5] == 0xb0); /* sub sp, #96 */
+        assert(large[6] == 0x00 && large[7] == 0xf0); /* BL */
+        assert(large[8] == 0x00 && large[9] == 0xf8);
+        assert(large[10] == 0x18 && large[11] == 0xb0); /* add sp, #96 */
+        assert(large[12] == 0x7f && large[13] == 0xb0); /* add sp, #508 */
+        assert(large[14] == 0x00 && large[15] == 0xbd); /* pop {pc} */
+    }
 
     /* PC-relative literal/ADR fixups use Align(instruction + 4, 4). */
     memset(code, 0, sizeof(code));
