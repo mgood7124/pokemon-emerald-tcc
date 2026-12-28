@@ -310,15 +310,13 @@ int main(void)
         assert(thumb1_codegen_emit_literal_load(pool, sizeof(pool), &used,
                                                  3, 0x89abcdefu, &literal));
         assert(used == 2 && literal.instruction_offset == 0);
-        /* Two intervening bytes make the pool require a NOP alignment slot. */
-        pool[2] = 0xc0; pool[3] = 0x46;
-        used = 4;
+        /* The 2-byte stream end requires a NOP before the aligned pool. */
         assert(thumb1_codegen_resolve_literal_load(pool, sizeof(pool),
                                                     &used, &literal));
         assert(used == 8);
-        assert(pool[0] == 0x01 && pool[1] == 0x4b); /* ldr r3, [pc, #4] */
-        assert(pool[4] == 0xc0 && pool[5] == 0x46); /* alignment NOP */
-        assert(pool[6] == 0xef && pool[7] == 0xcd);
+        assert(pool[0] == 0x00 && pool[1] == 0x4b); /* ldr r3, [pc, #0] */
+        assert(pool[2] == 0xc0 && pool[3] == 0x46); /* alignment NOP */
+        assert(pool[4] == 0xef && pool[5] == 0xcd);
         /* No room for the word: length and bytes remain untouched. */
         used = 2;
         pool[0] = 0x00; pool[1] = 0x48;
