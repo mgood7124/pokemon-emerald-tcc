@@ -51,7 +51,11 @@ The next stages are:
 3. Add Thumb-1 lowering for general arithmetic, comparisons, memory accesses,
    calls, and compiler-generated helper calls.
 4. Add literal pools, ELF Thumb symbol tagging, and relocation tests.
-   The codegen layer now has label binding plus deferred forward/backward
+   The codegen layer now includes an AAPCS-aligned non-leaf call-wrapper
+primitive (`PUSH {r4,lr}; BL target; POP {r4,pc}`), preserving the link
+register and the callee-saved r4 while keeping the stack 8-byte aligned at
+the call. Its BL is resolved through the same deferred call-fixup API.
+It also has label binding plus deferred forward/backward
    conditional and unconditional branch fixups, plus two-halfword ARMv4T BL call fixups; these are still not wired
    into `arm-gen.c` or the compiler's branch-list representation. Existing
    ARM linker support for some Thumb relocations does not make compiler

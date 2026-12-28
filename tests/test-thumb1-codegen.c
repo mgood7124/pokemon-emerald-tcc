@@ -165,6 +165,25 @@ int main(void)
         assert(!thumb1_codegen_emit_call(code, 12, &used, &backward_call));
     }
 
+    /* A non-leaf wrapper preserves LR and maintains 8-byte call alignment. */
+    {
+        Thumb1Label callee;
+        Thumb1CallFixup call;
+        size_t used = 0;
+        thumb1_codegen_label_init(&callee);
+        assert(thumb1_codegen_emit_call_wrapper(code, sizeof(code), &used, &call));
+        assert(used == 8 && call.instruction_offset == 2);
+        assert(code[0] == 0x10 && code[1] == 0xb5); /* push {r4,lr} */
+        assert(code[2] == 0x00 && code[3] == 0xf0);
+        assert(code[4] == 0x00 && code[5] == 0xf8); /* placeholder BL */
+        assert(code[6] == 0x10 && code[7] == 0xbd); /* pop {r4,pc} */
+        assert(thumb1_codegen_bind_label(&callee, 8, sizeof(code)));
+        assert(thumb1_codegen_resolve_call(code, used, &call, &callee));
+        assert(code[2] == 0x00 && code[3] == 0xf0);
+        assert(code[4] == 0x00 && code[5] == 0xf8);
+        assert(!thumb1_codegen_emit_call_wrapper(code, 7, &used, &call));
+    }
+
     /* Label fixups: offsets are relative to the start of the code buffer. */
     memset(code, 0, sizeof(code));
     code[2] = 0x00; code[3] = 0xd0; /* placeholder BEQ */

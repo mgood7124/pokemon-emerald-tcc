@@ -98,6 +98,12 @@ int thumb1_codegen_resolve_call(uint8_t *code, size_t code_size,
                                 const Thumb1CallFixup *fixup,
                                 const Thumb1Label *label);
 
+/* Emit an AAPCS-aligned wrapper: save r4/LR, BL callee, restore r4/PC.
+   The call fixup can be resolved after the callee's label is bound. */
+int thumb1_codegen_emit_call_wrapper(uint8_t *code, size_t capacity,
+                                     size_t *code_size,
+                                     Thumb1CallFixup *fixup);
+
 /* Emit ADD, SUB, AND, EOR, ORR, MUL or BIC on AAPCS arguments r0/r1. */
 size_t thumb1_codegen_return_binary_args(uint8_t *out, size_t capacity,
                                          unsigned operation);

@@ -332,6 +332,34 @@ int thumb1_codegen_emit_call(uint8_t *code, size_t capacity, size_t *code_size,
     return 1;
 }
 
+/*
+ * Emit a small non-leaf AAPCS wrapper. Saving r4 together with LR keeps
+ * SP 8-byte aligned at the call site; r4 is restored and r0 (the callee's
+ * return value) is left untouched.
+ */
+int thumb1_codegen_emit_call_wrapper(uint8_t *code, size_t capacity,
+                                     size_t *code_size,
+                                     Thumb1CallFixup *fixup)
+{
+    uint16_t push, pop;
+    size_t start;
+    if (!code || !code_size || !fixup || (*code_size & 1u) ||
+        *code_size > capacity || capacity - *code_size < 8 ||
+        !thumb1_push(&push, 1u << 4, 1) ||
+        !thumb1_pop(&pop, 1u << 4, 1))
+        return 0;
+    start = *code_size;
+    thumb1_write16(code + start, push);
+    *code_size = start + 2;
+    if (!thumb1_codegen_emit_call(code, capacity, code_size, fixup)) {
+        *code_size = start;
+        return 0;
+    }
+    thumb1_write16(code + *code_size, pop);
+    *code_size += 2;
+    return 1;
+}
+
 /* Resolve a BL using target - (instruction address + 4), as ARMv4T requires. */
 int thumb1_codegen_resolve_call(uint8_t *code, size_t code_size,
                                 const Thumb1CallFixup *fixup,
