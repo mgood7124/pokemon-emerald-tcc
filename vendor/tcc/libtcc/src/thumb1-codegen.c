@@ -784,6 +784,36 @@ size_t thumb1_codegen_return_local_word_arg(uint8_t *out, size_t capacity)
     return used + epilogue;
 }
 
+/*
+ * A slightly richer local-variable lowering example: two incoming AAPCS
+ * arguments are spilled to distinct stack slots, reloaded, and added.
+ */
+size_t thumb1_codegen_return_local_sum_args(uint8_t *out, size_t capacity)
+{
+    size_t used, prologue, epilogue;
+    uint16_t add;
+    if (!out || capacity < 24)
+        return 0;
+    prologue = thumb1_codegen_prologue(out, capacity, 0, 8);
+    if (prologue != 4)
+        return 0;
+    used = prologue;
+    if (!thumb1_codegen_emit_sp_word_access(out, capacity, &used, 0, 0, 0) ||
+        !thumb1_codegen_emit_sp_word_access(out, capacity, &used, 0, 1, 4) ||
+        !thumb1_codegen_emit_sp_word_access(out, capacity, &used, 1, 0, 0) ||
+        !thumb1_codegen_emit_sp_word_access(out, capacity, &used, 1, 1, 4) ||
+        !thumb1_add_sub_reg(&add, 0, 0, 1, 0, 0))
+        return 0;
+    if (capacity - used < 2)
+        return 0;
+    thumb1_write16(out + used, add);
+    used += 2;
+    epilogue = thumb1_codegen_epilogue(out + used, capacity - used, 0, 8);
+    if (epilogue != 4)
+        return 0;
+    return used + epilogue;
+}
+
 /* Emit (r0 == r1) ? 1 : 0. */
 size_t thumb1_codegen_return_equal_args(uint8_t *out, size_t capacity)
 {

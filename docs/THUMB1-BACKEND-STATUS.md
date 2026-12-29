@@ -100,3 +100,9 @@ returns it while restoring LR and SP. Exact instruction bytes and short-buffer
 rejection are covered by the codegen tests. This is a useful integration seam
 for local-variable lowering, but remains a standalone emitter rather than a
 C-compiler backend path.
+
+A second composition now spills both AAPCS integer arguments into distinct
+stack-local slots, reloads them into r0/r1, adds them, and returns the result
+(thumb1_codegen_return_local_sum_args). Tests assert the exact 24-byte
+Thumb-1 sequence, including 8-byte stack alignment and the alignment padding
+required by the two-word local frame.

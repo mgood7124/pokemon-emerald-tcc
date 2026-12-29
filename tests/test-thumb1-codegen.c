@@ -561,5 +561,26 @@ int main(void)
         assert(local_code[0] == 0x00 && local_code[1] == 0xb5);
     }
 
+    /* Two independent stack locals are spilled, reloaded and added. */
+    {
+        const uint8_t expected[] = {
+            0x00, 0xb5, /* push {lr} */
+            0x83, 0xb0, /* sub sp, #12 (8 local bytes + alignment pad) */
+            0x00, 0x90, /* str r0, [sp, #0] */
+            0x01, 0x91, /* str r1, [sp, #4] */
+            0x00, 0x98, /* ldr r0, [sp, #0] */
+            0x01, 0x99, /* ldr r1, [sp, #4] */
+            0x08, 0x18, /* adds r0, r1 */
+            0x03, 0xb0, /* add sp, #12 */
+            0x00, 0xbd  /* pop {pc} */
+        };
+        uint8_t local_code[24];
+        memset(local_code, 0xcc, sizeof(local_code));
+        assert(thumb1_codegen_return_local_sum_args(local_code,
+                                                     sizeof(local_code)) == sizeof(expected));
+        assert(memcmp(local_code, expected, sizeof(expected)) == 0);
+        assert(thumb1_codegen_return_local_sum_args(local_code, 23) == 0);
+    }
+
     return 0;
 }
