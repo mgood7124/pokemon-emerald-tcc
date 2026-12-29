@@ -166,6 +166,8 @@ int main(void)
         assert(!arm_thumb_veneer_section_contains(UINT64_MAX - 3, 16,
                                                    UINT64_MAX - 1, 4));
         assert(arm_thumb_veneer_section_contains(0, SIZE_MAX, 0, 0));
+        assert(arm_thumb_veneer_section_contains(0x2000, 4, 0x2004, 0));
+        assert(!arm_thumb_veneer_section_contains(0x2000, 4, 0x2004, 1));
     }
     /* Exhaustively exercise every signed immediate in both ARMv4T
        16-bit branch relocation formats. */

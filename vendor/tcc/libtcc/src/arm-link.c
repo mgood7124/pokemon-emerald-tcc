@@ -258,10 +258,8 @@ void relocate(TCCState *s1, ElfW_Rel *rel, int type, unsigned char *ptr, addr_t 
                             for (section_index = 1; section_index < s1->nb_sections;
                                  ++section_index) {
                                 Section *candidate = s1->sections[section_index];
-                                addr_t offset;
                                 if (!candidate || addr < candidate->sh_addr)
                                     continue;
-                                offset = addr - candidate->sh_addr;
                                 if (arm_thumb_veneer_section_contains(
                                         (uint64_t)candidate->sh_addr,
                                         candidate->data_offset,
