@@ -542,5 +542,24 @@ int main(void)
         assert(used == 4 && locals[4] == 0xa5);
     }
 
+    /* A complete stack-local round trip uses frame and SP access emitters. */
+    {
+        const uint8_t local_round_trip[] = {
+            0x00, 0xb5, /* push {lr} */
+            0x81, 0xb0, /* sub sp, #4 */
+            0x00, 0x90, /* str r0, [sp, #0] */
+            0x00, 0x98, /* ldr r0, [sp, #0] */
+            0x01, 0xb0, /* add sp, #4 */
+            0x00, 0xbd  /* pop {pc} */
+        };
+        uint8_t local_code[16];
+        memset(local_code, 0xcc, sizeof(local_code));
+        assert(thumb1_codegen_return_local_word_arg(local_code,
+                                                     sizeof(local_code)) == sizeof(local_round_trip));
+        assert(memcmp(local_code, local_round_trip, sizeof(local_round_trip)) == 0);
+        assert(thumb1_codegen_return_local_word_arg(local_code, 11) == 0);
+        assert(local_code[0] == 0x00 && local_code[1] == 0xb5);
+    }
+
     return 0;
 }

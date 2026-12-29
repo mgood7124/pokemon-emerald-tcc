@@ -761,6 +761,29 @@ int thumb1_codegen_resolve_call(uint8_t *code, size_t code_size,
     return 1;
 }
 
+/*
+ * Exercise the compiler-facing local-variable pieces together. The single
+ * word slot is kept 8-byte aligned at function entry/call boundaries by the
+ * standard frame helpers; r0 is stored and reloaded before returning.
+ */
+size_t thumb1_codegen_return_local_word_arg(uint8_t *out, size_t capacity)
+{
+    size_t prologue, epilogue, used;
+    if (!out || capacity < 12)
+        return 0;
+    prologue = thumb1_codegen_prologue(out, capacity, 0, 4);
+    if (prologue != 4)
+        return 0;
+    used = prologue;
+    if (!thumb1_codegen_emit_sp_word_access(out, capacity, &used, 0, 0, 0) ||
+        !thumb1_codegen_emit_sp_word_access(out, capacity, &used, 1, 0, 0))
+        return 0;
+    epilogue = thumb1_codegen_epilogue(out + used, capacity - used, 0, 4);
+    if (epilogue != 4)
+        return 0;
+    return used + epilogue;
+}
+
 /* Emit (r0 == r1) ? 1 : 0. */
 size_t thumb1_codegen_return_equal_args(uint8_t *out, size_t capacity)
 {

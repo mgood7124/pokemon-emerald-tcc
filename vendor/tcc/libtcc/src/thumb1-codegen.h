@@ -155,6 +155,10 @@ int thumb1_codegen_emit_sp_word_access(uint8_t *code, size_t capacity,
                                        size_t *code_size, int load,
                                        unsigned rd, unsigned byte_offset);
 
+/* Emit a stack-local round trip: save argument r0 to [sp], reload it,
+   restore the frame, and return the value in r0. */
+size_t thumb1_codegen_return_local_word_arg(uint8_t *out, size_t capacity);
+
 /* Emit ADD, SUB, AND, EOR, ORR, MUL or BIC on AAPCS arguments r0/r1. */
 size_t thumb1_codegen_return_binary_args(uint8_t *out, size_t capacity,
                                          unsigned operation);

@@ -92,3 +92,11 @@ generation with `-mthumb` fails with a specific diagnostic instead of
 silently emitting ARM-state instructions under a Thumb request. This is a
 safety guard, not a claim that the C backend is Thumb-capable. `-marm`
 selects the existing ARM-state backend.
+
+The codegen layer now composes the frame and SP-relative access primitives
+into a complete stack-local round-trip leaf (thumb1_codegen_return_local_word_arg):
+it saves the incoming r0 argument to a four-byte local slot, reloads it, and
+returns it while restoring LR and SP. Exact instruction bytes and short-buffer
+rejection are covered by the codegen tests. This is a useful integration seam
+for local-variable lowering, but remains a standalone emitter rather than a
+C-compiler backend path.
