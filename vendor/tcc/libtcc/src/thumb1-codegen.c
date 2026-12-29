@@ -386,29 +386,6 @@ int thumb1_codegen_emit_literal_load(uint8_t *code, size_t capacity,
  * any load cannot reach its entry, the operation fails without changing
  * the emitted stream. Callers can then flush a smaller pool earlier.
  */
-/* Return the first-use-order pool slot for fixups[index]. */
-static size_t thumb1_literal_pool_ordinal(const Thumb1LiteralFixup *fixups,
-                                          size_t index)
-{
-    size_t first = index, i, j, ordinal = 0;
-    for (i = 0; i < index; ++i)
-        if (fixups[i].value == fixups[index].value) {
-            first = i;
-            break;
-        }
-    for (i = 0; i < first; ++i) {
-        int seen = 0;
-        for (j = 0; j < i; ++j)
-            if (fixups[j].value == fixups[i].value) {
-                seen = 1;
-                break;
-            }
-        if (!seen)
-            ++ordinal;
-    }
-    return ordinal;
-}
-
 int thumb1_codegen_resolve_literal_pool(uint8_t *code, size_t capacity,
                                         size_t *code_size,
                                         const Thumb1LiteralFixup *fixups,
@@ -465,27 +442,46 @@ int thumb1_codegen_resolve_literal_pool(uint8_t *code, size_t capacity,
         (padding && !thumb1_nop(&nop)))
         return 0;
 
-    /* Validate every PC-relative reference before the first write. */
+    /*
+     * Visit each unique value in first-use order and validate every load
+     * that references it. This avoids recomputing a pool ordinal separately
+     * for every fixup (cubic worst-case work) while requiring no allocation.
+     */
+    ordinal = 0;
     for (i = 0; i < fixup_count; ++i) {
-        ordinal = thumb1_literal_pool_ordinal(fixups, i);
+        int seen = 0;
+        for (j = 0; j < i; ++j) {
+            if (fixups[j].value == fixups[i].value) {
+                seen = 1;
+                break;
+            }
+        }
+        if (seen)
+            continue;
         literal_offset = pool_offset + ordinal * 4u;
-        pc = (fixups[i].instruction_offset + 4u) & ~(size_t)3u;
-        if (literal_offset < pc || literal_offset - pc > 1020u)
-            return 0;
+        for (j = i; j < fixup_count; ++j) {
+            if (fixups[j].value == fixups[i].value) {
+                pc = (fixups[j].instruction_offset + 4u) & ~(size_t)3u;
+                if (literal_offset < pc || literal_offset - pc > 1020u)
+                    return 0;
+            }
+        }
+        ++ordinal;
     }
 
-    /* All checks have passed: append branch, alignment, unique words. */
+    /* All checks have passed: append branch, alignment, and unique words. */
     thumb1_write16(code + old_size, branch);
     if (padding)
         thumb1_write16(code + old_size + 2u, nop);
     ordinal = 0;
     for (i = 0; i < fixup_count; ++i) {
         int seen = 0;
-        for (j = 0; j < i; ++j)
+        for (j = 0; j < i; ++j) {
             if (fixups[j].value == fixups[i].value) {
                 seen = 1;
                 break;
             }
+        }
         if (seen)
             continue;
         literal_offset = pool_offset + ordinal * 4u;
@@ -493,14 +489,13 @@ int thumb1_codegen_resolve_literal_pool(uint8_t *code, size_t capacity,
         code[literal_offset + 1] = (uint8_t)(fixups[i].value >> 8);
         code[literal_offset + 2] = (uint8_t)(fixups[i].value >> 16);
         code[literal_offset + 3] = (uint8_t)(fixups[i].value >> 24);
+        for (j = i; j < fixup_count; ++j) {
+            if (fixups[j].value == fixups[i].value)
+                (void)thumb1_codegen_patch_ldr_literal(
+                    code, pool_end, fixups[j].instruction_offset,
+                    literal_offset);
+        }
         ++ordinal;
-    }
-    for (i = 0; i < fixup_count; ++i) {
-        ordinal = thumb1_literal_pool_ordinal(fixups, i);
-        literal_offset = pool_offset + ordinal * 4u;
-        (void)thumb1_codegen_patch_ldr_literal(code, pool_end,
-                                               fixups[i].instruction_offset,
-                                               literal_offset);
     }
     *code_size = pool_end;
     return 1;
