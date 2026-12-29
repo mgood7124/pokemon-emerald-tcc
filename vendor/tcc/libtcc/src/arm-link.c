@@ -243,23 +243,39 @@ void relocate(TCCState *s1, ElfW_Rel *rel, int type, unsigned char *ptr, addr_t 
                             uint8_t *stub;
                             size_t stub_offset, stub_size, entry_offset;
                             int64_t stub_address;
-                            Section *target_section;
+                            Section *veneer_section;
+                            int section_index;
 
                             /* ARMv4T has no BLX. Route the call through a
                                Thumb-to-ARM veneer: BX PC; NOP; B target.
                                Patch the caller before appending: target and
                                caller may share a section whose buffer moves. */
-                            if (sym->st_shndx == SHN_UNDEF ||
-                                sym->st_shndx >= SHN_LORESERVE ||
-                                !s1->sections[sym->st_shndx])
-                                tcc_error("cannot create ARMv4T interworking veneer for %x", addr);
-                            target_section = s1->sections[sym->st_shndx];
-                            stub_offset = target_section->data_offset;
+                            /* Keep the veneer near the call site: placing it
+                               in the callee's section can exceed Thumb BL's
+                               +/-4 MiB range even when the callee itself is
+                               otherwise reachable through a nearby stub. */
+                            veneer_section = NULL;
+                            for (section_index = 1; section_index < s1->nb_sections;
+                                 ++section_index) {
+                                Section *candidate = s1->sections[section_index];
+                                addr_t offset;
+                                if (!candidate || addr < candidate->sh_addr)
+                                    continue;
+                                offset = addr - candidate->sh_addr;
+                                if (offset <= candidate->data_offset &&
+                                    candidate->data_offset - offset >= 4) {
+                                    veneer_section = candidate;
+                                    break;
+                                }
+                            }
+                            if (!veneer_section)
+                                tcc_error("cannot find caller section for ARMv4T veneer at %x", addr);
+                            stub_offset = veneer_section->data_offset;
                             stub_size = arm_thumb_interworking_veneer_size(stub_offset);
                             if (!stub_size)
                                 tcc_error("unaligned ARMv4T interworking veneer at %x", addr);
                             entry_offset = (4u - (stub_offset & 3u)) & 3u;
-                            stub_address = (int64_t)target_section->sh_addr +
+                            stub_address = (int64_t)veneer_section->sh_addr +
                                            (int64_t)stub_offset + (int64_t)entry_offset;
                             if (!arm_thumb_reloc_bl22_to(hi, lo, stub_address,
                                                          (int64_t)addr,
@@ -267,7 +283,7 @@ void relocate(TCCState *s1, ElfW_Rel *rel, int type, unsigned char *ptr, addr_t 
                                 tcc_error("ARMv4T Thumb BL veneer out of range at %x", addr);
                             write16le(ptr, patched_hi);
                             write16le(ptr + 2, patched_lo);
-                            stub = section_ptr_add(target_section, stub_size);
+                            stub = section_ptr_add(veneer_section, stub_size);
                             if (arm_thumb_emit_interworking_veneer_to(stub, stub_size,
                                     stub_offset, stub_address - (int64_t)entry_offset,
                                     (int64_t)(val & ~(addr_t)1), &entry_offset) != stub_size)
