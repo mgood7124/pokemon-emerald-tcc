@@ -1,6 +1,7 @@
 #include "thumb1-codegen.h"
 #include "thumb1-encode.h"
 #include <limits.h>
+#include <string.h>
 
 static void thumb1_write16(uint8_t *out, uint16_t instruction)
 {
