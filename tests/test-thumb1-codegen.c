@@ -530,7 +530,7 @@ int main(void)
         assert(used == 2 && locals[0] == 0x03 && locals[1] == 0x98);
         assert(thumb1_codegen_emit_sp_word_access(locals, sizeof(locals),
                                                    &used, 0, 7, 1020));
-        assert(used == 4 && locals[2] == 0xff && locals[3] == 0x9f);
+        assert(used == 4 && locals[2] == 0xff && locals[3] == 0x97);
         assert(!thumb1_codegen_emit_sp_word_access(locals, sizeof(locals),
                                                     &used, 1, 8, 0));
         assert(!thumb1_codegen_emit_sp_word_access(locals, sizeof(locals),
