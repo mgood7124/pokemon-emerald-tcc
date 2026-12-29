@@ -826,8 +826,16 @@ size_t thumb1_codegen_return_local_binary_args(uint8_t *out, size_t capacity,
 {
     size_t used, prologue, epilogue;
     uint8_t binary[4];
-    if (!out || capacity < 24 ||
-        thumb1_codegen_return_binary_args(binary, sizeof(binary), operation) != 4)
+    size_t operation_length;
+    if (!out || capacity < 24)
+        return 0;
+    /* 0..6 are integer ALU operations; 7..10 are variable shifts. */
+    operation_length = operation <= 6
+        ? thumb1_codegen_return_binary_args(binary, sizeof(binary), operation)
+        : operation <= 10
+            ? thumb1_codegen_return_shift_args(binary, sizeof(binary), operation - 7)
+            : 0;
+    if (operation_length != 4)
         return 0;
     prologue = thumb1_codegen_prologue(out, capacity, 0, 8);
     if (prologue != 4)

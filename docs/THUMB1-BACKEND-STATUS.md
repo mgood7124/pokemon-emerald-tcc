@@ -116,3 +116,14 @@ The standalone Thumb-1 codegen layer now has `thumb1_codegen_return_local_binary
 ### Stack-local unary operation lowering
 
 Added `thumb1_codegen_return_local_unary_arg()` for one-argument stack-local lowering. It spills r0, reloads it, applies NEG or MVN, and restores the aligned frame. Tests compare the operation encoding with the direct unary helper and cover invalid operations and undersized buffers. This remains a standalone ARMv4T Thumb-1 code-generation primitive, not full TCC Thumb C backend integration.
+
+
+### Stack-local variable shift lowering
+
+Extended `thumb1_codegen_return_local_binary_args()` to support operation
+codes 7..10 for variable LSL, LSR, ASR, and ROR. The helper spills both
+AAPCS arguments to aligned local slots, reloads them, applies the selected
+Thumb-1 shift, and restores the frame. Tests compare each stack-local opcode
+with the direct two-argument shift lowering and retain invalid-operation and
+short-buffer checks. This is still a standalone codegen composition primitive;
+it does not enable `-mthumb` C compilation.

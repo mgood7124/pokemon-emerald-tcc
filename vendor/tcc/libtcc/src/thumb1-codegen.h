@@ -164,8 +164,8 @@ size_t thumb1_codegen_return_local_unary_arg(uint8_t *out, size_t capacity,
    restore the frame, and return the value in r0. */
 size_t thumb1_codegen_return_local_word_arg(uint8_t *out, size_t capacity);
 
-/* Spill AAPCS r0/r1 to separate locals, reload, apply operation 0..6
-   (ADD, SUB, AND, EOR, ORR, MUL, BIC), and return the result. */
+/* Spill AAPCS r0/r1 to separate locals, reload, apply operation 0..10
+   (ADD, SUB, AND, EOR, ORR, MUL, BIC, LSL, LSR, ASR, ROR), and return the result. */
 size_t thumb1_codegen_return_local_binary_args(uint8_t *out, size_t capacity,
                                                 unsigned operation);
 

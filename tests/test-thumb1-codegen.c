@@ -583,13 +583,15 @@ int main(void)
     }
 
 
-    /* All seven supported ALU operations also work after stack spilling. */
+    /* Integer ALU operations and variable shifts work after stack spilling. */
     {
         uint8_t local_code[24], direct[4];
         unsigned operation;
-        for (operation = 0; operation < 7; ++operation) {
-            assert(thumb1_codegen_return_binary_args(direct, sizeof(direct),
-                                                     operation) == 4);
+        for (operation = 0; operation < 11; ++operation) {
+            size_t direct_length = operation <= 6
+                ? thumb1_codegen_return_binary_args(direct, sizeof(direct), operation)
+                : thumb1_codegen_return_shift_args(direct, sizeof(direct), operation - 7);
+            assert(direct_length == 4);
             memset(local_code, 0xcc, sizeof(local_code));
             assert(thumb1_codegen_return_local_binary_args(local_code,
                        sizeof(local_code), operation) == 18);
@@ -597,7 +599,7 @@ int main(void)
             assert(local_code[14] == 0x03 && local_code[15] == 0xb0);
             assert(local_code[16] == 0x00 && local_code[17] == 0xbd);
         }
-        assert(thumb1_codegen_return_local_binary_args(local_code, 24, 7) == 0);
+        assert(thumb1_codegen_return_local_binary_args(local_code, 24, 11) == 0);
         assert(thumb1_codegen_return_local_binary_args(local_code, 23, 0) == 0);
     }
 
