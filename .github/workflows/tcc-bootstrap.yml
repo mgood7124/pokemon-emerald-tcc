@@ -77,6 +77,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build native TCC with the host compiler
         run: make tcc-bootstrap BOOTSTRAP_CC=${{ matrix.bootstrap_cc }}
+      - name: Test incremental Emerald compile-only Make rules
+        run: sh ./tests/test-tcc-emerald-build.sh
       - name: Test TCC C compilation, assembly, archive, and link
         shell: bash
         run: |
