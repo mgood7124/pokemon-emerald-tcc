@@ -430,7 +430,8 @@ int thumb1_codegen_resolve_literal_pool(uint8_t *code, size_t capacity,
     /* Count distinct values without allocating or modifying caller memory. */
     for (i = 0; i < fixup_count; ++i) {
         int seen = 0;
-        if (fixups[i].instruction_offset > old_size ||
+        if ((fixups[i].instruction_offset & 1u) ||
+            fixups[i].instruction_offset > old_size ||
             old_size - fixups[i].instruction_offset < 2 ||
             fixups[i].instruction_offset > SIZE_MAX - 4)
             return 0;
@@ -438,11 +439,17 @@ int thumb1_codegen_resolve_literal_pool(uint8_t *code, size_t capacity,
                       ((uint16_t)code[fixups[i].instruction_offset + 1] << 8));
         if ((instruction & 0xf800u) != 0x4800u)
             return 0;
-        for (j = 0; j < i; ++j)
-            if (fixups[j].value == fixups[i].value) {
+        /*
+         * A site may occur only once in a fixup set. Repeating the same
+         * value would silently patch it twice; repeating a different value
+         * makes the final pool reference depend on iteration order.
+         */
+        for (j = 0; j < i; ++j) {
+            if (fixups[j].instruction_offset == fixups[i].instruction_offset)
+                return 0;
+            if (fixups[j].value == fixups[i].value)
                 seen = 1;
-                break;
-            }
+        }
         if (!seen) {
             if (unique_count == SIZE_MAX / 4u)
                 return 0;

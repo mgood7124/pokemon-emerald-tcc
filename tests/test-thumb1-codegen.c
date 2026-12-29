@@ -360,6 +360,32 @@ int main(void)
         assert(multi[4] == 0x00 && multi[5] == 0x4a); /* dedup #0 */
     }
 
+    /* Literal-pool fixup lists reject duplicate and misaligned sites atomically. */
+    {
+        uint8_t guarded[24], before[24];
+        Thumb1LiteralFixup refs[2];
+        size_t used = 0;
+        memset(guarded, 0xa5, sizeof(guarded));
+        assert(thumb1_codegen_emit_literal_load(guarded, sizeof(guarded),
+                                                 &used, 0, 0x11111111u, &refs[0]));
+        assert(thumb1_codegen_emit_literal_load(guarded, sizeof(guarded),
+                                                 &used, 1, 0x22222222u, &refs[1]));
+        memcpy(before, guarded, sizeof(guarded));
+        refs[1].instruction_offset = refs[0].instruction_offset;
+        assert(!thumb1_codegen_resolve_literal_pool(guarded, sizeof(guarded),
+                                                     &used, refs, 2));
+        assert(used == 4 && memcmp(guarded, before, sizeof(guarded)) == 0);
+        refs[1].instruction_offset = refs[0].instruction_offset + 1;
+        assert(!thumb1_codegen_resolve_literal_pool(guarded, sizeof(guarded),
+                                                     &used, refs, 2));
+        assert(used == 4 && memcmp(guarded, before, sizeof(guarded)) == 0);
+        refs[1].instruction_offset = refs[0].instruction_offset + 2;
+        refs[1].value = refs[0].value;
+        assert(thumb1_codegen_resolve_literal_pool(guarded, sizeof(guarded),
+                                                    &used, refs, 2));
+        assert(used == 12); /* duplicate values still share one pool word */
+    }
+
     /* Deferred BL resolution only patches a genuine ARMv4T BL pair. */
     {
         uint8_t calls[16];
