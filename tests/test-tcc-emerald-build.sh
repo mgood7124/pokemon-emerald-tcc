@@ -35,7 +35,7 @@ chmod +x "$TMP/tools/tcc" "$TMP/tools/preproc"
 cat > "$TMP/Makefile" <<'EOF'
 C_OBJS := build/modern/src/probe.o
 C_BUILDDIR := build/modern
-C_SUBDIR := src
+C_SUBDIR := .
 CPPFLAGS :=
 ASSETS_DIR_NAME := assets
 PREPROC := $(PREPROC_BIN)
