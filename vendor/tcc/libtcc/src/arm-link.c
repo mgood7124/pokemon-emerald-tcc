@@ -232,7 +232,9 @@ void relocate(TCCState *s1, ElfW_Rel *rel, int type, unsigned char *ptr, addr_t 
                     int64_t addend, displacement;
                     hi = read16le(ptr);
                     lo = read16le(ptr + 2);
-                    if (arm_thumb_reloc_bl22_addend(hi, lo, &addend)) {
+                    if (!arm_thumb_reloc_bl22_addend(hi, lo, &addend))
+                        tcc_error("invalid ARMv4T Thumb BL instruction at %x", addr);
+                    {
                         /* Match the weak-undefined handling in the Thumb-2
                            relocation path: leave the call for the runtime
                            resolver instead of rejecting its zero value. */
