@@ -331,8 +331,12 @@ void relocate(TCCState *s1, ElfW_Rel *rel, int type, unsigned char *ptr, addr_t 
                 /* Relocation infos */
                 to_thumb = val & 1;
                 plt = s1->plt;
-                to_plt = (val >= plt->sh_addr) &&
-                         (val < plt->sh_addr + plt->data_offset);
+                /* A fully static link may not need a PLT at all. Avoid
+                   dereferencing a missing section, and use subtraction for
+                   the extent check so the end-address calculation cannot
+                   wrap in addr_t. */
+                to_plt = plt && val >= plt->sh_addr &&
+                         val - plt->sh_addr < plt->data_offset;
                 is_call = (type == R_ARM_THM_PC22);
 
                 if (!to_thumb && !to_plt && !is_call) {
