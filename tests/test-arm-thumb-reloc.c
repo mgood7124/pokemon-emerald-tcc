@@ -155,6 +155,21 @@ int main(void)
                                      &patched_hi, &patched_lo));
     }
 
+    /* PLT membership uses a half-open range and must not overflow when
+       the section base is near the top of the address space. */
+    {
+        assert(arm_thumb_address_in_range(0x1000, 0x1000, 1));
+        assert(arm_thumb_address_in_range(0x10ff, 0x1000, 0x100));
+        assert(!arm_thumb_address_in_range(0x1100, 0x1000, 0x100));
+        assert(!arm_thumb_address_in_range(0x0fff, 0x1000, 0x100));
+        assert(!arm_thumb_address_in_range(0x1000, 0x1000, 0));
+        assert(arm_thumb_address_in_range(UINT64_MAX - 1,
+                                          UINT64_MAX - 3, 3));
+        assert(!arm_thumb_address_in_range(UINT64_MAX,
+                                           UINT64_MAX - 3, 3));
+        assert(arm_thumb_address_in_range(UINT64_MAX,
+                                          UINT64_MAX, UINT64_MAX));
+    }
     /* Caller-section selection must reject addresses outside a section,
        truncated instructions, and arithmetic at the upper boundary. */
     {

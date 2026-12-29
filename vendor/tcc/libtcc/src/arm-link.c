@@ -335,8 +335,9 @@ void relocate(TCCState *s1, ElfW_Rel *rel, int type, unsigned char *ptr, addr_t 
                    dereferencing a missing section, and use subtraction for
                    the extent check so the end-address calculation cannot
                    wrap in addr_t. */
-                to_plt = plt && val >= plt->sh_addr &&
-                         val - plt->sh_addr < plt->data_offset;
+                to_plt = plt && arm_thumb_address_in_range(
+                    (uint64_t)val, (uint64_t)plt->sh_addr,
+                    (uint64_t)plt->data_offset);
                 is_call = (type == R_ARM_THM_PC22);
 
                 if (!to_thumb && !to_plt && !is_call) {

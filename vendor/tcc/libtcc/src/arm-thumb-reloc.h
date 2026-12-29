@@ -178,6 +178,15 @@ static inline int arm_thumb_veneer_section_contains(uint64_t section_address,
            instruction_size <= section_size - (size_t)offset;
 }
 
+/* Test whether an unsigned address lies in a half-open address range.
+   Subtraction after the lower-bound check avoids overflowing base + size. */
+static inline int arm_thumb_address_in_range(uint64_t address,
+                                              uint64_t base,
+                                              uint64_t size)
+{
+    return address >= base && address - base < size;
+}
+
 /* Convert a section-relative veneer offset to a signed relocation
    address without narrowing or overflowing ELF address arithmetic. */
 static inline int arm_thumb_veneer_address(uint64_t section_address,
