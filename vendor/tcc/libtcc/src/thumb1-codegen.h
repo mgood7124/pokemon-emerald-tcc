@@ -159,7 +159,12 @@ int thumb1_codegen_emit_sp_word_access(uint8_t *code, size_t capacity,
    restore the frame, and return the value in r0. */
 size_t thumb1_codegen_return_local_word_arg(uint8_t *out, size_t capacity);
 
-/* Store AAPCS r0/r1 in separate stack locals, reload and return their sum. */
+/* Spill AAPCS r0/r1 to separate locals, reload, apply operation 0..6
+   (ADD, SUB, AND, EOR, ORR, MUL, BIC), and return the result. */
+size_t thumb1_codegen_return_local_binary_args(uint8_t *out, size_t capacity,
+                                                unsigned operation);
+
+/* Convenience ADD specialization of the local binary operation helper. */
 size_t thumb1_codegen_return_local_sum_args(uint8_t *out, size_t capacity);
 
 /* Emit ADD, SUB, AND, EOR, ORR, MUL or BIC on AAPCS arguments r0/r1. */

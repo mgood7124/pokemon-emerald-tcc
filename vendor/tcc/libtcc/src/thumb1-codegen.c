@@ -788,11 +788,18 @@ size_t thumb1_codegen_return_local_word_arg(uint8_t *out, size_t capacity)
  * A slightly richer local-variable lowering example: two incoming AAPCS
  * arguments are spilled to distinct stack slots, reloaded, and added.
  */
-size_t thumb1_codegen_return_local_sum_args(uint8_t *out, size_t capacity)
+/*
+ * Lower a two-argument operation through two stack locals. This exercises
+ * the same spill/reload path used when register pressure forces values into
+ * the frame, while keeping the operation selection explicit and validated.
+ */
+size_t thumb1_codegen_return_local_binary_args(uint8_t *out, size_t capacity,
+                                                unsigned operation)
 {
     size_t used, prologue, epilogue;
-    uint16_t add;
-    if (!out || capacity < 24)
+    uint8_t binary[4];
+    if (!out || capacity < 24 ||
+        thumb1_codegen_return_binary_args(binary, sizeof(binary), operation) != 4)
         return 0;
     prologue = thumb1_codegen_prologue(out, capacity, 0, 8);
     if (prologue != 4)
@@ -801,17 +808,19 @@ size_t thumb1_codegen_return_local_sum_args(uint8_t *out, size_t capacity)
     if (!thumb1_codegen_emit_sp_word_access(out, capacity, &used, 0, 0, 0) ||
         !thumb1_codegen_emit_sp_word_access(out, capacity, &used, 0, 1, 4) ||
         !thumb1_codegen_emit_sp_word_access(out, capacity, &used, 1, 0, 0) ||
-        !thumb1_codegen_emit_sp_word_access(out, capacity, &used, 1, 1, 4) ||
-        !thumb1_add_sub_reg(&add, 0, 0, 1, 0, 0))
+        !thumb1_codegen_emit_sp_word_access(out, capacity, &used, 1, 1, 4))
         return 0;
-    if (capacity - used < 2)
-        return 0;
-    thumb1_write16(out + used, add);
+    memcpy(out + used, binary, 2);
     used += 2;
     epilogue = thumb1_codegen_epilogue(out + used, capacity - used, 0, 8);
     if (epilogue != 4)
         return 0;
     return used + epilogue;
+}
+
+size_t thumb1_codegen_return_local_sum_args(uint8_t *out, size_t capacity)
+{
+    return thumb1_codegen_return_local_binary_args(out, capacity, 0);
 }
 
 /* Emit (r0 == r1) ? 1 : 0. */
