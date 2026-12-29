@@ -127,3 +127,12 @@ Thumb-1 shift, and restores the frame. Tests compare each stack-local opcode
 with the direct two-argument shift lowering and retain invalid-operation and
 short-buffer checks. This is still a standalone codegen composition primitive;
 it does not enable `-mthumb` C compilation.
+
+
+### Exact-capacity local binary lowering
+
+Tightened the local binary-operation helper's minimum output capacity to its
+actual 18-byte instruction sequence. An exact-size destination now succeeds;
+a 17-byte destination still fails without being treated as a valid complete
+function. This removes an unnecessary six-byte over-allocation requirement
+for callers composing small Thumb leaf functions.

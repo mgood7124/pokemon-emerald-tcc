@@ -599,8 +599,11 @@ int main(void)
             assert(local_code[14] == 0x03 && local_code[15] == 0xb0);
             assert(local_code[16] == 0x00 && local_code[17] == 0xbd);
         }
+        /* The complete sequence is 18 bytes; do not require the old
+           oversized 24-byte scratch-buffer capacity. */
+        assert(thumb1_codegen_return_local_binary_args(local_code, 18, 0) == 18);
+        assert(thumb1_codegen_return_local_binary_args(local_code, 17, 0) == 0);
         assert(thumb1_codegen_return_local_binary_args(local_code, 24, 11) == 0);
-        assert(thumb1_codegen_return_local_binary_args(local_code, 23, 0) == 0);
     }
 
 
