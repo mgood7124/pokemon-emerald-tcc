@@ -279,8 +279,10 @@ void relocate(TCCState *s1, ElfW_Rel *rel, int type, unsigned char *ptr, addr_t 
                             if (!stub_size)
                                 tcc_error("unaligned ARMv4T interworking veneer at %x", addr);
                             entry_offset = (4u - (stub_offset & 3u)) & 3u;
-                            stub_address = (int64_t)veneer_section->sh_addr +
-                                           (int64_t)stub_offset + (int64_t)entry_offset;
+                            if (!arm_thumb_veneer_address(
+                                    (uint64_t)veneer_section->sh_addr,
+                                    stub_offset, entry_offset, &stub_address))
+                                tcc_error("ARMv4T veneer address overflow at %x", addr);
                             if (!arm_thumb_reloc_bl22_to(hi, lo, stub_address,
                                                          (int64_t)addr,
                                                          &patched_hi, &patched_lo))

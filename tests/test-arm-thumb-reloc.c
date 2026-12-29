@@ -158,6 +158,17 @@ int main(void)
     /* Caller-section selection must reject addresses outside a section,
        truncated instructions, and arithmetic at the upper boundary. */
     {
+        int64_t veneer_address = -1;
+        assert(arm_thumb_veneer_address(0x1000, 0x20, 0, &veneer_address));
+        assert(veneer_address == 0x1020);
+        assert(arm_thumb_veneer_address(0x1000, 0x20, 2, &veneer_address));
+        assert(veneer_address == 0x1022);
+        assert(!arm_thumb_veneer_address(UINT64_MAX, 0, 0, &veneer_address));
+        assert(!arm_thumb_veneer_address((uint64_t)INT64_MAX, 1, 0, &veneer_address));
+        assert(!arm_thumb_veneer_address(0x1000, SIZE_MAX, 8, &veneer_address));
+        veneer_address = 0x1234;
+        assert(!arm_thumb_veneer_address(0x1000, 0, 0, 0));
+        assert(veneer_address == 0x1234);
         assert(arm_thumb_veneer_section_contains(0x1000, 0x100, 0x1000, 4));
         assert(arm_thumb_veneer_section_contains(0x1000, 0x100, 0x10fc, 4));
         assert(!arm_thumb_veneer_section_contains(0x1000, 0x100, 0x10fd, 4));

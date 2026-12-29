@@ -178,6 +178,28 @@ static inline int arm_thumb_veneer_section_contains(uint64_t section_address,
            instruction_size <= section_size - (size_t)offset;
 }
 
+/* Convert a section-relative veneer offset to a signed relocation
+   address without narrowing or overflowing ELF address arithmetic. */
+static inline int arm_thumb_veneer_address(uint64_t section_address,
+                                            size_t section_offset,
+                                            size_t entry_offset,
+                                            int64_t *result)
+{
+    uint64_t offset;
+    if (!result || section_address > (uint64_t)INT64_MAX ||
+        section_offset > (size_t)INT64_MAX ||
+        entry_offset > (size_t)INT64_MAX)
+        return 0;
+    if ((uint64_t)section_offset > UINT64_MAX - (uint64_t)entry_offset)
+        return 0;
+    offset = (uint64_t)section_offset + (uint64_t)entry_offset;
+    if (offset > (uint64_t)INT64_MAX ||
+        section_address > (uint64_t)INT64_MAX - offset)
+        return 0;
+    *result = (int64_t)(section_address + offset);
+    return 1;
+}
+
 /* Emit a Thumb-to-ARM interworking call veneer. Align BX PC so that its
    architectural PC points at the following ARM instruction. Returns the
    number of bytes written, or zero for invalid alignment/capacity. */
