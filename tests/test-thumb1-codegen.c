@@ -592,7 +592,7 @@ int main(void)
                                                      operation) == 4);
             memset(local_code, 0xcc, sizeof(local_code));
             assert(thumb1_codegen_return_local_binary_args(local_code,
-                       sizeof(local_code), operation) == sizeof(local_code));
+                       sizeof(local_code), operation) == 18);
             assert(local_code[12] == direct[0] && local_code[13] == direct[1]);
             assert(local_code[14] == 0x03 && local_code[15] == 0xb0);
             assert(local_code[16] == 0x00 && local_code[17] == 0xbd);
