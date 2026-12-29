@@ -204,6 +204,22 @@ int main(void)
         assert(arm_thumb_veneer_section_contains(0x2000, 4, 0x2004, 0));
         assert(!arm_thumb_veneer_section_contains(0x2000, 4, 0x2004, 1));
     }
+    /* The ELF-facing BL wrapper rejects address-width overflow and
+       strips the state bit without changing the relocation's byte address. */
+    {
+        uint16_t first = 0xf000, second = 0xf800;
+        uint16_t patched_first = 0, patched_second = 0;
+        assert(arm_thumb_reloc_bl22_addr(first, second, 0x1005, 0x1000,
+                                         &patched_first, &patched_second));
+        assert(patched_first == first && patched_second == second);
+        assert(!arm_thumb_reloc_bl22_addr(first, second, UINT64_MAX, 0x1000,
+                                          &patched_first, &patched_second));
+        assert(!arm_thumb_reloc_bl22_addr(first, second, 0x1000, UINT64_MAX,
+                                          &patched_first, &patched_second));
+        assert(!arm_thumb_reloc_bl22_addr(first, second,
+                    (uint64_t)INT64_MAX + 1, 0x1000,
+                    &patched_first, &patched_second));
+    }
     /* ELF address wrappers reject values that cannot be represented by
        the signed checked-arithmetic helpers, without implementation-defined
        unsigned-to-signed conversions. */

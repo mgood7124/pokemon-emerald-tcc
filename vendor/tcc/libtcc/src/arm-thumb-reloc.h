@@ -190,6 +190,22 @@ static inline int arm_thumb_reloc_bl22_to(uint16_t first, uint16_t second,
                                 patched_first, patched_second);
 }
 
+/* ELF-facing BL relocation wrapper: validate address widths and remove
+   the Thumb state tag before entering signed S + A - P arithmetic. */
+static inline int arm_thumb_reloc_bl22_addr(uint16_t first, uint16_t second,
+                                            uint64_t target_address,
+                                            uint64_t place_address,
+                                            uint16_t *patched_first,
+                                            uint16_t *patched_second)
+{
+    if (target_address > (uint64_t)INT64_MAX ||
+        place_address > (uint64_t)INT64_MAX)
+        return 0;
+    return arm_thumb_reloc_bl22_to(first, second,
+        (int64_t)(target_address & ~(uint64_t)1),
+        (int64_t)place_address, patched_first, patched_second);
+}
+
 /* A veneer must be appended to a section that contains the call site
    and has room for the complete relocated instruction. Subtract only after
    checking the lower bound so unsigned address arithmetic cannot wrap. */
