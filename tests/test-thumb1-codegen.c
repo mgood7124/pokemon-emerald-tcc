@@ -437,6 +437,22 @@ int main(void)
         assert(!thumb1_codegen_resolve_call(calls, used, &call, &target));
         assert(calls[0] == 0x00 && calls[1] == 0xe0 &&
                calls[2] == 0x00 && calls[3] == 0xe0);
+        /* Each halfword is independently validated; neither partial pair
+           may be modified when the other half is malformed. */
+        calls[0] = 0x00; calls[1] = 0xe0;
+        calls[2] = 0x00; calls[3] = 0xf8;
+        assert(!thumb1_codegen_resolve_call(calls, used, &call, &target));
+        assert(calls[0] == 0x00 && calls[1] == 0xe0 &&
+               calls[2] == 0x00 && calls[3] == 0xf8);
+        calls[0] = 0x00; calls[1] = 0xf0;
+        calls[2] = 0x00; calls[3] = 0xe0;
+        assert(!thumb1_codegen_resolve_call(calls, used, &call, &target));
+        assert(calls[0] == 0x00 && calls[1] == 0xf0 &&
+               calls[2] == 0x00 && calls[3] == 0xe0);
+        /* A fixup pointing into the final halfword is rejected safely. */
+        call.instruction_offset = 2;
+        assert(!thumb1_codegen_resolve_call(calls, used, &call, &target));
+        call.instruction_offset = 0;
     }
 
     /* Label fixups: offsets are relative to the start of the code buffer. */
