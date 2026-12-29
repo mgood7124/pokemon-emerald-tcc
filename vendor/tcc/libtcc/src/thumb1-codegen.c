@@ -574,6 +574,26 @@ int thumb1_codegen_patch_adr(uint8_t *code, size_t code_size,
     return 1;
 }
 
+
+/*
+ * Append one SP-relative word access for compiler-generated local variables.
+ * Validate the complete request before touching either code or code_size.
+ */
+int thumb1_codegen_emit_sp_word_access(uint8_t *code, size_t capacity,
+                                       size_t *code_size, int load,
+                                       unsigned rd, unsigned byte_offset)
+{
+    uint16_t instruction;
+    if (!code || !code_size || (load != 0 && load != 1) ||
+        (*code_size & 1u) || *code_size > capacity ||
+        capacity - *code_size < 2 ||
+        !thumb1_ldr_str_sp(&instruction, load, rd, byte_offset))
+        return 0;
+    thumb1_write16(code + *code_size, instruction);
+    *code_size += 2;
+    return 1;
+}
+
 void thumb1_codegen_label_init(Thumb1Label *label)
 {
     if (!label) return;

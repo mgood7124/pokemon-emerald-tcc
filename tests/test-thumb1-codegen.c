@@ -519,5 +519,28 @@ int main(void)
     assert(thumb1_codegen_return_sum_imm8(code, 5, 5, 7) == 0);
     assert(thumb1_codegen_return_sum_imm8(code, sizeof(code), 256, 7) == 0);
     assert(thumb1_codegen_return_sum_imm8(code, sizeof(code), 5, 256) == 0);
+
+    /* SP-relative local word accesses append one validated Thumb instruction. */
+    {
+        uint8_t locals[8];
+        size_t used = 0;
+        memset(locals, 0xa5, sizeof(locals));
+        assert(thumb1_codegen_emit_sp_word_access(locals, sizeof(locals),
+                                                   &used, 1, 0, 12));
+        assert(used == 2 && locals[0] == 0x03 && locals[1] == 0x98);
+        assert(thumb1_codegen_emit_sp_word_access(locals, sizeof(locals),
+                                                   &used, 0, 7, 1020));
+        assert(used == 4 && locals[2] == 0xff && locals[3] == 0x9f);
+        assert(!thumb1_codegen_emit_sp_word_access(locals, sizeof(locals),
+                                                    &used, 1, 8, 0));
+        assert(!thumb1_codegen_emit_sp_word_access(locals, sizeof(locals),
+                                                    &used, 1, 0, 1024));
+        assert(!thumb1_codegen_emit_sp_word_access(locals, sizeof(locals),
+                                                    &used, 1, 0, 2));
+        assert(!thumb1_codegen_emit_sp_word_access(locals, 4, &used,
+                                                    0, 0, 0));
+        assert(used == 4 && locals[4] == 0xa5);
+    }
+
     return 0;
 }

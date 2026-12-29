@@ -148,6 +148,13 @@ int thumb1_codegen_emit_framed_call(uint8_t *code, size_t capacity,
                                     unsigned local_bytes,
                                     Thumb1CallFixup *fixup);
 
+/* Append an SP-relative 32-bit local load/store. byte_offset is from
+   the current SP and must be word-aligned and within Thumb-1's 1020-byte
+   range. The stream length is unchanged on failure. */
+int thumb1_codegen_emit_sp_word_access(uint8_t *code, size_t capacity,
+                                       size_t *code_size, int load,
+                                       unsigned rd, unsigned byte_offset);
+
 /* Emit ADD, SUB, AND, EOR, ORR, MUL or BIC on AAPCS arguments r0/r1. */
 size_t thumb1_codegen_return_binary_args(uint8_t *out, size_t capacity,
                                          unsigned operation);
