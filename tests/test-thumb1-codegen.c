@@ -221,6 +221,37 @@ int main(void)
         assert(!thumb1_codegen_emit_branch(code, sizeof(code), &used, 14, &to_exit));
     }
 
+    /* The label resolver rejects stale or mismatched branch fixups. */
+    {
+        Thumb1Label target;
+        Thumb1BranchFixup fixup;
+        uint8_t guarded[8], before[8];
+        thumb1_codegen_label_init(&target);
+        memset(guarded, 0xa5, sizeof(guarded));
+        guarded[0] = 0x00; guarded[1] = 0xe0; /* unconditional B placeholder */
+        memcpy(before, guarded, sizeof(guarded));
+        fixup.instruction_offset = 0;
+        fixup.condition = 0; /* forged BEQ fixup at a B site */
+        assert(thumb1_codegen_bind_label(&target, 4, sizeof(guarded)));
+        assert(!thumb1_codegen_resolve_branch(guarded, sizeof(guarded),
+                                               &fixup, &target));
+        assert(memcmp(guarded, before, sizeof(guarded)) == 0);
+        fixup.condition = -1;
+        guarded[0] = 0x00; guarded[1] = 0x46; /* unrelated MOV */
+        memcpy(before, guarded, sizeof(guarded));
+        assert(!thumb1_codegen_resolve_branch(guarded, sizeof(guarded),
+                                               &fixup, &target));
+        assert(memcmp(guarded, before, sizeof(guarded)) == 0);
+        /* A correctly typed fixup resolves and cannot be replayed as a branch. */
+        guarded[0] = 0x00; guarded[1] = 0xe0;
+        assert(thumb1_codegen_resolve_branch(guarded, sizeof(guarded),
+                                              &fixup, &target));
+        memcpy(before, guarded, sizeof(guarded));
+        assert(!thumb1_codegen_resolve_branch(guarded, sizeof(guarded),
+                                               &fixup, &target));
+        assert(memcmp(guarded, before, sizeof(guarded)) == 0);
+    }
+
     /* ARMv4T BL call fixups support forward and backward Thumb calls. */
     {
         Thumb1Label callee, entry;
