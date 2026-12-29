@@ -408,13 +408,11 @@ void relocate(TCCState *s1, ElfW_Rel *rel, int type, unsigned char *ptr, addr_t 
                    Keep implicit-addend decoding and PC bias in the tested
                    relocation helpers rather than duplicating it here. */
                 if (type == R_ARM_THM_PC11) {
-                    if (!arm_thumb_reloc_pc11_to(instruction,
-                            (int64_t)(val & ~(addr_t)1), (int64_t)addr,
-                            &patched))
+                    if (!arm_thumb_reloc_pc11_addr(instruction,
+                            (uint64_t)val, (uint64_t)addr, &patched))
                         tcc_error("invalid or out-of-range Thumb-1 branch relocation at %x", addr);
-                } else if (!arm_thumb_reloc_pc9_to(instruction,
-                            (int64_t)(val & ~(addr_t)1), (int64_t)addr,
-                            &patched)) {
+                } else if (!arm_thumb_reloc_pc9_addr(instruction,
+                            (uint64_t)val, (uint64_t)addr, &patched)) {
                     tcc_error("invalid or out-of-range Thumb-1 conditional branch relocation at %x", addr);
                 }
                 write16le(ptr, patched);

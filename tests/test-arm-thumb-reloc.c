@@ -204,6 +204,26 @@ int main(void)
         assert(arm_thumb_veneer_section_contains(0x2000, 4, 0x2004, 0));
         assert(!arm_thumb_veneer_section_contains(0x2000, 4, 0x2004, 1));
     }
+    /* ELF address wrappers reject values that cannot be represented by
+       the signed checked-arithmetic helpers, without implementation-defined
+       unsigned-to-signed conversions. */
+    {
+        uint16_t untouched = 0x5a5a;
+        assert(arm_thumb_reloc_pc11_addr(0xe000, 0x1005, 0x1000, &result));
+        assert(result == 0xe000);
+        assert(arm_thumb_reloc_pc9_addr(0xd000, 0x1005, 0x1000, &result));
+        assert(result == 0xd000);
+        assert(!arm_thumb_reloc_pc11_addr(0xe000, UINT64_MAX, 0x1000, &untouched));
+        assert(untouched == 0x5a5a);
+        assert(!arm_thumb_reloc_pc9_addr(0xd000, 0x1000, UINT64_MAX, &untouched));
+        assert(untouched == 0x5a5a);
+        assert(!arm_thumb_reloc_pc11_addr(0xe000, 0x1000,
+                                          (uint64_t)INT64_MAX + 1, &untouched));
+        assert(!arm_thumb_reloc_pc9_addr(0xd000,
+                                         (uint64_t)INT64_MAX + 1,
+                                         0x1000, &untouched));
+        assert(untouched == 0x5a5a);
+    }
     /* Exhaustively exercise every signed immediate in both ARMv4T
        16-bit branch relocation formats. */
     {

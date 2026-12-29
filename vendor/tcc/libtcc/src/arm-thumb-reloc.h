@@ -101,6 +101,34 @@ static inline int arm_thumb_reloc_pc9_to(uint16_t instruction,
     }
 }
 
+/* Address-sized relocation entry points validate ELF addresses before
+   narrowing them to the signed arithmetic used by the displacement helpers. */
+static inline int arm_thumb_reloc_pc11_addr(uint16_t instruction,
+                                            uint64_t target_address,
+                                            uint64_t place_address,
+                                            uint16_t *result)
+{
+    if (target_address > (uint64_t)INT64_MAX ||
+        place_address > (uint64_t)INT64_MAX)
+        return 0;
+    return arm_thumb_reloc_pc11_to(instruction,
+        (int64_t)(target_address & ~(uint64_t)1),
+        (int64_t)place_address, result);
+}
+
+static inline int arm_thumb_reloc_pc9_addr(uint16_t instruction,
+                                           uint64_t target_address,
+                                           uint64_t place_address,
+                                           uint16_t *result)
+{
+    if (target_address > (uint64_t)INT64_MAX ||
+        place_address > (uint64_t)INT64_MAX)
+        return 0;
+    return arm_thumb_reloc_pc9_to(instruction,
+        (int64_t)(target_address & ~(uint64_t)1),
+        (int64_t)place_address, result);
+}
+
 /* Decode the implicit signed ARMv4T Thumb BL addend (A). The two
    imm11 fields form a signed 22-bit halfword displacement. */
 static inline int arm_thumb_reloc_bl22_addend(uint16_t first, uint16_t second,
