@@ -262,8 +262,10 @@ void relocate(TCCState *s1, ElfW_Rel *rel, int type, unsigned char *ptr, addr_t 
                                 if (!candidate || addr < candidate->sh_addr)
                                     continue;
                                 offset = addr - candidate->sh_addr;
-                                if (offset <= candidate->data_offset &&
-                                    candidate->data_offset - offset >= 4) {
+                                if (arm_thumb_veneer_section_contains(
+                                        (uint64_t)candidate->sh_addr,
+                                        candidate->data_offset,
+                                        (uint64_t)addr, 4)) {
                                     veneer_section = candidate;
                                     break;
                                 }

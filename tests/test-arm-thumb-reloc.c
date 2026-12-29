@@ -155,6 +155,18 @@ int main(void)
                                      &patched_hi, &patched_lo));
     }
 
+    /* Caller-section selection must reject addresses outside a section,
+       truncated instructions, and arithmetic at the upper boundary. */
+    {
+        assert(arm_thumb_veneer_section_contains(0x1000, 0x100, 0x1000, 4));
+        assert(arm_thumb_veneer_section_contains(0x1000, 0x100, 0x10fc, 4));
+        assert(!arm_thumb_veneer_section_contains(0x1000, 0x100, 0x10fd, 4));
+        assert(!arm_thumb_veneer_section_contains(0x1000, 0x100, 0x1100, 4));
+        assert(!arm_thumb_veneer_section_contains(0x1000, 0x100, 0x0fff, 4));
+        assert(!arm_thumb_veneer_section_contains(UINT64_MAX - 3, 16,
+                                                   UINT64_MAX - 1, 4));
+        assert(arm_thumb_veneer_section_contains(0, SIZE_MAX, 0, 0));
+    }
     /* Exhaustively exercise every signed immediate in both ARMv4T
        16-bit branch relocation formats. */
     {

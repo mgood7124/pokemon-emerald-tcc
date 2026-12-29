@@ -162,6 +162,22 @@ static inline int arm_thumb_reloc_bl22_to(uint16_t first, uint16_t second,
                                 patched_first, patched_second);
 }
 
+/* A veneer must be appended to a section that contains the call site
+   and has room for the complete relocated instruction. Subtract only after
+   checking the lower bound so unsigned address arithmetic cannot wrap. */
+static inline int arm_thumb_veneer_section_contains(uint64_t section_address,
+                                                     size_t section_size,
+                                                     uint64_t call_address,
+                                                     size_t instruction_size)
+{
+    uint64_t offset;
+    if (call_address < section_address)
+        return 0;
+    offset = call_address - section_address;
+    return offset <= (uint64_t)section_size &&
+           instruction_size <= section_size - (size_t)offset;
+}
+
 /* Emit a Thumb-to-ARM interworking call veneer. Align BX PC so that its
    architectural PC points at the following ARM instruction. Returns the
    number of bytes written, or zero for invalid alignment/capacity. */
