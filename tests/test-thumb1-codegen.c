@@ -360,6 +360,28 @@ int main(void)
         assert(multi[4] == 0x00 && multi[5] == 0x4a); /* dedup #0 */
     }
 
+    /* Deferred BL resolution only patches a genuine ARMv4T BL pair. */
+    {
+        uint8_t calls[16];
+        Thumb1CallFixup call;
+        Thumb1Label target;
+        size_t used = 0;
+        memset(calls, 0xa5, sizeof(calls));
+        thumb1_codegen_label_init(&target);
+        assert(thumb1_codegen_emit_call(calls, sizeof(calls), &used, &call));
+        assert(used == 4 && calls[0] == 0x00 && calls[1] == 0xf0 &&
+               calls[2] == 0x00 && calls[3] == 0xf8);
+        assert(thumb1_codegen_bind_label(&target, 8, 8));
+        assert(thumb1_codegen_resolve_call(calls, used, &call, &target));
+        assert(calls[0] == 0x00 && calls[1] == 0xf0 &&
+               calls[2] == 0x02 && calls[3] == 0xf8);
+        calls[0] = 0x00; calls[1] = 0xe0;
+        calls[2] = 0x00; calls[3] = 0xe0;
+        assert(!thumb1_codegen_resolve_call(calls, used, &call, &target));
+        assert(calls[0] == 0x00 && calls[1] == 0xe0 &&
+               calls[2] == 0x00 && calls[3] == 0xe0);
+    }
+
     /* Label fixups: offsets are relative to the start of the code buffer. */
     memset(code, 0, sizeof(code));
     code[2] = 0x00; code[3] = 0xd0; /* placeholder BEQ */

@@ -713,6 +713,12 @@ int thumb1_codegen_resolve_call(uint8_t *code, size_t code_size,
     if (site > code_size || code_size - site < 4 ||
         site > (size_t)(INT_MAX - 4) || label->code_offset > (size_t)INT_MAX)
         return 0;
+    /* A stale or corrupted fixup must never rewrite arbitrary instructions. */
+    first = (uint16_t)(code[site] | ((uint16_t)code[site + 1] << 8));
+    second = (uint16_t)(code[site + 2] | ((uint16_t)code[site + 3] << 8));
+    if ((first & 0xf800u) != 0xf000u ||
+        (second & 0xf800u) != 0xf800u)
+        return 0;
     displacement = (int)label->code_offset - ((int)site + 4);
     if (!thumb1_bl(&first, &second, displacement))
         return 0;
