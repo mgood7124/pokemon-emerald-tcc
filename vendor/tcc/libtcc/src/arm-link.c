@@ -258,7 +258,11 @@ void relocate(TCCState *s1, ElfW_Rel *rel, int type, unsigned char *ptr, addr_t 
                             for (section_index = 1; section_index < s1->nb_sections;
                                  ++section_index) {
                                 Section *candidate = s1->sections[section_index];
-                                if (!candidate || addr < candidate->sh_addr)
+                                /* A veneer contains executable instructions;
+                                   never append it to a data or metadata section. */
+                                if (!candidate ||
+                                    !(candidate->sh_flags & SHF_EXECINSTR) ||
+                                    addr < candidate->sh_addr)
                                     continue;
                                 if (arm_thumb_veneer_section_contains(
                                         (uint64_t)candidate->sh_addr,
