@@ -396,6 +396,13 @@ int main(void)
     assert(!thumb1_codegen_patch_branch(code, 12, 12, 8, 0));
     assert(!thumb1_codegen_patch_branch(code, 12, 2, 8, -2));
     assert(code[2] == 0x01 && code[3] == 0xd0); /* failures don't mutate */
+    /* A fixup cannot overwrite an unrelated instruction or wrong condition. */
+    code[2] = 0x00; code[3] = 0x46; /* MOV r0,r0 */
+    assert(!thumb1_codegen_patch_branch(code, 12, 2, 8, 0));
+    assert(code[2] == 0x00 && code[3] == 0x46);
+    code[2] = 0x00; code[3] = 0xd1; /* BNE, not BEQ */
+    assert(!thumb1_codegen_patch_branch(code, 12, 2, 8, 0));
+    assert(code[2] == 0x00 && code[3] == 0xd1);
 
     /* Deferred literal-pool placement aligns data and patches the load. */
     {

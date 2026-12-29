@@ -328,6 +328,18 @@ int thumb1_codegen_patch_branch(uint8_t *code, size_t code_size,
         target_offset > code_size || condition < -1 || condition > 13 ||
         instruction_offset > (size_t)(INT_MAX - 4) || target_offset > (size_t)INT_MAX)
         return 0;
+    /* Reject stale fixups instead of rewriting an unrelated Thumb opcode. */
+    {
+        uint16_t existing = (uint16_t)(code[instruction_offset] |
+                              ((uint16_t)code[instruction_offset + 1] << 8));
+        if (condition == -1) {
+            if ((existing & 0xf800u) != 0xe000u)
+                return 0;
+        } else if ((existing & 0xff00u) !=
+                   (uint16_t)(0xd000u | ((unsigned)condition << 8))) {
+            return 0;
+        }
+    }
     displacement = (int)target_offset - ((int)instruction_offset + 4);
     if (condition == -1) {
         if (!thumb1_branch(&instruction, displacement))
