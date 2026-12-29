@@ -170,6 +170,15 @@ int main(void)
         assert(arm_thumb_address_in_range(UINT64_MAX,
                                           UINT64_MAX, UINT64_MAX));
     }
+    /* A Thumb symbol's low bit is an ISA-state tag, not an address bit. */
+    {
+        assert(arm_thumb_code_address_in_range(0x1001, 0x1000, 2));
+        assert(arm_thumb_code_address_in_range(0x1003, 0x1000, 4));
+        assert(!arm_thumb_code_address_in_range(0x1005, 0x1000, 4));
+        assert(!arm_thumb_code_address_in_range(0x0fff, 0x1000, 4));
+        assert(arm_thumb_code_address_in_range(UINT64_MAX,
+                                              UINT64_MAX - 1, 2));
+    }
     /* Caller-section selection must reject addresses outside a section,
        truncated instructions, and arithmetic at the upper boundary. */
     {

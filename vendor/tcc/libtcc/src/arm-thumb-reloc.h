@@ -187,6 +187,16 @@ static inline int arm_thumb_address_in_range(uint64_t address,
     return address >= base && address - base < size;
 }
 
+/* ELF Thumb function values use bit zero as a state tag, not as part
+   of the instruction address. Normalize it before checking section ranges. */
+static inline int arm_thumb_code_address_in_range(uint64_t tagged_address,
+                                                   uint64_t base,
+                                                   uint64_t size)
+{
+    return arm_thumb_address_in_range(tagged_address & ~(uint64_t)1,
+                                      base, size);
+}
+
 /* Convert a section-relative veneer offset to a signed relocation
    address without narrowing or overflowing ELF address arithmetic. */
 static inline int arm_thumb_veneer_address(uint64_t section_address,
