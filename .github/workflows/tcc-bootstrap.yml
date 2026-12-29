@@ -32,6 +32,9 @@ on:
       - "tests/test-psp-sdk-config.sh"
       - "vendor/pspsdk/**"
       - "scripts/build-tcc-arm.sh"
+      - "make/tcc-compile-only.mk"
+      - "scripts/compile-emerald-tcc.sh"
+      - "tests/test-tcc-emerald-build.sh"
       - "Makefile"
       - ".github/workflows/tcc-bootstrap.yml"
   pull_request:
