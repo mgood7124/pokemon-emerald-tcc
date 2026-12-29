@@ -766,6 +766,33 @@ int thumb1_codegen_resolve_call(uint8_t *code, size_t code_size,
  * word slot is kept 8-byte aligned at function entry/call boundaries by the
  * standard frame helpers; r0 is stored and reloaded before returning.
  */
+/*
+ * Spill one argument to a local, reload it, apply NEG or MVN, and return.
+ * The frame remains 8-byte aligned and uses the common SP-relative accessors.
+ */
+size_t thumb1_codegen_return_local_unary_arg(uint8_t *out, size_t capacity,
+                                              unsigned operation)
+{
+    size_t used, prologue, epilogue;
+    uint8_t unary[4];
+    if (!out || capacity < 14 ||
+        thumb1_codegen_return_unary(unary, sizeof(unary), operation) != 4)
+        return 0;
+    prologue = thumb1_codegen_prologue(out, capacity, 0, 4);
+    if (prologue != 4)
+        return 0;
+    used = prologue;
+    if (!thumb1_codegen_emit_sp_word_access(out, capacity, &used, 0, 0, 0) ||
+        !thumb1_codegen_emit_sp_word_access(out, capacity, &used, 1, 0, 0))
+        return 0;
+    memcpy(out + used, unary, 2);
+    used += 2;
+    epilogue = thumb1_codegen_epilogue(out + used, capacity - used, 0, 4);
+    if (epilogue != 4)
+        return 0;
+    return used + epilogue;
+}
+
 size_t thumb1_codegen_return_local_word_arg(uint8_t *out, size_t capacity)
 {
     size_t prologue, epilogue, used;

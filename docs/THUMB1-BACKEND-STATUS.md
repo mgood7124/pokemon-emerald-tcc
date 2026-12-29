@@ -111,3 +111,8 @@ required by the two-word local frame.
 ### Stack-local binary operation lowering
 
 The standalone Thumb-1 codegen layer now has `thumb1_codegen_return_local_binary_args()`. It spills both AAPCS integer arguments into separate aligned stack slots, reloads them, emits one of ADD, SUB, AND, EOR, ORR, MUL, or BIC, then restores the frame and returns. The existing local-sum helper is retained as the ADD specialization. Tests compare the emitted ALU opcode against the corresponding direct-argument lowering for all seven operations and cover invalid operation/capacity rejection. This remains a standalone backend bring-up primitive; it does not enable `-mthumb` C compilation or claim full Emerald compatibility.
+
+
+### Stack-local unary operation lowering
+
+Added `thumb1_codegen_return_local_unary_arg()` for one-argument stack-local lowering. It spills r0, reloads it, applies NEG or MVN, and restores the aligned frame. Tests compare the operation encoding with the direct unary helper and cover invalid operations and undersized buffers. This remains a standalone ARMv4T Thumb-1 code-generation primitive, not full TCC Thumb C backend integration.

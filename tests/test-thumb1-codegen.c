@@ -601,5 +601,24 @@ int main(void)
         assert(thumb1_codegen_return_local_binary_args(local_code, 23, 0) == 0);
     }
 
+
+    /* Unary NEG/MVN lowering also composes with a stack-local spill. */
+    {
+        uint8_t local_code[16], direct[4];
+        unsigned operation;
+        for (operation = 0; operation < 2; ++operation) {
+            assert(thumb1_codegen_return_unary(direct, sizeof(direct),
+                                                operation) == 4);
+            memset(local_code, 0xcc, sizeof(local_code));
+            assert(thumb1_codegen_return_local_unary_arg(local_code,
+                       sizeof(local_code), operation) == 14);
+            assert(local_code[8] == direct[0] && local_code[9] == direct[1]);
+            assert(local_code[10] == 0x01 && local_code[11] == 0xb0);
+            assert(local_code[12] == 0x00 && local_code[13] == 0xbd);
+        }
+        assert(thumb1_codegen_return_local_unary_arg(local_code, 16, 2) == 0);
+        assert(thumb1_codegen_return_local_unary_arg(local_code, 13, 0) == 0);
+    }
+
     return 0;
 }
