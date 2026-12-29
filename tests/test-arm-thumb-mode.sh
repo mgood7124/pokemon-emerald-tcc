@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 TCC=${1:-build/tcc-arm/bin/tcc}
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 TMP=${TMPDIR:-/tmp}/tcc-arm-thumb-mode-$$
 trap 'rm -rf "$TMP"' EXIT HUP INT TERM
 mkdir -p "$TMP"
@@ -21,4 +22,5 @@ grep -q "Thumb-1 C code generation is not yet supported" "$TMP/stderr" || {
 }
 "$TCC" -nostdinc -marm -c "$TMP/probe.c" -o "$TMP/arm.o"
 test -s "$TMP/arm.o"
-echo "ARM -mthumb fail-closed / -marm regression passed"
+python3 "$ROOT/tests/test-arm-codegen.py" "$TCC"
+echo "ARM -mthumb fail-closed / -marm machine-code regression passed"
