@@ -961,6 +961,16 @@ ST_FUNC void save_reg_upstack(int r, int n) {
 }
 
 #ifdef TCC_TARGET_ARM
+/* Thumb-1's 16-bit data-processing and most register-offset encodings can
+   name only r0-r7. The legacy ARM allocator also exposes r12 as a generic
+   integer register, so keep it unavailable while compiling Thumb functions.
+   This is deliberately a runtime policy: ARM-state allocation is unchanged. */
+static int arm_reg_available(int r) {
+  if (tcc_state && tcc_state->thumb && r == TREG_R12)
+    return 0;
+  return 1;
+}
+
 /* find a register of class 'rc2' with at most one reference on stack.
  * If none, call get_reg(rc) */
 ST_FUNC int get_reg_ex(int rc, int rc2) {
@@ -968,7 +978,7 @@ ST_FUNC int get_reg_ex(int rc, int rc2) {
   SValue* p;
 
   for (r = 0; r < NB_REGS; r++) {
-    if (reg_classes[r] & rc2) {
+    if (arm_reg_available(r) && (reg_classes[r] & rc2)) {
       int n;
       n = 0;
       for (p = vstack; p <= vtop; p++) {
@@ -990,7 +1000,7 @@ ST_FUNC int get_reg(int rc) {
 
   /* find a free register */
   for (r = 0; r < NB_REGS; r++) {
-    if (reg_classes[r] & rc) {
+    if (arm_reg_available(r) && (reg_classes[r] & rc)) {
       if (nocode_wanted)
         return r;
       for (p = vstack; p <= vtop; p++) {
@@ -1008,10 +1018,10 @@ ST_FUNC int get_reg(int rc) {
   for (p = vstack; p <= vtop; p++) {
     /* look at second register (if long long) */
     r = p->r2 & VT_VALMASK;
-    if (r < VT_CONST && (reg_classes[r] & rc))
+    if (r < VT_CONST && arm_reg_available(r) && (reg_classes[r] & rc))
       goto save_found;
     r = p->r & VT_VALMASK;
-    if (r < VT_CONST && (reg_classes[r] & rc)) {
+    if (r < VT_CONST && arm_reg_available(r) && (reg_classes[r] & rc)) {
     save_found:
       save_reg(r);
       return r;
