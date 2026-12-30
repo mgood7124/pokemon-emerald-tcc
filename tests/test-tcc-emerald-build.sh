@@ -23,7 +23,7 @@ while [ "$#" -gt 0 ]; do
 done
 [ -n "$out" ] || exit 3
 mkdir -p "$(dirname "$out")"
-: > "$out"
+printf '%s\n' 'mock object' > "$out"
 EOF
 cat > "$TMP/tools/preproc" <<'EOF'
 #!/bin/sh
