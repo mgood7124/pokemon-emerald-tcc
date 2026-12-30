@@ -1,5 +1,5 @@
 /*
- *  ARMv4 code generator for TCC
+ *  AArch32 code generator for TCC
  *
  *  Copyright (c) 2003 Daniel Glöckner
  *  Copyright (c) 2012 Thomas Preud'homme
@@ -21,6 +21,8 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
+#include "arm-target.h"
+
 #ifdef TARGET_DEFS_ONLY
 
 #if defined(TCC_ARM_EABI) && !defined(TCC_ARM_VFP)
@@ -34,10 +36,7 @@
 #define NB_REGS             9
 #endif
 
-#ifndef TCC_CPU_VERSION
-/* Match the GBA's ARM7TDMI (ARMv4T) baseline when no build override exists. */
-# define TCC_CPU_VERSION 4
-#endif
+/* TCC_CPU_VERSION and ISA capability flags come from arm-target.h. */
 
 /* a register can belong to several classes. The classes must be
    sorted from more general to more precise (see gv2() code which does
