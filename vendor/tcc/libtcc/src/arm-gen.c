@@ -143,12 +143,13 @@ ST_DATA const int reg_classes[NB_REGS] = {
     /* r2 */ RC_INT | RC_R2,
     /* r3 */ RC_INT | RC_R3,
     /*
-     * r12 is the AArch32 intra-procedure-call scratch register. Keep it
-     * out of ordinary value allocation: Thumb-1 data-processing and most
-     * load/store forms require low registers (r0-r7), and r12 is useful
-     * as an explicit backend temporary when lowering those operations.
+     * Keep the ARM-state allocator's original register set intact. r12 is
+     * a valid ARM-state value register as well as the AArch32 IP scratch
+     * register. Thumb-1 must use a mode-specific low-register allocation
+     * policy; restricting this shared table would penalize ARM builds
+     * without making the current ARM-only selector Thumb-safe.
      */
-    /* r12 */ RC_R12,
+    /* r12 */ RC_INT | RC_R12,
     /* f0 */ RC_FLOAT | RC_F0,
     /* f1 */ RC_FLOAT | RC_F1,
     /* f2 */ RC_FLOAT | RC_F2,
