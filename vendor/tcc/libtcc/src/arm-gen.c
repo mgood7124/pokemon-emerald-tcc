@@ -243,12 +243,13 @@ void o(uint32_t i)
   if (ind1 > cur_text_section->data_allocated)
     section_realloc(cur_text_section, ind1);
   {
-    size_t offset = (size_t)ind;
-    if (!arm_emit_u32(cur_text_section->data,
-                      (size_t)cur_text_section->data_allocated,
-                      &offset, i))
+    ArmEmitStream stream;
+    if (!arm_emit_stream_init(&stream, cur_text_section->data,
+                              (size_t)cur_text_section->data_allocated,
+                              (size_t)ind, ARM_EMIT_MODE_ARM) ||
+        !arm_emit_stream_u32(&stream, i))
       tcc_error("ARM instruction emission exceeds section capacity");
-    ind = (int)offset;
+    ind = (int)stream.offset;
   }
 }
 
