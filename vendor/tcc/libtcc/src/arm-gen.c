@@ -441,8 +441,11 @@ static uint32_t fpr(int r)
 
 static uint32_t intr(int r)
 {
+  /* TREG_R12 is a legacy virtual slot, not a fixed physical register.
+     Reuse it for r4 in Thumb mode: r4 is encodable by Thumb-1 and is
+     callee-saved by AAPCS. ARM-state code keeps the historical r12 mapping. */
   if(r == TREG_R12)
-    return 12;
+    return tcc_state && tcc_state->thumb ? 4 : 12;
   if(r >= TREG_R0 && r <= TREG_R3)
     return r - TREG_R0;
   if (r >= TREG_SP && r <= TREG_LR)
