@@ -253,6 +253,20 @@ void o(uint32_t i)
   }
 }
 
+/* Patch an already-emitted ARM instruction through the same
+   mode/alignment boundary used for forward Thumb/ARM fixups. */
+static void arm_patch_u32(size_t at, uint32_t instruction)
+{
+  ArmEmitStream stream;
+  if (!cur_text_section ||
+      !arm_emit_stream_init(&stream, cur_text_section->data,
+                            (size_t)cur_text_section->data_allocated,
+                            (size_t)ind, ARM_EMIT_MODE_ARM) ||
+      !arm_emit_stream_patch32(&stream, at, instruction))
+    tcc_error("invalid ARM instruction fixup at offset %lu",
+              (unsigned long)at);
+}
+
 static uint32_t stuff_const(uint32_t op, uint32_t c)
 {
   int try_neg=0;
@@ -394,10 +408,10 @@ void gsym_addr(int t, int a)
     x=(uint32_t *)(cur_text_section->data + t);
     t=decbranch(lt=t);
     if(a==lt+4)
-      *x=0xE1A00000; // nop
+      arm_patch_u32((size_t)lt, 0xE1A00000); // nop
     else {
-      *x &= 0xff000000;
-      *x |= encbranch(lt,a,1);
+      uint32_t instruction = (*x & 0xff000000) | encbranch(lt,a,1);
+      arm_patch_u32((size_t)lt, instruction);
     }
   }
 }
