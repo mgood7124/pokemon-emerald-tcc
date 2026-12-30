@@ -961,13 +961,6 @@ ST_FUNC void save_reg_upstack(int r, int n) {
 }
 
 #ifdef TCC_TARGET_ARM
-/* ARM's legacy virtual register slot TREG_R12 is remapped by intr() to
-   physical r4 in Thumb mode, so it remains a valid low-register allocation. */
-static int arm_reg_available(int r) {
-  (void)r;
-  return 1;
-}
-
 /* find a register of class 'rc2' with at most one reference on stack.
  * If none, call get_reg(rc) */
 ST_FUNC int get_reg_ex(int rc, int rc2) {
@@ -975,7 +968,7 @@ ST_FUNC int get_reg_ex(int rc, int rc2) {
   SValue* p;
 
   for (r = 0; r < NB_REGS; r++) {
-    if (arm_reg_available(r) && (reg_classes[r] & rc2)) {
+    if (reg_classes[r] & rc2) {
       int n;
       n = 0;
       for (p = vstack; p <= vtop; p++) {
@@ -997,7 +990,7 @@ ST_FUNC int get_reg(int rc) {
 
   /* find a free register */
   for (r = 0; r < NB_REGS; r++) {
-    if (arm_reg_available(r) && (reg_classes[r] & rc)) {
+    if (reg_classes[r] & rc) {
       if (nocode_wanted)
         return r;
       for (p = vstack; p <= vtop; p++) {
@@ -1015,7 +1008,7 @@ ST_FUNC int get_reg(int rc) {
   for (p = vstack; p <= vtop; p++) {
     /* look at second register (if long long) */
     r = p->r2 & VT_VALMASK;
-    if (r < VT_CONST && arm_reg_available(r) && (reg_classes[r] & rc))
+    if (r < VT_CONST && (reg_classes[r] & rc))
       goto save_found;
     r = p->r & VT_VALMASK;
     if (r < VT_CONST && arm_reg_available(r) && (reg_classes[r] & rc)) {
