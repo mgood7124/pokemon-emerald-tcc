@@ -20,6 +20,10 @@ grep -q "Thumb-1 C code generation is not yet supported" "$TMP/stderr" || {
     echo "ERROR: missing explicit Thumb backend diagnostic" >&2
     exit 1
 }
+if test -e "$TMP/thumb.o"; then
+    echo "ERROR: failed Thumb compilation left a partial object behind" >&2
+    exit 1
+fi
 "$TCC" -nostdinc -marm -c "$TMP/probe.c" -o "$TMP/arm.o"
 test -s "$TMP/arm.o"
 python3 "$ROOT/tests/test-arm-codegen.py" "$TCC"
