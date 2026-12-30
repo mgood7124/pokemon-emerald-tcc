@@ -22,6 +22,7 @@
  */
 
 #include "arm-target.h"
+#include "arm-emit.h"
 
 #ifdef TARGET_DEFS_ONLY
 
@@ -234,13 +235,14 @@ void o(uint32_t i)
          "can't evaluate constant expressions outside of a function.");
   if (ind1 > cur_text_section->data_allocated)
     section_realloc(cur_text_section, ind1);
-  cur_text_section->data[ind++] = i&255;
-  i>>=8;
-  cur_text_section->data[ind++] = i&255;
-  i>>=8;
-  cur_text_section->data[ind++] = i&255;
-  i>>=8;
-  cur_text_section->data[ind++] = i;
+  {
+    size_t offset = (size_t)ind;
+    if (!arm_emit_u32(cur_text_section->data,
+                      (size_t)cur_text_section->data_allocated,
+                      &offset, i))
+      tcc_error("ARM instruction emission exceeds section capacity");
+    ind = (int)offset;
+  }
 }
 
 static uint32_t stuff_const(uint32_t op, uint32_t c)
