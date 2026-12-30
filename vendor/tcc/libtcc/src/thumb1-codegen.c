@@ -1,12 +1,14 @@
 #include "thumb1-codegen.h"
+#include "arm-emit.h"
 #include "thumb1-encode.h"
 #include <limits.h>
 #include <string.h>
 
 static void thumb1_write16(uint8_t *out, uint16_t instruction)
 {
-    out[0] = (uint8_t)instruction;
-    out[1] = (uint8_t)(instruction >> 8);
+    size_t offset = 0;
+    /* Callers validate the complete output capacity before writing. */
+    (void)arm_emit_u16(out, 2, &offset, instruction);
 }
 
 size_t thumb1_codegen_return_imm8(uint8_t *out, size_t capacity, unsigned imm8)
