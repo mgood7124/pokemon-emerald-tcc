@@ -135,6 +135,25 @@ if(BUILD_TESTING)
             -fsanitize=undefined -fno-sanitize-recover=undefined)
     endif()
     add_test(NAME arm-thumb-reloc COMMAND test-arm-thumb-reloc)
+    # Keep AArch32 CPU profiles independent from the AArch64 target ABI.
+    foreach(profile IN ITEMS armv4t armv7 aarch64)
+        add_executable(test-arm-profile-${profile}
+            ${CMAKE_CURRENT_SOURCE_DIR}/../../../tests/test-arm-target-profiles.c)
+        target_include_directories(test-arm-profile-${profile} PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/src)
+        if(profile STREQUAL "armv4t")
+            target_compile_definitions(test-arm-profile-${profile} PRIVATE
+                TCC_TARGET_ARM TEST_AARCH32 TCC_CPU_VERSION=4)
+        elseif(profile STREQUAL "armv7")
+            target_compile_definitions(test-arm-profile-${profile} PRIVATE
+                TCC_TARGET_ARM TEST_AARCH32 TCC_CPU_VERSION=7)
+        else()
+            target_compile_definitions(test-arm-profile-${profile} PRIVATE
+                TCC_TARGET_ARM64 TEST_AARCH64)
+        endif()
+        add_test(NAME arm-profile-${profile} COMMAND test-arm-profile-${profile})
+    endforeach()
+
 endif()
 
 add_library(libtcc SHARED
