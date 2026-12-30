@@ -1,5 +1,5 @@
 #!/bin/sh
-# Compile Emerald C translation units with TCC only (experimental ARM state).
+# Build Emerald's complete object graph, compiling all C translation units with TCC.
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 SOURCE_DIR=${1:-"$ROOT/work/pokeemerald-tcc"}
@@ -21,8 +21,9 @@ fi
     exit 2
 }
 # MODERN=1 selects the modern source configuration and avoids AGBCC.
-# NODEP/SETUP_PREREQS avoid dependency scanning and the default tools build;
-# build the normal asset/preprocessor tools separately as required.
+# SETUP_PREREQS=1 builds the upstream asset/preprocessor tools and generated
+# sources. NODEP=1 skips dependency scanning for this first full object pass.
+# Hand-written assembly/data/audio objects continue through upstream rules.
 cd "$SOURCE_DIR"
 make -f Makefile -f "$ROOT/make/tcc-compile-only.mk" \
     MODERN=1 NODEP=1 SETUP_PREREQS=1 TCC="$TCC_BIN" \
