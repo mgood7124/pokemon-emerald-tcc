@@ -66,12 +66,11 @@ on:
       - "Makefile"
       - ".github/workflows/tcc-bootstrap.yml"
 
-# Keep only the newest run for each branch or pull request.
-# A push and its PR event use distinct refs; within each event stream,
-# newer commits cancel obsolete in-progress builds.
+# Serialize runs for each branch or pull request without cancelling an
+# in-progress run. This avoids leaving workflows in a stuck cancellation state.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   linux-native-bootstrap:
