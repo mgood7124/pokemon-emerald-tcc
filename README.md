@@ -65,14 +65,15 @@ Format references: [PSPSDK psp-prxgen](https://github.com/pspdev/pspsdk/blob/mas
 
 ## Default build target
 
-The default `make` / `make all` target is now `tcc-emerald-objects`.
-It builds the ARM-target TCC executable and uses it to compile the Emerald C
-translation units; it no longer stops after bootstrapping the native host
-compiler. This is deliberately the current maximum supported TCC build stage:
-the ARM backend is still ARM-state only, so these objects are not yet suitable
-for a normal GBA ROM. Thumb-1 code generation, the complete GBA ABI/runtime,
-and TCC-native ROM linking remain required before the default target can
-produce a playable ROM.
+The default `make` / `make all` target is `tcc-emerald-objects`. It builds the
+ARM-target TCC executable, prepares the upstream asset/preprocessor tools and
+generated sources, then builds the complete upstream object graph. Every C
+translation unit is preprocessed and compiled by TCC; hand-written assembly,
+generated data assembly, and MIDI objects use their upstream build rules.
+This is a full object-build milestone, not yet a ROM build: TCC currently emits
+ARM-state C objects while Emerald's modern source and linker layout require
+Thumb-1 code and the associated interworking ABI. The final ROM link and
+header/ROM packaging are not run by this target.
 
 Prepare the source trees once (the working copy is preserved between builds):
 
