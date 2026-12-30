@@ -1436,7 +1436,7 @@ void gfunc_epilog(void)
   if(diff > 0) {
     x=stuff_const(0xE24BD000, diff); /* sub sp,fp,# */
     if(x)
-      *(uint32_t *)(cur_text_section->data + func_sub_sp_offset) = x;
+      arm_patch_u32((size_t)func_sub_sp_offset, x);
     else {
       int addr;
       addr=ind;
@@ -1444,7 +1444,8 @@ void gfunc_epilog(void)
       o(0xE04BD00C); /* sub sp,fp,ip  */
       o(0xE1A0F00E); /* mov pc,lr */
       o(diff);
-      *(uint32_t *)(cur_text_section->data + func_sub_sp_offset) = 0xE1000000|encbranch(func_sub_sp_offset,addr,1);
+      arm_patch_u32((size_t)func_sub_sp_offset,
+                    0xE1000000|encbranch(func_sub_sp_offset,addr,1));
     }
   }
 }
@@ -1494,9 +1495,11 @@ int gtst(int inv, int t)
           do {
 	    p = decbranch(lp=p);
           } while(p);
-	  x = (uint32_t *)(cur_text_section->data + lp);
-	  *x &= 0xff000000;
-	  *x |= encbranch(lp,t,1);
+	  {
+	    uint32_t instruction = *(uint32_t *)(cur_text_section->data + lp);
+	    instruction = (instruction & 0xff000000) | encbranch(lp,t,1);
+	    arm_patch_u32((size_t)lp, instruction);
+	  }
 	}
 	t = vtop->c.i;
       }
