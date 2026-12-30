@@ -219,6 +219,16 @@ void o(uint32_t i)
   int ind1;
   if (nocode_wanted)
     return;
+#ifdef TCC_TARGET_ARM
+  /*
+   * All instructions emitted through this routine are ARM-state words.
+   * Keep this check at the final emission boundary as well as at function
+   * entry: backend paths outside the ordinary prologue must never leak an
+   * ARM instruction into a section being compiled in Thumb state.
+   */
+  if (tcc_state && tcc_state->thumb)
+    tcc_error("Thumb-1 C code generation is not yet supported by this ARM backend");
+#endif
   ind1 = ind + 4;
   if (!cur_text_section)
     tcc_error("compiler error! This happens f.ex. if the compiler\n"
