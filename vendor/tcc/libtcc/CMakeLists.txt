@@ -135,6 +135,17 @@ if(BUILD_TESTING)
             -fsanitize=undefined -fno-sanitize-recover=undefined)
     endif()
     add_test(NAME arm-thumb-reloc COMMAND test-arm-thumb-reloc)
+    add_executable(test-arm-emit
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../../tests/test-arm-emit.c)
+    target_include_directories(test-arm-emit PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(test-arm-emit PRIVATE -UNDEBUG)
+    endif()
+    set_target_properties(test-arm-emit PROPERTIES
+        C_STANDARD 99 C_STANDARD_REQUIRED ON)
+    add_test(NAME arm-emit COMMAND test-arm-emit)
+
     # Keep AArch32 CPU profiles independent from the AArch64 target ABI.
     foreach(profile IN ITEMS armv4t armv7 aarch64)
         add_executable(test-arm-profile-${profile}
@@ -186,7 +197,7 @@ endif()
 
 install(TARGETS tcc-thumb1-encoder ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
 install(TARGETS tcc-thumb1-codegen ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
-install(FILES src/thumb1-encode.h src/thumb1-codegen.h DESTINATION include/tcc)
+install(FILES src/thumb1-encode.h src/thumb1-codegen.h src/arm-emit.h DESTINATION include/tcc)
 
 install(TARGETS libtcc
     RUNTIME DESTINATION bin
