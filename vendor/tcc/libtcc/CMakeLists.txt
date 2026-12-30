@@ -167,6 +167,7 @@ endif()
 
 install(TARGETS tcc-thumb1-encoder ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
 install(TARGETS tcc-thumb1-codegen ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
+install(FILES src/thumb1-encode.h src/thumb1-codegen.h DESTINATION include/tcc)
 
 install(TARGETS libtcc
     RUNTIME DESTINATION bin
