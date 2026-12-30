@@ -17,8 +17,8 @@ PSP_OUTPUT_KIND ?= elf
 
 .PHONY: arm-thumb-reloc-test arm-thumb-mode-test all optimized clang-optimized thumb1-test thumb1-cmake-test thumb1-codegen-test tcc-thumb1-backend setup tcc-emerald-objects tcc-emerald-build-test tcc-gba-smoke tcc-psp-backend psp-sdk-source psp-sdk-check psp-sdk-flags pokeemerald agbcc emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc tcc-arm tcc-gba-check tcc-production-audit test mgba-source mgba run-mgba modern clean tcc-psp tcc-psp-prx verify-psp-artifact
 
-# Default build uses TCC for Emerald C translation units. This is the fastest
-# useful build until the Thumb-1 backend and native GBA ROM linker are ready.
+# Default build compiles the complete Emerald object graph, using TCC for C.
+# The final ROM is blocked until TCC emits Thumb-1 with Emerald's ABI.
 # The source tree must already exist in pokeemerald/ and its working copy in
 # work/pokeemerald-tcc/ (created explicitly with `make emerald-copy`).
 all: tcc-emerald-objects
@@ -57,9 +57,9 @@ tcc-modern: tcc-arm
 verify-rom: baseline-rom
 
 
-# Fast iteration: compile only Emerald C translation units with TCC.
-# Keep the working tree independent: never recreate/overwrite it as a build
-# prerequisite, since it may contain user modifications.
+# Build all Emerald objects: TCC compiles C; upstream rules build assembly,
+# generated data/audio objects and the asset tools. Keep the working tree
+# independent: never recreate/overwrite it as a build prerequisite.
 tcc-emerald-objects: tcc-arm
 	TCC_GBA_BIN="$(CURDIR)/build/tcc-arm/bin/tcc" sh ./scripts/compile-emerald-tcc.sh "$(CURDIR)/$(POKEEMERALD_TCC_DIR)"
 
