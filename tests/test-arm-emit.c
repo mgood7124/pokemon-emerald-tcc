@@ -15,8 +15,9 @@ int main(void)
     assert(!arm_emit_u32(bytes, sizeof(bytes), &offset, 0));
     assert(offset == 6);
     assert(!arm_emit_u16(bytes, sizeof(bytes), 0, 0));
+    assert(arm_emit_u16(bytes, sizeof(bytes), &offset, 0x5678));
+    assert(offset == 8 && bytes[6] == 0x78 && bytes[7] == 0x56);
     assert(!arm_emit_u16(bytes, sizeof(bytes), &offset, 0));
-    assert(offset == 6);
-    assert(!arm_emit_u16(bytes, sizeof(bytes), &offset, 0));
+    assert(offset == 8);
     return 0;
 }
