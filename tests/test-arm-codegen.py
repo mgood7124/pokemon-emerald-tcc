@@ -16,6 +16,11 @@ unsigned arm_branch(unsigned x) {
 }
 unsigned arm_call(unsigned x) { return arm_add(x, arm_global); }
 unsigned arm_store(unsigned x) { arm_global = x; return arm_global; }
+unsigned arm_multiply(unsigned a, unsigned b) { return a * b; }
+unsigned arm_five_args(unsigned a, unsigned b, unsigned c, unsigned d, unsigned e) {
+    return a + b + c + d + e;
+}
+unsigned arm_shift(unsigned x, unsigned n) { return (x << n) | (x >> (32 - n)); }
 """
 
 def fail(message):
@@ -57,6 +62,8 @@ def parse_elf(path):
         fail("no ARM load/store instruction found in .text")
     if not has_branch:
         fail("no ARM branch/call instruction found in .text")
+    if not any((w & 0x0FC000F0) == 0x00000090 for w in words):
+        fail("no ARM multiply instruction found for integer multiplication")
     if not any(w == 0xE1A0C00D for w in words):
         fail("expected ARM backend function-entry instruction MOV ip, sp not found")
     # Global references and inter-function calls should leave relocations in
@@ -73,5 +80,5 @@ with tempfile.TemporaryDirectory(prefix="tcc-arm-codegen-") as tmp:
         f.write(SOURCE)
     subprocess.run([TCC, "-nostdinc", "-marm", "-c", src, "-o", obj], check=True)
     size, count, reloc_count = parse_elf(obj)
-    print("TCC ARM C backend emitted %d bytes (%d ARM instructions, %d relocation sections)." %
+    print("TCC ARMv4 C backend emitted %d bytes (%d ARM instructions, %d relocation sections; arithmetic, multiply, shifts, calls and five-argument ABI probe)." %
           (size, count, reloc_count))
