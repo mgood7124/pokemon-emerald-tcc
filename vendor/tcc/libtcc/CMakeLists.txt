@@ -34,7 +34,7 @@ if(TCC_TARGET STREQUAL "ARM")
     # The AArch32 backend must not pick up host x86 or any future AArch64
     # implementation sources. ARMv4T/ARMv7 selection is handled inside the
     # AArch32 backend through TCC_CPU_VERSION.
-    list(FILTER LIBTCC_CORE_SRC EXCLUDE REGEX "/(i386|x86_64|arm64)-.*\\.c$")
+    list(FILTER LIBTCC_CORE_SRC EXCLUDE REGEX "/(i386|x86_64)-.*\\.c$")
 elseif(TCC_TARGET STREQUAL "AARCH64")
     # AArch64 is a separate ISA and ABI. This vendored TCC revision has no
     # AArch64 code generator; do not silently compile the AArch32 ARM backend
@@ -43,10 +43,10 @@ elseif(TCC_TARGET STREQUAL "AARCH64")
         "TCC_TARGET=AARCH64 is not supported: this TinyCC source tree has no AArch64 code generator")
 elseif(TCC_TARGET STREQUAL "X86_64")
     list(FILTER LIBTCC_CORE_SRC EXCLUDE REGEX "/i386-(gen|link)\\.c$")
-    list(FILTER LIBTCC_CORE_SRC EXCLUDE REGEX "/(arm|arm64)-(gen|link|asm)-?.*\\.c$")
+    list(FILTER LIBTCC_CORE_SRC EXCLUDE REGEX "/(arm)-(gen|link|asm)-?.*\\.c$")
 elseif(TCC_TARGET STREQUAL "I386")
     list(FILTER LIBTCC_CORE_SRC EXCLUDE REGEX "/x86_64-.*\\.c$")
-    list(FILTER LIBTCC_CORE_SRC EXCLUDE REGEX "/(arm|arm64)-(gen|link|asm)-?.*\\.c$")
+    list(FILTER LIBTCC_CORE_SRC EXCLUDE REGEX "/(arm)-(gen|link|asm)-?.*\\.c$")
 endif()
 if(WIN32)
     list(APPEND LIBTCC_CORE_SRC ./src/win32/tccpe.c)
