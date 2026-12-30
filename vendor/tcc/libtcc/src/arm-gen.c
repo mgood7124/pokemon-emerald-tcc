@@ -402,15 +402,17 @@ int decbranch(int pos)
 /* output a symbol and patch all calls to it */
 void gsym_addr(int t, int a)
 {
-  uint32_t *x;
   int lt;
   while(t) {
-    x=(uint32_t *)(cur_text_section->data + t);
-    t=decbranch(lt=t);
-    if(a==lt+4)
-      arm_patch_u32((size_t)lt, 0xE1A00000); // nop
-    else {
-      uint32_t instruction = (*x & 0xff000000) | encbranch(lt,a,1);
+    {
+      uint32_t instruction;
+      t=decbranch(lt=t);
+      if(a==lt+4)
+        instruction = 0xE1A00000; /* nop */
+      else {
+        instruction = *(uint32_t *)(cur_text_section->data + lt);
+        instruction = (instruction & 0xff000000) | encbranch(lt,a,1);
+      }
       arm_patch_u32((size_t)lt, instruction);
     }
   }
@@ -1488,7 +1490,6 @@ int gtst(int inv, int t)
       if(!vtop->c.i)
 	vtop->c.i=t;
       else {
-	uint32_t *x;
 	int p,lp;
 	if(t) {
           p = vtop->c.i;
