@@ -15,7 +15,7 @@ MGBA_BUILD := $(CURDIR)/build/mgba
 PSPSDK_ROOT ?= $(if $(PSPDEV),$(PSPDEV)/psp/sdk,)
 PSP_OUTPUT_KIND ?= elf
 
-.PHONY: arm-thumb-reloc-test arm-thumb-mode-test all optimized clang-optimized thumb1-test thumb1-cmake-test thumb1-codegen-test tcc-thumb1-backend setup tcc-emerald-objects tcc-gba-smoke tcc-psp-backend psp-sdk-source psp-sdk-check psp-sdk-flags pokeemerald agbcc emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc tcc-arm tcc-gba-check tcc-production-audit test mgba-source mgba run-mgba modern clean
+.PHONY: arm-thumb-reloc-test arm-thumb-mode-test all optimized clang-optimized thumb1-test thumb1-cmake-test thumb1-codegen-test tcc-thumb1-backend setup tcc-emerald-objects tcc-emerald-build-test tcc-gba-smoke tcc-psp-backend psp-sdk-source psp-sdk-check psp-sdk-flags pokeemerald agbcc emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc tcc-arm tcc-gba-check tcc-production-audit test mgba-source mgba run-mgba modern clean tcc-psp tcc-psp-prx verify-psp-artifact
 
 # Default build uses TCC for Emerald C translation units. This is the fastest
 # useful build until the Thumb-1 backend and native GBA ROM linker are ready.
@@ -33,7 +33,6 @@ tcc-source:
 	@test -f "$(TCC_DIR)/CMakeLists.txt" || { echo "Missing checked-in TinyCC source at $(TCC_DIR). Import the pinned source tree; setup never clones it." >&2; exit 2; }
 	@test -f "$(TCC_DIR)/UPSTREAM-REVISION" || { echo "Missing $(TCC_DIR)/UPSTREAM-REVISION; source provenance must be recorded." >&2; exit 2; }
 	@grep -q "$(TCC_PIN)" "$(TCC_DIR)/UPSTREAM-REVISION" || { echo "TinyCC source does not match pinned revision $(TCC_PIN)." >&2; exit 2; }
-
 
 emerald-copy: pokeemerald
 	python3 ./scripts/copy-emerald.py "$(POKEEMERALD_DIR)" "$(POKEEMERALD_TCC_DIR)"
