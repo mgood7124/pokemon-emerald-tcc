@@ -6,9 +6,10 @@
 
 static void thumb1_write16(uint8_t *out, uint16_t instruction)
 {
-    size_t offset = 0;
+    ArmEmitStream stream;
     /* Callers validate the complete output capacity before writing. */
-    (void)arm_emit_u16(out, 2, &offset, instruction);
+    if (arm_emit_stream_init(&stream, out, 2, 0, ARM_EMIT_MODE_THUMB1))
+        (void)arm_emit_stream_u16(&stream, instruction);
 }
 
 size_t thumb1_codegen_return_imm8(uint8_t *out, size_t capacity, unsigned imm8)
