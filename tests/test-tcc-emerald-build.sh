@@ -34,12 +34,16 @@ EOF
 chmod +x "$TMP/tools/tcc" "$TMP/tools/preproc"
 cat > "$TMP/Makefile" <<'EOF'
 C_OBJS := build/modern/src/probe.o
+OBJS := $(C_OBJS) build/modern/asm/probe.o
 C_BUILDDIR := build/modern
 C_SUBDIR := .
 CPPFLAGS :=
 ASSETS_DIR_NAME := assets
 PREPROC := $(PREPROC_BIN)
 include $(TCC_RULES)
+build/modern/asm/probe.o:
+	@mkdir -p $(@D)
+	@echo "mock assembly object" > $@
 EOF
 export TCC_LOG="$TMP/tcc.log"
 export TCC_RULES="$ROOT/make/tcc-compile-only.mk"
@@ -47,6 +51,7 @@ export PREPROC_BIN="$TMP/tools/preproc"
 make -s -C "$TMP" -f Makefile TCC="$TMP/tools/tcc" tcc-objects
 test -s "$TMP/build/modern/src/probe.o"
 test -s "$TMP/build/modern/src/probe.i"
+test -s "$TMP/build/modern/asm/probe.o"
 first=$(wc -l < "$TCC_LOG")
 [ "$first" -eq 2 ]
 make -s -C "$TMP" -f Makefile TCC="$TMP/tools/tcc" tcc-objects
@@ -75,4 +80,4 @@ if FAIL_TCC_STAGE=C make -s -C "$TMP" -f Makefile TCC="$TMP/tools/tcc" tcc-objec
 fi
 test ! -e "$TMP/build/modern/src/probe.o"
 test ! -e "$TMP/build/modern/src/probe.i"
-echo "TCC Emerald compile-only rule: incremental rebuild and all stage-failure checks passed."
+echo "TCC Emerald full-object rule: C objects use TCC, non-C objects remain in graph, incremental rebuild and stage-failure checks passed."
