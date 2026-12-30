@@ -15,7 +15,7 @@ MGBA_BUILD := $(CURDIR)/build/mgba
 PSPSDK_ROOT ?= $(if $(PSPDEV),$(PSPDEV)/psp/sdk,)
 PSP_OUTPUT_KIND ?= elf
 
-.PHONY: arm-thumb-reloc-test arm-thumb-mode-test all optimized clang-optimized thumb1-test thumb1-cmake-test thumb1-codegen-test tcc-thumb1-backend setup tcc-emerald-objects tcc-gba-smoke tcc-psp-backend psp-sdk-source psp-sdk-check psp-sdk-flags pokeemerald agbcc prepare-pokeemerald emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc tcc-arm tcc-gba-check tcc-production-audit test mgba-source mgba run-mgba modern clean
+.PHONY: arm-thumb-reloc-test arm-thumb-mode-test all optimized clang-optimized thumb1-test thumb1-cmake-test thumb1-codegen-test tcc-thumb1-backend setup tcc-emerald-objects tcc-gba-smoke tcc-psp-backend psp-sdk-source psp-sdk-check psp-sdk-flags pokeemerald agbcc emerald-copy baseline-rom verify-rom clang-baseline tcc-modern tcc-source tcc-bootstrap tcc tcc-arm tcc-gba-check tcc-production-audit test mgba-source mgba run-mgba modern clean
 
 # Default build uses TCC for Emerald C translation units. This is the fastest
 # useful build until the Thumb-1 backend and native GBA ROM linker are ready.
@@ -34,8 +34,6 @@ tcc-source:
 	@test -f "$(TCC_DIR)/UPSTREAM-REVISION" || { echo "Missing $(TCC_DIR)/UPSTREAM-REVISION; source provenance must be recorded." >&2; exit 2; }
 	@grep -q "$(TCC_PIN)" "$(TCC_DIR)/UPSTREAM-REVISION" || { echo "TinyCC source does not match pinned revision $(TCC_PIN)." >&2; exit 2; }
 
-prepare-pokeemerald: emerald-copy
-	python3 ./scripts/prepare-pokeemerald.py "$(POKEEMERALD_TCC_DIR)/Makefile"
 
 emerald-copy: pokeemerald
 	python3 ./scripts/copy-emerald.py "$(POKEEMERALD_DIR)" "$(POKEEMERALD_TCC_DIR)"
@@ -180,144 +178,6 @@ test: tcc-emerald-build-test thumb1-test thumb1-codegen-test thumb1-cmake-test a
 
 tcc-emerald-build-test:
 	sh ./tests/test-tcc-emerald-build.sh
-
-TCC_BUILD_LOG ?= build/tcc-emerald-build.log
-tcc-production-audit:
-	sh ./scripts/check-tcc-production-deps.sh "$(TCC_BUILD_LOG)"
-
-modern: tcc-modern
-
-clean:
-	rm -rf build
-
-
-# Build the checked Thumb-1 instruction encoder alongside the ARM TCC build.
-tcc-thumb1-backend: tcc-arm
-	cmake --build "$(CURDIR)/build/tcc-arm-cmake" --target tcc-thumb1-encoder --parallel
-
-tcc-gba-check: tcc-source
-	sh ./tests/tcc-gba/run.sh
-
-# PSP support is a separate MIPS/Allegrex target; never reuse the GBA ARM backend.
-psp-sdk-source:
-	@test -f vendor/pspsdk/PSPSDK-REVISION || { echo "PSPSDK source provenance missing." >&2; exit 2; }
-
-psp-sdk-check:
-	@PSPSDK_ROOT="$(PSPSDK_ROOT)" PSP_OUTPUT_KIND="$(PSP_OUTPUT_KIND)" sh ./scripts/psp-sdk-config.sh >/dev/null
-
-psp-sdk-flags:
-	@PSPSDK_ROOT="$(PSPSDK_ROOT)" PSP_OUTPUT_KIND="$(PSP_OUTPUT_KIND)" sh ./scripts/psp-sdk-config.sh
-
-tcc-psp: psp-sdk-check
-	@echo "PSPSDK validated. TCC target remains unavailable: integrated MIPS Allegrex code generation and PSP ABI/linker are incomplete." >&2
-	@echo "The PSP target must emit little-endian MIPS ELF (EM_MIPS), then handle PSP PRX relocations internally." >&2
-	@echo "No external cross compiler, assembler, linker, or psp-prxgen will be substituted." >&2
-	@exit 2
-
-tcc-psp-prx: tcc-psp
-	@echo "Unreachable until the native TCC PSP ELF linker and PRX writer are implemented." >&2
-	@exit 2
-
-verify-psp-artifact:
-	python3 ./scripts/verify-psp-artifact.py "$(PSP_ARTIFACT)" --kind "$(PSP_ARTIFACT_KIND)"
-
-test: thumb1-test thumb1-codegen-test thumb1-cmake-test
-	python3 -m unittest discover -s tests -v
-	sh ./tests/test-mips-encode.sh
-	sh ./tests/test-mips-psp-elf.sh
-	sh ./tests/test-mips-psp-link.sh
-
-TCC_BUILD_LOG ?= build/tcc-emerald-build.log
-tcc-production-audit:
-	sh ./scripts/check-tcc-production-deps.sh "$(TCC_BUILD_LOG)"
-
-modern: tcc-modern
-
-clean:
-	rm -rf build
-
-
-# Build the checked Thumb-1 instruction encoder alongside the ARM TCC build.
-tcc-thumb1-backend: tcc-arm
-	cmake --build "$(CURDIR)/build/tcc-arm-cmake" --target tcc-thumb1-encoder --parallel
-
-tcc-gba-check: tcc-source
-	sh ./tests/tcc-gba/run.sh
-
-# PSP support is a separate MIPS/Allegrex target; never reuse the GBA ARM backend.
-psp-sdk-source:
-	@test -f vendor/pspsdk/PSPSDK-REVISION || { echo "PSPSDK source provenance missing." >&2; exit 2; }
-
-psp-sdk-check:
-	@PSPSDK_ROOT="$(PSPSDK_ROOT)" PSP_OUTPUT_KIND="$(PSP_OUTPUT_KIND)" sh ./scripts/psp-sdk-config.sh >/dev/null
-
-psp-sdk-flags:
-	@PSPSDK_ROOT="$(PSPSDK_ROOT)" PSP_OUTPUT_KIND="$(PSP_OUTPUT_KIND)" sh ./scripts/psp-sdk-config.sh
-
-tcc-psp: psp-sdk-check
-	@echo "PSPSDK validated. TCC target remains unavailable: integrated MIPS Allegrex code generation and PSP ABI/linker are incomplete." >&2
-	@echo "The PSP target must emit little-endian MIPS ELF (EM_MIPS), then handle PSP PRX relocations internally." >&2
-	@echo "No external cross compiler, assembler, linker, or psp-prxgen will be substituted." >&2
-	@exit 2
-
-tcc-psp-prx: tcc-psp
-	@echo "Unreachable until the native TCC PSP ELF linker and PRX writer are implemented." >&2
-	@exit 2
-
-verify-psp-artifact:
-	python3 ./scripts/verify-psp-artifact.py "$(PSP_ARTIFACT)" --kind "$(PSP_ARTIFACT_KIND)"
-
-test: thumb1-test thumb1-codegen-test thumb1-cmake-test
-	python3 -m unittest discover -s tests -v
-	sh ./tests/test-mips-encode.sh
-	sh ./tests/test-mips-psp-elf.sh
-	sh ./tests/test-mips-psp-link.sh
-
-TCC_BUILD_LOG ?= build/tcc-emerald-build.log
-tcc-production-audit:
-	sh ./scripts/check-tcc-production-deps.sh "$(TCC_BUILD_LOG)"
-
-modern: tcc-modern
-
-clean:
-	rm -rf build
-
-
-# Build the checked Thumb-1 instruction encoder alongside the ARM TCC build.
-tcc-thumb1-backend: tcc-arm
-	cmake --build "$(CURDIR)/build/tcc-arm-cmake" --target tcc-thumb1-encoder --parallel
-
-tcc-gba-check: tcc-source
-	sh ./tests/tcc-gba/run.sh
-
-# PSP support is a separate MIPS/Allegrex target; never reuse the GBA ARM backend.
-psp-sdk-source:
-	@test -f vendor/pspsdk/PSPSDK-REVISION || { echo "PSPSDK source provenance missing." >&2; exit 2; }
-
-psp-sdk-check:
-	@PSPSDK_ROOT="$(PSPSDK_ROOT)" PSP_OUTPUT_KIND="$(PSP_OUTPUT_KIND)" sh ./scripts/psp-sdk-config.sh >/dev/null
-
-psp-sdk-flags:
-	@PSPSDK_ROOT="$(PSPSDK_ROOT)" PSP_OUTPUT_KIND="$(PSP_OUTPUT_KIND)" sh ./scripts/psp-sdk-config.sh
-
-tcc-psp: psp-sdk-check
-	@echo "PSPSDK validated. TCC target remains unavailable: integrated MIPS Allegrex code generation and PSP ABI/linker are incomplete." >&2
-	@echo "The PSP target must emit little-endian MIPS ELF (EM_MIPS), then handle PSP PRX relocations internally." >&2
-	@echo "No external cross compiler, assembler, linker, or psp-prxgen will be substituted." >&2
-	@exit 2
-
-tcc-psp-prx: tcc-psp
-	@echo "Unreachable until the native TCC PSP ELF linker and PRX writer are implemented." >&2
-	@exit 2
-
-verify-psp-artifact:
-	python3 ./scripts/verify-psp-artifact.py "$(PSP_ARTIFACT)" --kind "$(PSP_ARTIFACT_KIND)"
-
-test: thumb1-test thumb1-codegen-test thumb1-cmake-test
-	python3 -m unittest discover -s tests -v
-	sh ./tests/test-mips-encode.sh
-	sh ./tests/test-mips-psp-elf.sh
-	sh ./tests/test-mips-psp-link.sh
 
 TCC_BUILD_LOG ?= build/tcc-emerald-build.log
 tcc-production-audit:
