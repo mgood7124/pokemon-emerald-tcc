@@ -66,12 +66,6 @@ on:
       - "Makefile"
       - ".github/workflows/tcc-bootstrap.yml"
 
-# Serialize runs for each branch or pull request without cancelling an
-# in-progress run. This avoids leaving workflows in a stuck cancellation state.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: false
-
 jobs:
   linux-native-bootstrap:
     runs-on: ubuntu-latest
