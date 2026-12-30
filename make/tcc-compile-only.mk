@@ -1,8 +1,9 @@
-# Experimental C-only compile path for Emerald.
-# Loaded after the upstream Makefile: this static pattern rule overrides its
-# GCC cc1 -> GNU as recipe for every C object without changing assembly rules.
-# TCC performs preprocessing, C code generation, integrated assembly, and ELF
-# object emission. ARM-state output is temporary until Thumb-1 is implemented.
+# Experimental full-object build path for Emerald.
+# Loaded after the upstream Makefile: override every C object recipe so TCC
+# performs preprocessing, C code generation, integrated assembly, and ELF
+# object emission. Keep upstream rules for hand-written assembly and generated
+# data/audio objects. Those rules are required for a complete ROM link.
+# NOTE: C output is currently ARM-state, not the Thumb-1 ABI required by Emerald.
 TCC ?= ../../build/tcc-arm/bin/tcc
 TCC_EMERALD_CPPFLAGS ?= $(CPPFLAGS) -I tools/agbcc/include
 TCC_EMERALD_CFLAGS ?= -std=gnu89 -O0
@@ -10,7 +11,11 @@ TCC_EMERALD_CFLAGS ?= -std=gnu89 -O0
 .PHONY: tcc-objects tcc-objects-clean
 .DELETE_ON_ERROR:
 
-tcc-objects: $(C_OBJS)
+# OBJS is the upstream Makefile's complete object graph: C, C-embedded asm,
+# hand-written asm, generated data asm, and MIDI. Retain C_OBJS as a fallback
+# for the isolated rule test and small external fixtures.
+TCC_EMERALD_OBJECTS ?= $(if $(strip $(OBJS)),$(OBJS),$(C_OBJS))
+tcc-objects: $(TCC_EMERALD_OBJECTS)
 
 # Run every stage separately: a pipeline would hide an earlier failure under
 # POSIX sh. Publish .i and .o only after their respective stages succeed.
