@@ -35,7 +35,8 @@
 #endif
 
 #ifndef TCC_CPU_VERSION
-# define TCC_CPU_VERSION 5
+/* Match the GBA's ARM7TDMI (ARMv4T) baseline when no build override exists. */
+# define TCC_CPU_VERSION 4
 #endif
 
 /* a register can belong to several classes. The classes must be
