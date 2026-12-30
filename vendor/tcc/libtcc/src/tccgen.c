@@ -961,13 +961,10 @@ ST_FUNC void save_reg_upstack(int r, int n) {
 }
 
 #ifdef TCC_TARGET_ARM
-/* Thumb-1's 16-bit data-processing and most register-offset encodings can
-   name only r0-r7. The legacy ARM allocator also exposes r12 as a generic
-   integer register, so keep it unavailable while compiling Thumb functions.
-   This is deliberately a runtime policy: ARM-state allocation is unchanged. */
+/* ARM's legacy virtual register slot TREG_R12 is remapped by intr() to
+   physical r4 in Thumb mode, so it remains a valid low-register allocation. */
 static int arm_reg_available(int r) {
-  if (tcc_state && tcc_state->thumb && r == TREG_R12)
-    return 0;
+  (void)r;
   return 1;
 }
 
