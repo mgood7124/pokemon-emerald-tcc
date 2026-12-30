@@ -126,8 +126,8 @@ extern long double strtold(const char* __nptr, char** __endptr);
 /* target selection */
 /* #define TCC_TARGET_I386   */ /* i386 code generator */
 /* #define TCC_TARGET_X86_64 */ /* x86-64 code generator */
-/* #define TCC_TARGET_ARM    */ /* ARMv4 code generator */
-/* #define TCC_TARGET_ARM64  */ /* ARMv8 code generator */
+/* #define TCC_TARGET_ARM    */ /* AArch32 code generator (ARMv4T through ARMv8-A) */
+/* #define TCC_TARGET_ARM64  */ /* AArch64 code generator (separate 64-bit ISA/ABI) */
 /* #define TCC_TARGET_C67    */ /* TMS320C67xx code generator */
 
 /* default target is I386 */
