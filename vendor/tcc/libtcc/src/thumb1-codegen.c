@@ -12,6 +12,17 @@ static void thumb1_write16(uint8_t *out, uint16_t instruction)
         (void)arm_emit_stream_u16(&stream, instruction);
 }
 
+/* Patch only a complete, already-emitted Thumb halfword. The stream's
+   current offset is the code end, so stale/out-of-range fixups are rejected. */
+static int thumb1_patch16(uint8_t *code, size_t code_size, size_t offset,
+                          uint16_t instruction)
+{
+    ArmEmitStream stream;
+    return arm_emit_stream_init(&stream, code, code_size, code_size,
+                                ARM_EMIT_MODE_THUMB1) &&
+           arm_emit_stream_patch16(&stream, offset, instruction);
+}
+
 size_t thumb1_codegen_return_imm8(uint8_t *out, size_t capacity, unsigned imm8)
 {
     uint16_t mov, bx;
@@ -352,8 +363,8 @@ int thumb1_codegen_patch_branch(uint8_t *code, size_t code_size,
                                    displacement)) {
         return 0;
     }
-    thumb1_write16(code + instruction_offset, instruction);
-    return 1;
+    return thumb1_patch16(code, code_size, instruction_offset,
+                           instruction);
 }
 
 /*
@@ -542,9 +553,8 @@ int thumb1_codegen_patch_ldr_literal(uint8_t *code, size_t code_size,
         return 0;
     instruction = (uint16_t)((instruction & 0xff00u) |
                              (displacement >> 2));
-    code[instruction_offset] = (uint8_t)instruction;
-    code[instruction_offset + 1] = (uint8_t)(instruction >> 8);
-    return 1;
+    return thumb1_patch16(code, code_size, instruction_offset,
+                           instruction);
 }
 
 /*
@@ -573,9 +583,8 @@ int thumb1_codegen_patch_adr(uint8_t *code, size_t code_size,
         return 0;
     instruction = (uint16_t)((instruction & 0xff00u) |
                              (displacement >> 2));
-    code[instruction_offset] = (uint8_t)instruction;
-    code[instruction_offset + 1] = (uint8_t)(instruction >> 8);
-    return 1;
+    return thumb1_patch16(code, code_size, instruction_offset,
+                           instruction);
 }
 
 
@@ -760,8 +769,9 @@ int thumb1_codegen_resolve_call(uint8_t *code, size_t code_size,
     displacement = (int)label->code_offset - ((int)site + 4);
     if (!thumb1_bl(&first, &second, displacement))
         return 0;
-    thumb1_write16(code + site, first);
-    thumb1_write16(code + site + 2, second);
+    if (!thumb1_patch16(code, code_size, site, first) ||
+        !thumb1_patch16(code, code_size, site + 2, second))
+        return 0;
     return 1;
 }
 
