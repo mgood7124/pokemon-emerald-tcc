@@ -1593,8 +1593,55 @@ int gtst(int inv, int t)
 }
 
 /* generate an integer binary operation */
+/* Lower the register-only subset shared by ARM and Thumb-1. The
+   Thumb encoding uses the destination as its first input, so preserve the
+   original left operand with a low-register MOV when allocation chooses a
+   different destination. */
+static int thumb1_gen_opi_reg(int op)
+{
+  unsigned operation;
+  int left, right, destination;
+  uint16_t instruction;
+
+  switch (op) {
+    case '+': operation = 0; break;
+    case '-': operation = 1; break;
+    case '&': operation = 2; break;
+    case '^': operation = 3; break;
+    case '|': operation = 4; break;
+    case '*': operation = 5; break;
+    default: return 0;
+  }
+
+  gv2(RC_INT, RC_INT);
+  vswap();
+  left = intr(gv(RC_INT));
+  vswap();
+  right = intr(gv(RC_INT));
+  destination = intr(vtop[-1].r =
+      get_reg_ex(RC_INT, two2mask(vtop->r, vtop[-1].r)));
+
+  if (left != destination)
+    thumb1_o((uint16_t)(0x4600 | (left << 3) | destination));
+  if (!thumb1_codegen_alu_reg(&instruction, operation,
+                               (unsigned)destination,
+                               (unsigned)right))
+    tcc_error("unsupported Thumb-1 ALU register operation");
+  thumb1_o(instruction);
+  vtop--;
+  return 1;
+}
+
 void gen_opi(int op)
 {
+#ifdef TCC_TARGET_ARM
+  if (tcc_state && tcc_state->thumb) {
+    if (thumb1_gen_opi_reg(op))
+      return;
+    tcc_error("Thumb-1 operation %x is not yet supported", op);
+  }
+#endif
+
   int c, func = 0;
   uint32_t opc = 0, r, fr;
   unsigned short retreg = REG_IRET;
