@@ -25,6 +25,19 @@ int main(void)
         0x70, 0x47  /* bx lr */
     };
 
+    /* Thumb-1 can allocate only r0-r7; AAPCS requires preserving r4-r7. */
+    {
+        uint16_t saved = 0xffffu;
+        assert(thumb1_codegen_callee_saved_mask(0x00ffu, &saved));
+        assert(saved == 0x00f0u);
+        assert(thumb1_codegen_callee_saved_mask(0x000fu, &saved));
+        assert(saved == 0);
+        assert(thumb1_codegen_callee_saved_mask(0x0055u, &saved));
+        assert(saved == 0x0050u);
+        assert(!thumb1_codegen_callee_saved_mask(0x0100u, &saved));
+        assert(!thumb1_codegen_callee_saved_mask(0x0001u, NULL));
+    }
+
     memset(code, 0xcc, sizeof(code));
     assert(thumb1_codegen_return_imm8(code, sizeof(code), 42) == 4);
     assert(memcmp(code, return_42, sizeof(return_42)) == 0);
