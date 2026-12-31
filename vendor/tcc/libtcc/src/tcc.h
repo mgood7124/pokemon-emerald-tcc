@@ -1467,6 +1467,9 @@ ST_FUNC void relocate_plt(TCCState* s1);
 /* ------------ xxx-gen.c ------------ */
 
 ST_DATA const int reg_classes[NB_REGS];
+#ifdef TCC_TARGET_ARM
+ST_FUNC int arm_reg_class(int r);
+#endif
 
 ST_FUNC void gsym_addr(int t, int a);
 ST_FUNC void gsym(int t);
