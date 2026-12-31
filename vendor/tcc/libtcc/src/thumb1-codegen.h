@@ -11,6 +11,16 @@
 #include <stddef.h>
 #include <stdint.h>
 
+/* ARMv4T Thumb-1 register allocation and AAPCS preservation classes. */
+#define THUMB1_REG_ALLOCATABLE_MASK 0x00ffu /* r0-r7 */
+#define THUMB1_REG_CALLER_SAVED_MASK 0x000fu /* r0-r3 */
+#define THUMB1_REG_CALLEE_SAVED_MASK 0x00f0u /* r4-r7 */
+
+/* Validate an r0-r7 allocation mask and return the r4-r7 subset that
+   a generated function must preserve under AAPCS. */
+int thumb1_codegen_callee_saved_mask(uint16_t allocated_regs,
+                                     uint16_t *saved_regs);
+
 /* Deferred branch records used while laying out Thumb basic blocks. */
 typedef struct Thumb1Label { size_t code_offset; int bound; } Thumb1Label;
 typedef struct Thumb1BranchFixup { size_t instruction_offset; int condition; } Thumb1BranchFixup;
