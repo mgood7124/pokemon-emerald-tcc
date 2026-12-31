@@ -961,6 +961,12 @@ ST_FUNC void save_reg_upstack(int r, int n) {
 }
 
 #ifdef TCC_TARGET_ARM
+#ifdef TCC_TARGET_ARM
+#define TCC_REG_CLASS(r) arm_reg_class(r)
+#else
+#define TCC_REG_CLASS(r) reg_classes[r]
+#endif
+
 /* find a register of class 'rc2' with at most one reference on stack.
  * If none, call get_reg(rc) */
 ST_FUNC int get_reg_ex(int rc, int rc2) {
@@ -968,7 +974,7 @@ ST_FUNC int get_reg_ex(int rc, int rc2) {
   SValue* p;
 
   for (r = 0; r < NB_REGS; r++) {
-    if (reg_classes[r] & rc2) {
+    if (TCC_REG_CLASS(r) & rc2) {
       int n;
       n = 0;
       for (p = vstack; p <= vtop; p++) {
@@ -990,7 +996,7 @@ ST_FUNC int get_reg(int rc) {
 
   /* find a free register */
   for (r = 0; r < NB_REGS; r++) {
-    if (reg_classes[r] & rc) {
+    if (TCC_REG_CLASS(r) & rc) {
       if (nocode_wanted)
         return r;
       for (p = vstack; p <= vtop; p++) {
@@ -1008,10 +1014,10 @@ ST_FUNC int get_reg(int rc) {
   for (p = vstack; p <= vtop; p++) {
     /* look at second register (if long long) */
     r = p->r2 & VT_VALMASK;
-    if (r < VT_CONST && (reg_classes[r] & rc))
+    if (r < VT_CONST && (TCC_REG_CLASS(r) & rc))
       goto save_found;
     r = p->r & VT_VALMASK;
-    if (r < VT_CONST && (reg_classes[r] & rc)) {
+    if (r < VT_CONST && (TCC_REG_CLASS(r) & rc)) {
     save_found:
       save_reg(r);
       return r;
@@ -1235,12 +1241,12 @@ ST_FUNC int gv(int rc) {
        - constant
        - lvalue (need to dereference pointer)
        - already a register, but not in the right class */
-    if (r >= VT_CONST || (vtop->r & VT_LVAL) || !(reg_classes[r] & rc)
+    if (r >= VT_CONST || (vtop->r & VT_LVAL) || !(TCC_REG_CLASS(r) & rc)
 #if PTR_SIZE == 8
-        || ((vtop->type.t & VT_BTYPE) == VT_QLONG && !(reg_classes[vtop->r2] & rc2)) ||
-        ((vtop->type.t & VT_BTYPE) == VT_QFLOAT && !(reg_classes[vtop->r2] & rc2))
+        || ((vtop->type.t & VT_BTYPE) == VT_QLONG && !(TCC_REG_CLASS(vtop->r2) & rc2)) ||
+        ((vtop->type.t & VT_BTYPE) == VT_QFLOAT && !(TCC_REG_CLASS(vtop->r2) & rc2))
 #else
-        || ((vtop->type.t & VT_BTYPE) == VT_LLONG && !(reg_classes[vtop->r2] & rc2))
+        || ((vtop->type.t & VT_BTYPE) == VT_LLONG && !(TCC_REG_CLASS(vtop->r2) & rc2))
 #endif
     ) {
       r = get_reg(rc);
