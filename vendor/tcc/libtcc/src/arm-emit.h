@@ -87,7 +87,8 @@ static inline int arm_emit_stream_reserve_thumb_nops(ArmEmitStream *stream,
 {
     size_t i, begin;
     if (!stream || stream->mode != ARM_EMIT_MODE_THUMB1 ||
-        !start || halfwords > (stream->capacity - stream->offset) / 2)
+        !start || stream->offset > stream->capacity ||
+        halfwords > (stream->capacity - stream->offset) / 2)
         return 0;
     begin = stream->offset;
     for (i = 0; i < halfwords; ++i)
