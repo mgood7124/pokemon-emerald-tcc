@@ -148,7 +148,7 @@ enum float_abi float_abi;
 ST_DATA const int reg_classes[NB_REGS] = {
     /* r0-r3: caller-saved core registers */
     RC_INT | RC_R0, RC_INT | RC_R1, RC_INT | RC_R2, RC_INT | RC_R3,
-    /* r4-r7: callee-saved, allocatable by the Thumb-1 bank */
+    /* r4-r7: callee-saved slots reserved for the Thumb-1 bank */
     RC_INT | RC_R4, RC_INT | RC_R5, RC_INT | RC_R6, RC_INT | RC_R7,
     /* r12: ARM-state IP/value register; never allocated in Thumb-1 */
     RC_INT | RC_R12,
@@ -166,7 +166,8 @@ ST_DATA const int reg_classes[NB_REGS] = {
  * Return the register classes visible to the active ARM instruction state.
  * The shared virtual bank has stable slots for r0-r7, r12 and FP registers.
  * ARM state deliberately retains its historical r0-r3/r12 allocation set;
- * Thumb-1 exposes only r0-r7, with r4-r7 governed by the ABI save policy.
+ * Thumb-1 exposes only r0-r7. Its r4-r7 save/restore integration is
+ * deliberately still gated by the backend's fail-closed Thumb check.
  */
 ST_FUNC int arm_reg_class(int r)
 {
