@@ -625,6 +625,22 @@ static int negcc(int cc)
 /* load 'r' from value 'sv' */
 void load(int r, SValue *sv)
 {
+  int v, ft, fc, fr, sign;
+  uint32_t op;
+  SValue v1;
+
+  fr = sv->r;
+  ft = sv->type.t;
+  fc = sv->c.i;
+
+  if(fc>=0)
+    sign=0;
+  else {
+    sign=1;
+    fc=-fc;
+  }
+
+  v = fr & VT_VALMASK;
 #ifdef TCC_TARGET_ARM
   if (tcc_state && tcc_state->thumb) {
     int value_reg = fr & VT_VALMASK;
@@ -663,22 +679,6 @@ void load(int r, SValue *sv)
     tcc_error("Thumb-1 load form is not yet supported");
   }
 #endif
-  int v, ft, fc, fr, sign;
-  uint32_t op;
-  SValue v1;
-
-  fr = sv->r;
-  ft = sv->type.t;
-  fc = sv->c.i;
-
-  if(fc>=0)
-    sign=0;
-  else {
-    sign=1;
-    fc=-fc;
-  }
-
-  v = fr & VT_VALMASK;
   if (fr & VT_LVAL) {
     uint32_t base = 0xB; // fp
     if(v == VT_LLOCAL) {
@@ -804,6 +804,22 @@ void load(int r, SValue *sv)
 /* store register 'r' in lvalue 'v' */
 void store(int r, SValue *sv)
 {
+  SValue v1;
+  int v, ft, fc, fr, sign;
+  uint32_t op;
+
+  fr = sv->r;
+  ft = sv->type.t;
+  fc = sv->c.i;
+
+  if(fc>=0)
+    sign=0;
+  else {
+    sign=1;
+    fc=-fc;
+  }
+
+  v = fr & VT_VALMASK;
 #ifdef TCC_TARGET_ARM
   if (tcc_state && tcc_state->thumb) {
     int value_reg = fr & VT_VALMASK;
@@ -827,22 +843,6 @@ void store(int r, SValue *sv)
     tcc_error("Thumb-1 store form is not yet supported");
   }
 #endif
-  SValue v1;
-  int v, ft, fc, fr, sign;
-  uint32_t op;
-
-  fr = sv->r;
-  ft = sv->type.t;
-  fc = sv->c.i;
-
-  if(fc>=0)
-    sign=0;
-  else {
-    sign=1;
-    fc=-fc;
-  }
-
-  v = fr & VT_VALMASK;
   if (fr & VT_LVAL || fr == VT_LOCAL) {
     uint32_t base = 0xb; /* fp */
     if(v < VT_CONST) {
