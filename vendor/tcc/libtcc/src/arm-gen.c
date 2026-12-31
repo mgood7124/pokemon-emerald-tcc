@@ -307,6 +307,10 @@ static void thumb1_o(uint16_t instruction)
     tcc_error("compiler error! Thumb instruction emitted without a text section");
   if (ind < 0 || (ind & 1))
     tcc_error("unaligned Thumb instruction offset");
+  /* Section offsets and section_realloc() use int. Check the addition before
+     calculating the required capacity to avoid signed overflow near INT_MAX. */
+  if (ind > INT_MAX - 2)
+    tcc_error("Thumb instruction offset exceeds section size limit");
   if (ind > cur_text_section->data_allocated - 2)
     section_realloc(cur_text_section, ind + 2);
   {
