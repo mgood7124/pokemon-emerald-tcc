@@ -23,6 +23,7 @@
 
 #include "arm-target.h"
 #include "arm-emit.h"
+#include <limits.h>
 
 #ifdef TARGET_DEFS_ONLY
 
