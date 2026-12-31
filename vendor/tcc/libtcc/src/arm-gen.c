@@ -697,8 +697,33 @@ void load(int r, SValue *sv)
         width = 4;
       unsigned_load = (ft & VT_UNSIGNED) != 0 ||
                       (ft & VT_BTYPE) == VT_BOOL;
-      if (width != 4 && !unsigned_load)
-        tcc_error("Thumb-1 signed narrow loads are not yet supported");
+      /*
+       * Thumb-1 signed byte/halfword transfers are register-offset only.
+       * A dedicated zero offset register lets them retain the existing
+       * immediate displacement by first forming the effective address.
+       */
+      if (width != 4 && !unsigned_load) {
+        int base_reg = intr(value_reg);
+        int data_reg = intr(r);
+        int address_reg;
+        int offset_reg;
+        uint16_t setup;
+        if (!thumb1_displaced_address(&address_reg, base_reg, data_reg,
+                                      (unsigned)fc, sign))
+          tcc_error("unsupported Thumb-1 signed load displacement");
+        offset_reg = intr(get_reg_ex(RC_INT,
+                         regmask(base_reg) | regmask(data_reg) |
+                         regmask(address_reg)));
+        if (!thumb1_mov_imm(&setup, (unsigned)offset_reg, 0))
+          tcc_error("unsupported Thumb-1 signed load offset register");
+        thumb1_o(setup);
+        if (!thumb1_ldr_str_reg(&instruction, 1, (unsigned)data_reg,
+                                (unsigned)address_reg,
+                                (unsigned)offset_reg, width, 1))
+          tcc_error("unsupported Thumb-1 signed load operands");
+        thumb1_o(instruction);
+        return;
+      }
       {
         int base_reg = intr(value_reg);
         int data_reg = intr(r);
