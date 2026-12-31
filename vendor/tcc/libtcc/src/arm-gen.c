@@ -144,6 +144,7 @@ enum {
 /******************************************************/
 #include "tcc.h"
 #include "thumb1-codegen.h"
+#include "thumb1-encode.h"
 
 enum float_abi float_abi;
 
