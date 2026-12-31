@@ -198,6 +198,29 @@ int main(void)
     assert(code[0] == 0x88 && code[1] == 0x43);
     assert(thumb1_codegen_return_binary_args(code, sizeof(code), 7) == 0);
 
+    /* Register-parameterized ALU lowering for TCC's operation selector. */
+    {
+        uint16_t instruction = 0;
+        assert(thumb1_codegen_alu_reg(&instruction, 0, 2, 3));
+        assert(instruction == 0x18d2); /* adds r2, r3 */
+        assert(thumb1_codegen_alu_reg(&instruction, 1, 4, 5));
+        assert(instruction == 0x1b2c); /* subs r4, r5 */
+        assert(thumb1_codegen_alu_reg(&instruction, 2, 0, 1));
+        assert(instruction == 0x4008); /* ands r0, r1 */
+        assert(thumb1_codegen_alu_reg(&instruction, 3, 0, 1));
+        assert(instruction == 0x4048); /* eors r0, r1 */
+        assert(thumb1_codegen_alu_reg(&instruction, 4, 0, 1));
+        assert(instruction == 0x4308); /* orrs r0, r1 */
+        assert(thumb1_codegen_alu_reg(&instruction, 5, 0, 1));
+        assert(instruction == 0x4348); /* muls r0, r1 */
+        assert(thumb1_codegen_alu_reg(&instruction, 6, 0, 1));
+        assert(instruction == 0x4388); /* bics r0, r1 */
+        assert(!thumb1_codegen_alu_reg(&instruction, 7, 0, 1));
+        assert(!thumb1_codegen_alu_reg(&instruction, 0, 8, 1));
+        assert(!thumb1_codegen_alu_reg(&instruction, 0, 0, 8));
+        assert(!thumb1_codegen_alu_reg(NULL, 0, 0, 1));
+    }
+
     /* Variable shifts: r0 is value, r1 is shift count. */
     assert(thumb1_codegen_return_shift_args(code, sizeof(code), 0) == 4);
     assert(code[0] == 0x88 && code[1] == 0x40); /* lsl r0, r1 */
