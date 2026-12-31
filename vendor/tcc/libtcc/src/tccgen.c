@@ -981,8 +981,10 @@ ST_FUNC int get_reg_ex(int rc, int rc2) {
         if ((p->r & VT_VALMASK) == r || (p->r2 & VT_VALMASK) == r)
           n++;
       }
-      if (n <= 1)
+      if (n <= 1) {
+        arm_reg_allocated(r);
         return r;
+      }
     }
   }
   return get_reg(rc);
@@ -997,12 +999,19 @@ ST_FUNC int get_reg(int rc) {
   /* find a free register */
   for (r = 0; r < NB_REGS; r++) {
     if (TCC_REG_CLASS(r) & rc) {
-      if (nocode_wanted)
+      if (nocode_wanted) {
+#ifdef TCC_TARGET_ARM
+        arm_reg_allocated(r);
+#endif
         return r;
+      }
       for (p = vstack; p <= vtop; p++) {
         if ((p->r & VT_VALMASK) == r || (p->r2 & VT_VALMASK) == r)
           goto notfound;
       }
+ #ifdef TCC_TARGET_ARM
+      arm_reg_allocated(r);
+#endif
       return r;
     }
   notfound:;
@@ -1020,6 +1029,9 @@ ST_FUNC int get_reg(int rc) {
     if (r < VT_CONST && (TCC_REG_CLASS(r) & rc)) {
     save_found:
       save_reg(r);
+#ifdef TCC_TARGET_ARM
+      arm_reg_allocated(r);
+#endif
       return r;
     }
   }
