@@ -204,7 +204,7 @@ int main(void)
         assert(thumb1_codegen_alu_reg(&instruction, 0, 2, 3));
         assert(instruction == 0x18d2); /* adds r2, r3 */
         assert(thumb1_codegen_alu_reg(&instruction, 1, 4, 5));
-        assert(instruction == 0x1b2c); /* subs r4, r5 */
+        assert(instruction == 0x1b64); /* subs r4, r5 */
         assert(thumb1_codegen_alu_reg(&instruction, 2, 0, 1));
         assert(instruction == 0x4008); /* ands r0, r1 */
         assert(thumb1_codegen_alu_reg(&instruction, 3, 0, 1));
