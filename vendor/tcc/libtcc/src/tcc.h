@@ -1469,6 +1469,9 @@ ST_FUNC void relocate_plt(TCCState* s1);
 ST_DATA const int reg_classes[NB_REGS];
 #ifdef TCC_TARGET_ARM
 ST_FUNC int arm_reg_class(int r);
+ST_FUNC void arm_reg_allocated(int r);
+ST_FUNC unsigned arm_reg_allocated_mask(void);
+ST_FUNC void arm_reg_alloc_reset(void);
 #endif
 
 ST_FUNC void gsym_addr(int t, int a);
