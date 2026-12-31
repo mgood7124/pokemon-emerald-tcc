@@ -32,9 +32,9 @@
 
 /* number of available registers */
 #ifdef TCC_ARM_VFP
-#define NB_REGS            13
+#define NB_REGS            17
 #else
-#define NB_REGS             9
+#define NB_REGS            13
 #endif
 
 /* TCC_CPU_VERSION and ISA capability flags come from arm-target.h. */
@@ -48,16 +48,20 @@
 #define RC_R1      0x0008
 #define RC_R2      0x0010
 #define RC_R3      0x0020
-#define RC_R12     0x0040
-#define RC_F0      0x0080
-#define RC_F1      0x0100
-#define RC_F2      0x0200
-#define RC_F3      0x0400
+#define RC_R4      0x0040
+#define RC_R5      0x0080
+#define RC_R6      0x0100
+#define RC_R7      0x0200
+#define RC_R12     0x0400
+#define RC_F0      0x0800
+#define RC_F1      0x1000
+#define RC_F2      0x2000
+#define RC_F3      0x4000
 #ifdef TCC_ARM_VFP
-#define RC_F4      0x0800
-#define RC_F5      0x1000
-#define RC_F6      0x2000
-#define RC_F7      0x4000
+#define RC_F4      0x8000
+#define RC_F5      0x10000
+#define RC_F6      0x20000
+#define RC_F7      0x40000
 #endif
 #define RC_IRET    RC_R0  /* function return: integer register */
 #define RC_LRET    RC_R1  /* function return: second integer register */
@@ -69,6 +73,10 @@ enum {
     TREG_R1,
     TREG_R2,
     TREG_R3,
+    TREG_R4,
+    TREG_R5,
+    TREG_R6,
+    TREG_R7,
     TREG_R12,
     TREG_F0,
     TREG_F1,
@@ -138,22 +146,14 @@ enum {
 enum float_abi float_abi;
 
 ST_DATA const int reg_classes[NB_REGS] = {
-    /* r0 */ RC_INT | RC_R0,
-    /* r1 */ RC_INT | RC_R1,
-    /* r2 */ RC_INT | RC_R2,
-    /* r3 */ RC_INT | RC_R3,
-    /*
-     * Keep the ARM-state allocator's original register set intact. r12 is
-     * a valid ARM-state value register as well as the AArch32 IP scratch
-     * register. Thumb-1 must use a mode-specific low-register allocation
-     * policy; restricting this shared table would penalize ARM builds
-     * without making the current ARM-only selector Thumb-safe.
-     */
-    /* r12 */ RC_INT | RC_R12,
-    /* f0 */ RC_FLOAT | RC_F0,
-    /* f1 */ RC_FLOAT | RC_F1,
-    /* f2 */ RC_FLOAT | RC_F2,
-    /* f3 */ RC_FLOAT | RC_F3,
+    /* r0-r3: caller-saved core registers */
+    RC_INT | RC_R0, RC_INT | RC_R1, RC_INT | RC_R2, RC_INT | RC_R3,
+    /* r4-r7: callee-saved, allocatable by the Thumb-1 bank */
+    RC_INT | RC_R4, RC_INT | RC_R5, RC_INT | RC_R6, RC_INT | RC_R7,
+    /* r12: ARM-state IP/value register; never allocated in Thumb-1 */
+    RC_INT | RC_R12,
+    /* f0-f3 */ RC_FLOAT | RC_F0, RC_FLOAT | RC_F1,
+    RC_FLOAT | RC_F2, RC_FLOAT | RC_F3,
 #ifdef TCC_ARM_VFP
  /* d4/s8 */ RC_FLOAT | RC_F4,
 /* d5/s10 */ RC_FLOAT | RC_F5,
@@ -161,6 +161,26 @@ ST_DATA const int reg_classes[NB_REGS] = {
 /* d7/s14 */ RC_FLOAT | RC_F7,
 #endif
 };
+
+/*
+ * Return the register classes visible to the active ARM instruction state.
+ * The shared virtual bank has stable slots for r0-r7, r12 and FP registers.
+ * ARM state deliberately retains its historical r0-r3/r12 allocation set;
+ * Thumb-1 exposes only r0-r7, with r4-r7 governed by the ABI save policy.
+ */
+ST_FUNC int arm_reg_class(int r)
+{
+  if (r < 0 || r >= NB_REGS)
+    return 0;
+  if (tcc_state && tcc_state->thumb) {
+    if (r <= TREG_R7)
+      return reg_classes[r];
+    return 0;
+  }
+  if (r >= TREG_R4 && r <= TREG_R7)
+    return 0;
+  return reg_classes[r];
+}
 
 static int func_sub_sp_offset, last_itod_magic;
 static int leaffunc;
@@ -449,7 +469,7 @@ static uint32_t intr(int r)
       tcc_error("Thumb register mapping is not yet supported by this ARM backend");
     return 12;
   }
-  if(r >= TREG_R0 && r <= TREG_R3)
+  if(r >= TREG_R0 && r <= TREG_R7)
     return r - TREG_R0;
   if (r >= TREG_SP && r <= TREG_LR)
     return r + (13 - TREG_SP);
