@@ -202,6 +202,10 @@ size_t thumb1_codegen_return_local_sum_args(uint8_t *out, size_t capacity);
 /* Emit one low-register Thumb-1 ALU instruction.
    Operations: 0 ADD, 1 SUB, 2 AND, 3 EOR, 4 ORR, 5 MUL, 6 BIC.
    The destination is also the first input for every operation. */
+/* Emit variable LSL, LSR or ASR; destination is also the value input. */
+int thumb1_codegen_shift_reg(uint16_t *instruction, unsigned operation,
+                             unsigned destination, unsigned source);
+
 int thumb1_codegen_alu_reg(uint16_t *instruction, unsigned operation,
                            unsigned destination, unsigned source);
 
