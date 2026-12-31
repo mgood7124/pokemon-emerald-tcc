@@ -293,6 +293,33 @@ void o(uint32_t i)
   }
 }
 
+/* Emit one explicitly encoded Thumb-1 halfword. This is deliberately
+   separate from o(): existing backend call sites pass 32-bit ARM opcodes and
+   must never be reinterpreted as Thumb instructions. Keep the state check
+   strict so accidental use in ARM mode is caught immediately. */
+static void thumb1_o(uint16_t instruction)
+{
+  if (nocode_wanted)
+    return;
+  if (!tcc_state || !tcc_state->thumb)
+    tcc_error("Thumb instruction emitted outside Thumb compilation mode");
+  if (!cur_text_section)
+    tcc_error("compiler error! Thumb instruction emitted without a text section");
+  if (ind < 0 || (ind & 1))
+    tcc_error("unaligned Thumb instruction offset");
+  if (ind > cur_text_section->data_allocated - 2)
+    section_realloc(cur_text_section, ind + 2);
+  {
+    ArmEmitStream stream;
+    if (!arm_emit_stream_init(&stream, cur_text_section->data,
+                              (size_t)cur_text_section->data_allocated,
+                              (size_t)ind, ARM_EMIT_MODE_THUMB1) ||
+        !arm_emit_stream_u16(&stream, instruction))
+      tcc_error("Thumb instruction emission exceeds section capacity");
+    ind = (int)stream.offset;
+  }
+}
+
 /* Patch an already-emitted ARM instruction through the same
    mode/alignment boundary used for forward Thumb/ARM fixups. */
 static void arm_patch_u32(size_t at, uint32_t instruction)
