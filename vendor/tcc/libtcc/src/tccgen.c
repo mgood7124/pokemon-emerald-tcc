@@ -961,12 +961,12 @@ ST_FUNC void save_reg_upstack(int r, int n) {
 }
 
 #ifdef TCC_TARGET_ARM
-#ifdef TCC_TARGET_ARM
 #define TCC_REG_CLASS(r) arm_reg_class(r)
 #else
 #define TCC_REG_CLASS(r) reg_classes[r]
 #endif
 
+#ifdef TCC_TARGET_ARM
 /* find a register of class 'rc2' with at most one reference on stack.
  * If none, call get_reg(rc) */
 ST_FUNC int get_reg_ex(int rc, int rc2) {
