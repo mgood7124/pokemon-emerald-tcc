@@ -623,6 +623,44 @@ static int negcc(int cc)
   return TOK_NE;
 }
 
+#ifdef TCC_TARGET_ARM
+/*
+ * Build a displaced Thumb-1 address in a fresh low register.  Thumb-1
+ * has no signed immediate load/store form, so use MOV plus ADD/SUB #imm8.
+ * Keep the original base intact (especially important for stores).
+ */
+static int thumb1_displaced_address(int *address_reg, int base_reg,
+                                   int data_reg, unsigned displacement,
+                                   int subtract)
+{
+  unsigned remaining = displacement;
+  int scratch;
+  uint16_t instruction;
+
+  if (displacement > 2040u)
+    return 0;
+  scratch = intr(get_reg_ex(RC_INT,
+                            regmask(base_reg) | regmask(data_reg)));
+  if (scratch == base_reg || scratch == data_reg)
+    return 0;
+  if (!thumb1_hi_reg(&instruction, 2, (unsigned)scratch,
+                     (unsigned)base_reg))
+    return 0;
+  thumb1_o(instruction);
+  while (remaining) {
+    unsigned chunk = remaining > 255u ? 255u : remaining;
+    if (!(subtract
+          ? thumb1_sub_imm(&instruction, (unsigned)scratch, chunk)
+          : thumb1_add_imm(&instruction, (unsigned)scratch, chunk)))
+      return 0;
+    thumb1_o(instruction);
+    remaining -= chunk;
+  }
+  *address_reg = scratch;
+  return 1;
+}
+#endif
+
 /* load 'r' from value 'sv' */
 void load(int r, SValue *sv)
 {
@@ -661,16 +699,20 @@ void load(int r, SValue *sv)
                       (ft & VT_BTYPE) == VT_BOOL;
       if (width != 4 && !unsigned_load)
         tcc_error("Thumb-1 signed narrow loads are not yet supported");
-      /*
-       * Thumb-1 immediate transfers encode only non-negative offsets.
-       * Keep the displacement from SValue intact; silently dropping it
-       * would load from the wrong address for pointer arithmetic.
-       */
-      if (sign)
-        tcc_error("negative Thumb-1 load displacement is not yet supported");
-      if (!thumb1_ldr_str_imm(&instruction, 1, (unsigned)intr(r),
-                              (unsigned)intr(value_reg), (unsigned)fc, width))
-        tcc_error("unsupported Thumb-1 load operands or displacement");
+      {
+        int base_reg = intr(value_reg);
+        int data_reg = intr(r);
+        if (!thumb1_ldr_str_imm(&instruction, 1, (unsigned)data_reg,
+                                (unsigned)base_reg, (unsigned)fc, width)) {
+          int address_reg;
+          if (!thumb1_displaced_address(&address_reg, base_reg, data_reg,
+                                        (unsigned)fc, sign))
+            tcc_error("unsupported Thumb-1 load displacement");
+          if (!thumb1_ldr_str_imm(&instruction, 1, (unsigned)data_reg,
+                                  (unsigned)address_reg, 0, width))
+            tcc_error("unsupported Thumb-1 load operands");
+        }
+      }
       thumb1_o(instruction);
       return;
     }
@@ -842,12 +884,20 @@ void store(int r, SValue *sv)
         width = 2;
       else
         width = 4;
-      /* Preserve positive SValue displacements; reject unencodable ones. */
-      if (sign)
-        tcc_error("negative Thumb-1 store displacement is not yet supported");
-      if (!thumb1_ldr_str_imm(&instruction, 0, (unsigned)intr(r),
-                              (unsigned)intr(value_reg), (unsigned)fc, width))
-        tcc_error("unsupported Thumb-1 store operands or displacement");
+      {
+        int base_reg = intr(value_reg);
+        int data_reg = intr(r);
+        if (!thumb1_ldr_str_imm(&instruction, 0, (unsigned)data_reg,
+                                (unsigned)base_reg, (unsigned)fc, width)) {
+          int address_reg;
+          if (!thumb1_displaced_address(&address_reg, base_reg, data_reg,
+                                        (unsigned)fc, sign))
+            tcc_error("unsupported Thumb-1 store displacement");
+          if (!thumb1_ldr_str_imm(&instruction, 0, (unsigned)data_reg,
+                                  (unsigned)address_reg, 0, width))
+            tcc_error("unsupported Thumb-1 store operands");
+        }
+      }
       thumb1_o(instruction);
       return;
     }
