@@ -752,18 +752,44 @@ void load(int r, SValue *sv)
       return;
     }
     /*
-     * Thumb-1 MOVS can materialize an unsigned 8-bit constant directly.
-     * Do not fall through to stuff_const()/o(), which emits ARM-state words.
-     * Larger and symbolic constants need a literal-pool/relocation path and
-     * remain explicitly unsupported until that path is integrated.
+     * Materialize small signed and unsigned constants without relying on
+     * ARM-state MOVW/MOVT or the not-yet-integrated literal-pool path.
+     * Thumb-1 MOVS seeds one low register; ADD/SUB immediate then extends
+     * the range to +/-510 in at most two instructions.
      */
     if (!(fr & VT_LVAL) && value_reg == VT_CONST && !(fr & VT_SYM)) {
+      int64_t constant = (int64_t)sv->c.i;
+      unsigned magnitude;
+      unsigned rd = (unsigned)intr(r);
       uint16_t instruction;
-      if (sv->c.i < 0 || sv->c.i > 255 ||
-          !thumb1_mov_imm(&instruction, (unsigned)intr(r),
-                          (unsigned)sv->c.i))
+      if (constant < -510 || constant > 510)
         tcc_error("unsupported Thumb-1 integer constant");
-      thumb1_o(instruction);
+      if (constant >= 0) {
+        unsigned value = (unsigned)constant;
+        unsigned seed = value > 255u ? 255u : value;
+        if (!thumb1_mov_imm(&instruction, rd, seed))
+          tcc_error("unsupported Thumb-1 integer constant");
+        thumb1_o(instruction);
+        if (value > seed) {
+          if (!thumb1_add_imm(&instruction, rd, value - seed))
+            tcc_error("unsupported Thumb-1 integer constant");
+          thumb1_o(instruction);
+        }
+      } else {
+        magnitude = (unsigned)(-constant);
+        if (!thumb1_mov_imm(&instruction, rd, 0))
+          tcc_error("unsupported Thumb-1 integer constant");
+        thumb1_o(instruction);
+        if (magnitude > 255u) {
+          if (!thumb1_sub_imm(&instruction, rd, 255u))
+            tcc_error("unsupported Thumb-1 integer constant");
+          thumb1_o(instruction);
+          magnitude -= 255u;
+        }
+        if (!thumb1_sub_imm(&instruction, rd, magnitude))
+          tcc_error("unsupported Thumb-1 integer constant");
+        thumb1_o(instruction);
+      }
       return;
     }
     tcc_error("Thumb-1 load form is not yet supported");
