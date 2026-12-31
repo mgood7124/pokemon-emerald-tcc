@@ -1751,6 +1751,33 @@ static int thumb1_gen_opi_reg(int op)
   int left, right, destination;
   uint16_t instruction;
 
+  /* ADD/SUB have compact immediate forms. Keep the constant in the
+     expression stack instead of forcing load() to materialize it using
+     an ARM-state instruction. */
+  if ((op == '+' || op == '-') &&
+      (vtop->r & (VT_VALMASK | VT_LVAL | VT_SYM)) == VT_CONST &&
+      vtop->c.i >= 0 && vtop->c.i <= 255) {
+    unsigned immediate = (unsigned)vtop->c.i;
+    vswap();
+    left = intr(gv(RC_INT));
+    vswap();
+    destination = intr(vtop[-1].r =
+        get_reg_ex(RC_INT, regmask(vtop[-1].r)));
+    if (left != destination) {
+      if (!thumb1_hi_reg(&instruction, 2, (unsigned)destination,
+                         (unsigned)left))
+        tcc_error("unsupported Thumb-1 immediate operation registers");
+      thumb1_o(instruction);
+    }
+    if (!(op == '+'
+          ? thumb1_add_imm(&instruction, (unsigned)destination, immediate)
+          : thumb1_sub_imm(&instruction, (unsigned)destination, immediate)))
+      tcc_error("unsupported Thumb-1 arithmetic immediate");
+    thumb1_o(instruction);
+    vtop--;
+    return 1;
+  }
+
   switch (op) {
     case '+': operation = 0; break;
     case '-': operation = 1; break;
