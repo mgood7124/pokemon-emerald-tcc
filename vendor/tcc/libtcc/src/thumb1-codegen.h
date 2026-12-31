@@ -74,6 +74,14 @@ size_t thumb1_codegen_epilogue_for_allocated(uint8_t *out, size_t capacity,
                                              uint16_t allocated_regs,
                                              unsigned local_bytes);
 
+/* Patch pre-reserved, non-overlapping prologue/epilogue slots after
+   allocation. Capacities must be even; unused halfwords are Thumb NOPs.
+   Both slots remain unchanged when validation fails. */
+int thumb1_codegen_patch_allocated_frame(uint8_t *prologue, size_t prologue_capacity,
+                                         uint8_t *epilogue, size_t epilogue_capacity,
+                                         uint16_t allocated_regs,
+                                         unsigned local_bytes);
+
 /* Emit a comparison predicate using CMP r0,r1 and condition code 0..13. */
 size_t thumb1_codegen_return_compare_args(uint8_t *out, size_t capacity,
                                           unsigned condition);
