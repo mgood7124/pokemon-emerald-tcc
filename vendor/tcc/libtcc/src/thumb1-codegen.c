@@ -4,6 +4,15 @@
 #include <limits.h>
 #include <string.h>
 
+int thumb1_codegen_callee_saved_mask(uint16_t allocated_regs,
+                                     uint16_t *saved_regs)
+{
+    if (!saved_regs || (allocated_regs & ~THUMB1_REG_ALLOCATABLE_MASK))
+        return 0;
+    *saved_regs = allocated_regs & THUMB1_REG_CALLEE_SAVED_MASK;
+    return 1;
+}
+
 static void thumb1_write16(uint8_t *out, uint16_t instruction)
 {
     ArmEmitStream stream;
