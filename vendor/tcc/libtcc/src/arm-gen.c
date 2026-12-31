@@ -1635,6 +1635,10 @@ static int thumb1_gen_opi_reg(int op)
 
 void gen_opi(int op)
 {
+  int c, func = 0;
+  uint32_t opc = 0, r, fr;
+  unsigned short retreg = REG_IRET;
+
 #ifdef TCC_TARGET_ARM
   if (tcc_state && tcc_state->thumb) {
     if (thumb1_gen_opi_reg(op))
@@ -1642,10 +1646,6 @@ void gen_opi(int op)
     tcc_error("Thumb-1 operation %x is not yet supported", op);
   }
 #endif
-
-  int c, func = 0;
-  uint32_t opc = 0, r, fr;
-  unsigned short retreg = REG_IRET;
 
   c=0;
   switch(op) {
