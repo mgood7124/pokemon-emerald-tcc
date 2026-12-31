@@ -19,6 +19,23 @@ int main(void)
     assert(!arm_emit_stream_patch16(&stream, 1, 0));
     assert(!arm_emit_stream_patch16(&stream, 2, 0));
 
+    /* Prologue/epilogue slots can be reserved as NOPs and patched later. */
+    {
+        size_t slot;
+        const uint16_t frame[] = { 0xb580u, 0xbd80u };
+        assert(arm_emit_stream_reserve_thumb_nops(&stream, 3, &slot));
+        assert(slot == 2 && stream.offset == 8);
+        assert(bytes[2] == 0xc0 && bytes[3] == 0x46);
+        assert(bytes[6] == 0xc0 && bytes[7] == 0x46);
+        assert(arm_emit_stream_patch_thumb(&stream, slot, frame, 2));
+        assert(bytes[2] == 0x80 && bytes[3] == 0xb5);
+        assert(bytes[4] == 0x80 && bytes[5] == 0xbd);
+        assert(bytes[6] == 0xc0 && bytes[7] == 0x46);
+        assert(!arm_emit_stream_patch_thumb(&stream, slot + 4, frame, 2));
+        assert(bytes[6] == 0xc0 && bytes[7] == 0x46);
+        assert(!arm_emit_stream_reserve_thumb_nops(&stream, 3, &slot));
+    }
+
     assert(arm_emit_stream_init(&stream, bytes, sizeof(bytes), 4,
                                 ARM_EMIT_MODE_ARM));
     assert(arm_emit_stream_u32(&stream, 0x89abcdefu));
