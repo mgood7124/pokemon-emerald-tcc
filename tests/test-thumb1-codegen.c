@@ -42,13 +42,11 @@ int main(void)
     {
         uint8_t frame[16];
         assert(thumb1_codegen_prologue_for_allocated(
-                   frame, sizeof(frame), 0x0081u, 0) == 4);
-        assert(frame[0] == 0x90 && frame[1] == 0xb4); /* push {r4,lr} */
-        assert(frame[2] == 0x01 && frame[3] == 0xb0); /* align SP */
+                   frame, sizeof(frame), 0x0081u, 0) == 2);
+        assert(frame[0] == 0x80 && frame[1] == 0xb5); /* push {r7,lr} */
         assert(thumb1_codegen_epilogue_for_allocated(
-                   frame, sizeof(frame), 0x0081u, 0) == 4);
-        assert(frame[0] == 0x01 && frame[1] == 0xb0);
-        assert(frame[2] == 0x90 && frame[3] == 0xbc); /* pop {r4,pc} */
+                   frame, sizeof(frame), 0x0081u, 0) == 2);
+        assert(frame[0] == 0x80 && frame[1] == 0xbd); /* pop {r7,pc} */
         assert(thumb1_codegen_prologue_for_allocated(
                    frame, sizeof(frame), 0x000fu, 0) == 2);
         assert(frame[0] == 0x00 && frame[1] == 0xb5); /* push {lr} */
