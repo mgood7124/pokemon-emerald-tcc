@@ -65,6 +65,15 @@ size_t thumb1_codegen_prologue(uint8_t *out, size_t capacity,
 size_t thumb1_codegen_epilogue(uint8_t *out, size_t capacity,
                                uint16_t saved_regs, unsigned local_bytes);
 
+/* Allocation-driven frame helpers derive the callee-saved subset from all
+   registers used by a function before emitting its AAPCS-preserving frame. */
+size_t thumb1_codegen_prologue_for_allocated(uint8_t *out, size_t capacity,
+                                             uint16_t allocated_regs,
+                                             unsigned local_bytes);
+size_t thumb1_codegen_epilogue_for_allocated(uint8_t *out, size_t capacity,
+                                             uint16_t allocated_regs,
+                                             unsigned local_bytes);
+
 /* Emit a comparison predicate using CMP r0,r1 and condition code 0..13. */
 size_t thumb1_codegen_return_compare_args(uint8_t *out, size_t capacity,
                                           unsigned condition);
