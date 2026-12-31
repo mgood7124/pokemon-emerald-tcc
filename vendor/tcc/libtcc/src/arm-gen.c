@@ -88,7 +88,7 @@ enum {
     TREG_F6,
     TREG_F7,
 #endif
-    TREG_SP = 13,
+    TREG_SP = NB_REGS,
     TREG_LR,
 };
 
