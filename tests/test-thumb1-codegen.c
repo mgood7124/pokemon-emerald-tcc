@@ -57,6 +57,10 @@ int main(void)
 
         memcpy(before, prologue, sizeof(before));
         assert(!thumb1_codegen_patch_allocated_frame(
+                   prologue, sizeof(prologue), prologue + 2, sizeof(prologue) - 2,
+                   0x0090u, 0));
+        assert(memcmp(prologue, before, sizeof(before)) == 0);
+        assert(!thumb1_codegen_patch_allocated_frame(
                    prologue, sizeof(prologue), epilogue, 2, 0x0090u, 0));
         assert(memcmp(prologue, before, sizeof(before)) == 0);
         memset(prologue, 0xa5, sizeof(prologue));
