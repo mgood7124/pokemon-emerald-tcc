@@ -143,6 +143,7 @@ enum {
 #else /* ! TARGET_DEFS_ONLY */
 /******************************************************/
 #include "tcc.h"
+#include "thumb1-codegen.h"
 
 enum float_abi float_abi;
 
