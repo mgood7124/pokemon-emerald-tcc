@@ -38,6 +38,37 @@ int main(void)
         assert(!thumb1_codegen_callee_saved_mask(0x0001u, NULL));
     }
 
+    /* Reserved frame slots are patched after allocation is known. */
+    {
+        uint8_t prologue[8], epilogue[8], before[8];
+        memset(prologue, 0xa5, sizeof(prologue));
+        memset(epilogue, 0x5a, sizeof(epilogue));
+        assert(thumb1_codegen_patch_allocated_frame(
+                   prologue, sizeof(prologue), epilogue, sizeof(epilogue),
+                   0x0090u, 0) == 1);
+        assert(prologue[0] == 0x90 && prologue[1] == 0xb5); /* push {r4,r7,lr} */
+        assert(prologue[2] == 0x81 && prologue[3] == 0xb0); /* sub sp, #4 */
+        assert(prologue[4] == 0xc0 && prologue[5] == 0x46);
+        assert(prologue[6] == 0xc0 && prologue[7] == 0x46);
+        assert(epilogue[0] == 0x01 && epilogue[1] == 0xb0); /* add sp, #4 */
+        assert(epilogue[2] == 0x90 && epilogue[3] == 0xbd); /* pop {r4,r7,pc} */
+        assert(epilogue[4] == 0xc0 && epilogue[5] == 0x46);
+        assert(epilogue[6] == 0xc0 && epilogue[7] == 0x46);
+
+        memcpy(before, prologue, sizeof(before));
+        assert(!thumb1_codegen_patch_allocated_frame(
+                   prologue, sizeof(prologue), epilogue, 2, 0x0090u, 0));
+        assert(memcmp(prologue, before, sizeof(before)) == 0);
+        memset(prologue, 0xa5, sizeof(prologue));
+        assert(!thumb1_codegen_patch_allocated_frame(
+                   prologue, 7, epilogue, sizeof(epilogue), 0x0090u, 0));
+        assert(prologue[0] == 0xa5 && prologue[7] == 0xa5);
+        assert(!thumb1_codegen_patch_allocated_frame(
+                   prologue, sizeof(prologue), epilogue, sizeof(epilogue),
+                   0x0100u, 0));
+        assert(prologue[0] == 0xa5 && prologue[7] == 0xa5);
+    }
+
     /* Allocation-driven frames preserve used callee-saved registers. */
     {
         uint8_t frame[16];
