@@ -1758,6 +1758,9 @@ static int thumb1_gen_opi_reg(int op)
     case '^': operation = 3; break;
     case '|': operation = 4; break;
     case '*': operation = 5; break;
+    case TOK_SHL: operation = 6; break;
+    case TOK_SHR: operation = 7; break;
+    case TOK_SAR: operation = 8; break;
     default: return 0;
   }
 
@@ -1771,10 +1774,16 @@ static int thumb1_gen_opi_reg(int op)
 
   if (left != destination)
     thumb1_o((uint16_t)(0x4600 | (left << 3) | destination));
-  if (!thumb1_codegen_alu_reg(&instruction, operation,
-                               (unsigned)destination,
-                               (unsigned)right))
-    tcc_error("unsupported Thumb-1 ALU register operation");
+  if (operation <= 5) {
+    if (!thumb1_codegen_alu_reg(&instruction, operation,
+                                 (unsigned)destination,
+                                 (unsigned)right))
+      tcc_error("unsupported Thumb-1 ALU register operation");
+  } else if (!thumb1_codegen_shift_reg(&instruction, operation - 6,
+                                        (unsigned)destination,
+                                        (unsigned)right)) {
+    tcc_error("unsupported Thumb-1 variable shift operation");
+  }
   thumb1_o(instruction);
   vtop--;
   return 1;
