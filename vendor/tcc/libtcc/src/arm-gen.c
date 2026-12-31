@@ -702,8 +702,8 @@ void load(int r, SValue *sv)
       {
         int base_reg = intr(value_reg);
         int data_reg = intr(r);
-        if (!thumb1_ldr_str_imm(&instruction, 1, (unsigned)data_reg,
-                                (unsigned)base_reg, (unsigned)fc, width)) {
+        if (sign || !thumb1_ldr_str_imm(&instruction, 1, (unsigned)data_reg,
+                                     (unsigned)base_reg, (unsigned)fc, width)) {
           int address_reg;
           if (!thumb1_displaced_address(&address_reg, base_reg, data_reg,
                                         (unsigned)fc, sign))
@@ -887,8 +887,8 @@ void store(int r, SValue *sv)
       {
         int base_reg = intr(value_reg);
         int data_reg = intr(r);
-        if (!thumb1_ldr_str_imm(&instruction, 0, (unsigned)data_reg,
-                                (unsigned)base_reg, (unsigned)fc, width)) {
+        if (sign || !thumb1_ldr_str_imm(&instruction, 0, (unsigned)data_reg,
+                                     (unsigned)base_reg, (unsigned)fc, width)) {
           int address_reg;
           if (!thumb1_displaced_address(&address_reg, base_reg, data_reg,
                                         (unsigned)fc, sign))
