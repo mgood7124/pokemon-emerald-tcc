@@ -751,6 +751,21 @@ void load(int r, SValue *sv)
       thumb1_o(instruction);
       return;
     }
+    /*
+     * Thumb-1 MOVS can materialize an unsigned 8-bit constant directly.
+     * Do not fall through to stuff_const()/o(), which emits ARM-state words.
+     * Larger and symbolic constants need a literal-pool/relocation path and
+     * remain explicitly unsupported until that path is integrated.
+     */
+    if (!(fr & VT_LVAL) && value_reg == VT_CONST && !(fr & VT_SYM)) {
+      uint16_t instruction;
+      if (sv->c.i < 0 || sv->c.i > 255 ||
+          !thumb1_mov_imm(&instruction, (unsigned)intr(r),
+                          (unsigned)sv->c.i))
+        tcc_error("unsupported Thumb-1 integer constant");
+      thumb1_o(instruction);
+      return;
+    }
     tcc_error("Thumb-1 load form is not yet supported");
   }
 #endif
