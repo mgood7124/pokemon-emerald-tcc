@@ -213,6 +213,49 @@ size_t thumb1_codegen_epilogue_for_allocated(uint8_t *out, size_t capacity,
     return thumb1_codegen_epilogue(out, capacity, saved_regs, local_bytes);
 }
 
+/*
+ * Patch pre-reserved function-frame slots after register allocation. The
+ * compiler can reserve these slots before the body, then supply the final
+ * r4-r7 usage mask and local-frame size at function end. Unused halfwords
+ * are filled with Thumb NOPs. Slot ranges must not overlap.
+ *
+ * Both slots are validated before either is modified, making failure atomic.
+ */
+int thumb1_codegen_patch_allocated_frame(uint8_t *prologue, size_t prologue_capacity,
+                                         uint8_t *epilogue, size_t epilogue_capacity,
+                                         uint16_t allocated_regs,
+                                         unsigned local_bytes)
+{
+    uint16_t saved_regs, instruction;
+    unsigned frame;
+    size_t length, i;
+
+    if (!prologue || !epilogue || prologue == epilogue ||
+        (prologue_capacity & 1u) || (epilogue_capacity & 1u) ||
+        !thumb1_codegen_callee_saved_mask(allocated_regs, &saved_regs) ||
+        !thumb1_frame_size(saved_regs, local_bytes, &frame) ||
+        !thumb1_push(&instruction, saved_regs, 1) ||
+        !thumb1_pop(&instruction, saved_regs, 1) ||
+        !thumb1_nop(&instruction))
+        return 0;
+
+    length = 2u + thumb1_sp_adjust_count(frame) * 2u;
+    if (length > prologue_capacity || length > epilogue_capacity)
+        return 0;
+
+    if (thumb1_codegen_prologue_for_allocated(prologue, prologue_capacity,
+                                               allocated_regs, local_bytes) != length ||
+        thumb1_codegen_epilogue_for_allocated(epilogue, epilogue_capacity,
+                                               allocated_regs, local_bytes) != length)
+        return 0;
+
+    for (i = length; i < prologue_capacity; i += 2)
+        thumb1_write16(prologue + i, instruction);
+    for (i = length; i < epilogue_capacity; i += 2)
+        thumb1_write16(epilogue + i, instruction);
+    return 1;
+}
+
 /* operation: 0 ADD, 1 SUB, 2 AND, 3 EOR, 4 ORR, 5 MUL, 6 BIC. */
 size_t thumb1_codegen_return_binary_args(uint8_t *out, size_t capacity,
                                          unsigned operation)
