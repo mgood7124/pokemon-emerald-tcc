@@ -38,6 +38,29 @@ int main(void)
         assert(!thumb1_codegen_callee_saved_mask(0x0001u, NULL));
     }
 
+    /* Allocation-driven frames preserve used callee-saved registers. */
+    {
+        uint8_t frame[16];
+        assert(thumb1_codegen_prologue_for_allocated(
+                   frame, sizeof(frame), 0x0081u, 0) == 4);
+        assert(frame[0] == 0x90 && frame[1] == 0xb4); /* push {r4,lr} */
+        assert(frame[2] == 0x01 && frame[3] == 0xb0); /* align SP */
+        assert(thumb1_codegen_epilogue_for_allocated(
+                   frame, sizeof(frame), 0x0081u, 0) == 4);
+        assert(frame[0] == 0x01 && frame[1] == 0xb0);
+        assert(frame[2] == 0x90 && frame[3] == 0xbc); /* pop {r4,pc} */
+        assert(thumb1_codegen_prologue_for_allocated(
+                   frame, sizeof(frame), 0x000fu, 0) == 2);
+        assert(frame[0] == 0x00 && frame[1] == 0xb5); /* push {lr} */
+        assert(thumb1_codegen_epilogue_for_allocated(
+                   frame, sizeof(frame), 0x000fu, 0) == 2);
+        assert(frame[0] == 0x00 && frame[1] == 0xbd); /* pop {pc} */
+        assert(thumb1_codegen_prologue_for_allocated(
+                   frame, sizeof(frame), 0x0100u, 0) == 0);
+        assert(thumb1_codegen_epilogue_for_allocated(
+                   frame, sizeof(frame), 0x0100u, 0) == 0);
+    }
+
     memset(code, 0xcc, sizeof(code));
     assert(thumb1_codegen_return_imm8(code, sizeof(code), 42) == 4);
     assert(memcmp(code, return_42, sizeof(return_42)) == 0);
