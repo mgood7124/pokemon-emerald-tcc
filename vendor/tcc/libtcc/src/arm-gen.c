@@ -625,6 +625,44 @@ static int negcc(int cc)
 /* load 'r' from value 'sv' */
 void load(int r, SValue *sv)
 {
+#ifdef TCC_TARGET_ARM
+  if (tcc_state && tcc_state->thumb) {
+    int value_reg = fr & VT_VALMASK;
+    if ((fr & VT_LVAL) && value_reg < VT_CONST) {
+      unsigned width;
+      int unsigned_load;
+      uint16_t instruction;
+      if (is_float(ft))
+        tcc_error("Thumb-1 floating-point loads are not supported");
+      if ((ft & VT_BTYPE) == VT_BYTE || (ft & VT_BTYPE) == VT_BOOL)
+        width = 1;
+      else if ((ft & VT_BTYPE) == VT_SHORT)
+        width = 2;
+      else
+        width = 4;
+      unsigned_load = (ft & VT_UNSIGNED) != 0 ||
+                      (ft & VT_BTYPE) == VT_BOOL;
+      if (width != 4 && !unsigned_load)
+        tcc_error("Thumb-1 signed narrow loads are not yet supported");
+      if (!thumb1_ldr_str_imm(&instruction, 1, (unsigned)intr(r),
+                              (unsigned)intr(value_reg), 0, width))
+        tcc_error("unsupported Thumb-1 load operands");
+      thumb1_o(instruction);
+      return;
+    }
+    if (!(fr & VT_LVAL) && value_reg < VT_CONST) {
+      uint16_t instruction;
+      if (is_float(ft))
+        tcc_error("Thumb-1 floating-point register moves are not supported");
+      if (!thumb1_hi_reg(&instruction, 2, (unsigned)intr(r),
+                         (unsigned)intr(value_reg)))
+        tcc_error("unsupported Thumb-1 register move");
+      thumb1_o(instruction);
+      return;
+    }
+    tcc_error("Thumb-1 load form is not yet supported");
+  }
+#endif
   int v, ft, fc, fr, sign;
   uint32_t op;
   SValue v1;
@@ -766,6 +804,29 @@ void load(int r, SValue *sv)
 /* store register 'r' in lvalue 'v' */
 void store(int r, SValue *sv)
 {
+#ifdef TCC_TARGET_ARM
+  if (tcc_state && tcc_state->thumb) {
+    int value_reg = fr & VT_VALMASK;
+    unsigned width;
+    uint16_t instruction;
+    if (is_float(ft))
+      tcc_error("Thumb-1 floating-point stores are not supported");
+    if ((fr & VT_LVAL) && value_reg < VT_CONST) {
+      if ((ft & VT_BTYPE) == VT_BYTE || (ft & VT_BTYPE) == VT_BOOL)
+        width = 1;
+      else if ((ft & VT_BTYPE) == VT_SHORT)
+        width = 2;
+      else
+        width = 4;
+      if (!thumb1_ldr_str_imm(&instruction, 0, (unsigned)intr(r),
+                              (unsigned)intr(value_reg), 0, width))
+        tcc_error("unsupported Thumb-1 store operands");
+      thumb1_o(instruction);
+      return;
+    }
+    tcc_error("Thumb-1 store form is not yet supported");
+  }
+#endif
   SValue v1;
   int v, ft, fc, fr, sign;
   uint32_t op;
