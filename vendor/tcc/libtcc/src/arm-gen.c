@@ -169,6 +169,25 @@ ST_DATA const int reg_classes[NB_REGS] = {
  * Thumb-1 exposes only r0-r7. Its r4-r7 save/restore integration is
  * deliberately still gated by the backend's fail-closed Thumb check.
  */
+/* Per-function core-register allocation record for the Thumb frame builder. */
+static unsigned arm_allocated_core_regs;
+
+ST_FUNC void arm_reg_alloc_reset(void)
+{
+  arm_allocated_core_regs = 0;
+}
+
+ST_FUNC void arm_reg_allocated(int r)
+{
+  if (r >= TREG_R0 && r <= TREG_R7)
+    arm_allocated_core_regs |= 1u << r;
+}
+
+ST_FUNC unsigned arm_reg_allocated_mask(void)
+{
+  return arm_allocated_core_regs & 0xffu;
+}
+
 ST_FUNC int arm_reg_class(int r)
 {
   if (r < 0 || r >= NB_REGS)
@@ -1345,6 +1364,7 @@ void gfunc_prolog(CType *func_type)
   struct avail_regs avregs = AVAIL_REGS_INITIALIZER;
 #endif
 
+  arm_reg_alloc_reset();
   sym = func_type->ref;
   func_vt = sym->type;
   func_var = (func_type->ref->f.func_type == FUNC_ELLIPSIS);
