@@ -78,6 +78,43 @@ static inline int arm_emit_stream_patch16(ArmEmitStream *stream, size_t at,
     return 1;
 }
 
+/* Reserve a fixed-size Thumb-1 patch area initialized to architectural
+   NOPs. The returned offset identifies its first halfword; callers can patch
+   individual instructions later with arm_emit_stream_patch16(). */
+static inline int arm_emit_stream_reserve_thumb_nops(ArmEmitStream *stream,
+                                                      size_t halfwords,
+                                                      size_t *start)
+{
+    size_t i, begin;
+    if (!stream || stream->mode != ARM_EMIT_MODE_THUMB1 ||
+        !start || halfwords > (stream->capacity - stream->offset) / 2)
+        return 0;
+    begin = stream->offset;
+    for (i = 0; i < halfwords; ++i)
+        if (!arm_emit_stream_u16(stream, 0x46c0u))
+            return 0;
+    *start = begin;
+    return 1;
+}
+
+/* Replace a reserved Thumb slot with a sequence of halfwords. The complete
+   range is checked before any bytes are changed. */
+static inline int arm_emit_stream_patch_thumb(ArmEmitStream *stream,
+                                               size_t at,
+                                               const uint16_t *instructions,
+                                               size_t halfwords)
+{
+    size_t i;
+    if (!stream || stream->mode != ARM_EMIT_MODE_THUMB1 ||
+        (!instructions && halfwords) || (at & 1u) ||
+        at > stream->offset || halfwords > (stream->offset - at) / 2)
+        return 0;
+    for (i = 0; i < halfwords; ++i)
+        if (!arm_emit_stream_patch16(stream, at + i * 2, instructions[i]))
+            return 0;
+    return 1;
+}
+
 static inline int arm_emit_stream_patch32(ArmEmitStream *stream, size_t at,
                                           uint32_t instruction)
 {
