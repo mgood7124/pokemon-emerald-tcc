@@ -219,6 +219,16 @@ int main(void)
         assert(!thumb1_codegen_alu_reg(&instruction, 0, 8, 1));
         assert(!thumb1_codegen_alu_reg(&instruction, 0, 0, 8));
         assert(!thumb1_codegen_alu_reg(NULL, 0, 0, 1));
+        assert(thumb1_codegen_shift_reg(&instruction, 0, 0, 1));
+        assert(instruction == 0x4088); /* lsls r0, r1 */
+        assert(thumb1_codegen_shift_reg(&instruction, 1, 0, 1));
+        assert(instruction == 0x40c8); /* lsrs r0, r1 */
+        assert(thumb1_codegen_shift_reg(&instruction, 2, 0, 1));
+        assert(instruction == 0x4108); /* asrs r0, r1 */
+        assert(!thumb1_codegen_shift_reg(&instruction, 3, 0, 1));
+        assert(!thumb1_codegen_shift_reg(&instruction, 0, 8, 1));
+        assert(!thumb1_codegen_shift_reg(&instruction, 0, 0, 8));
+        assert(!thumb1_codegen_shift_reg(NULL, 0, 0, 1));
     }
 
     /* Variable shifts: r0 is value, r1 is shift count. */
