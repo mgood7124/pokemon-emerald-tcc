@@ -229,9 +229,17 @@ int thumb1_codegen_patch_allocated_frame(uint8_t *prologue, size_t prologue_capa
     uint16_t saved_regs, instruction;
     unsigned frame;
     size_t length, i;
+    uintptr_t prologue_start, epilogue_start;
 
-    if (!prologue || !epilogue || prologue == epilogue ||
-        (prologue_capacity & 1u) || (epilogue_capacity & 1u) ||
+    if (!prologue || !epilogue ||
+        (prologue_capacity & 1u) || (epilogue_capacity & 1u))
+        return 0;
+    prologue_start = (uintptr_t)prologue;
+    epilogue_start = (uintptr_t)epilogue;
+    if (prologue_capacity > UINTPTR_MAX - prologue_start ||
+        epilogue_capacity > UINTPTR_MAX - epilogue_start ||
+        (prologue_start < epilogue_start + epilogue_capacity &&
+         epilogue_start < prologue_start + prologue_capacity) ||
         !thumb1_codegen_callee_saved_mask(allocated_regs, &saved_regs) ||
         !thumb1_frame_size(saved_regs, local_bytes, &frame) ||
         !thumb1_push(&instruction, saved_regs, 1) ||
