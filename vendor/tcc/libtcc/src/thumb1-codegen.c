@@ -192,6 +192,27 @@ size_t thumb1_codegen_epilogue(uint8_t *out, size_t capacity,
     return length;
 }
 
+/* Derive callee-saved registers from the allocator's complete usage mask. */
+size_t thumb1_codegen_prologue_for_allocated(uint8_t *out, size_t capacity,
+                                             uint16_t allocated_regs,
+                                             unsigned local_bytes)
+{
+    uint16_t saved_regs;
+    if (!thumb1_codegen_callee_saved_mask(allocated_regs, &saved_regs))
+        return 0;
+    return thumb1_codegen_prologue(out, capacity, saved_regs, local_bytes);
+}
+
+size_t thumb1_codegen_epilogue_for_allocated(uint8_t *out, size_t capacity,
+                                             uint16_t allocated_regs,
+                                             unsigned local_bytes)
+{
+    uint16_t saved_regs;
+    if (!thumb1_codegen_callee_saved_mask(allocated_regs, &saved_regs))
+        return 0;
+    return thumb1_codegen_epilogue(out, capacity, saved_regs, local_bytes);
+}
+
 /* operation: 0 ADD, 1 SUB, 2 AND, 3 EOR, 4 ORR, 5 MUL, 6 BIC. */
 size_t thumb1_codegen_return_binary_args(uint8_t *out, size_t capacity,
                                          unsigned operation)
