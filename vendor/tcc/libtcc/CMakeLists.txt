@@ -186,6 +186,12 @@ set_target_properties(libtcc PROPERTIES
     POSITION_INDEPENDENT_CODE ON
 )
 
+# The ARM backend calls the standalone Thumb-1 lowering layer when compiling
+# Thumb-state integer operations. Keep it out of non-ARM libtcc builds.
+if(TCC_TARGET STREQUAL "ARM")
+    target_link_libraries(libtcc PRIVATE tcc-thumb1-codegen)
+endif()
+
 # Make installed TCC relocatable to the selected install prefix and discover
 # the host's multiarch system libraries (e.g. x86_64-linux-gnu).
 target_compile_definitions(libtcc PRIVATE
