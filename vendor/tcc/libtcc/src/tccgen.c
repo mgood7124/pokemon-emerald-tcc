@@ -1011,7 +1011,7 @@ ST_FUNC int get_reg(int rc) {
     if (r < VT_CONST && (reg_classes[r] & rc))
       goto save_found;
     r = p->r & VT_VALMASK;
-    if (r < VT_CONST && arm_reg_available(r) && (reg_classes[r] & rc)) {
+    if (r < VT_CONST && (reg_classes[r] & rc)) {
     save_found:
       save_reg(r);
       return r;
