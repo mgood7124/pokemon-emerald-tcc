@@ -264,6 +264,27 @@ int thumb1_codegen_patch_allocated_frame(uint8_t *prologue, size_t prologue_capa
     return 1;
 }
 
+int thumb1_codegen_alu_reg(uint16_t *instruction, unsigned operation,
+                           unsigned destination, unsigned source)
+{
+    if (!instruction || destination > 7 || source > 7)
+        return 0;
+    switch (operation) {
+    case 0:
+        return thumb1_add_sub_reg(instruction, destination, destination,
+                                  source, 0, 0);
+    case 1:
+        return thumb1_add_sub_reg(instruction, destination, destination,
+                                  source, 1, 0);
+    case 2: return thumb1_alu_reg(instruction, 0, destination, source);
+    case 3: return thumb1_alu_reg(instruction, 1, destination, source);
+    case 4: return thumb1_alu_reg(instruction, 12, destination, source);
+    case 5: return thumb1_alu_reg(instruction, 13, destination, source);
+    case 6: return thumb1_alu_reg(instruction, 14, destination, source);
+    default: return 0;
+    }
+}
+
 /* operation: 0 ADD, 1 SUB, 2 AND, 3 EOR, 4 ORR, 5 MUL, 6 BIC. */
 size_t thumb1_codegen_return_binary_args(uint8_t *out, size_t capacity,
                                          unsigned operation)
