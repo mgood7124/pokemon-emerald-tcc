@@ -1771,8 +1771,15 @@ static int thumb1_gen_opi_reg(int op)
      an ARM-state instruction. */
   if ((op == '+' || op == '-') &&
       (vtop->r & (VT_VALMASK | VT_LVAL | VT_SYM)) == VT_CONST &&
-      vtop->c.i >= 0 && vtop->c.i <= 255) {
-    unsigned immediate = (unsigned)vtop->c.i;
+      vtop->c.i >= -255 && vtop->c.i <= 255) {
+    int subtract = op == '-';
+    int64_t constant = (int64_t)vtop->c.i;
+    unsigned immediate;
+    if (constant < 0) {
+      constant = -constant;
+      subtract = !subtract;
+    }
+    immediate = (unsigned)constant;
     vswap();
     left = intr(gv(RC_INT));
     vswap();
@@ -1784,9 +1791,9 @@ static int thumb1_gen_opi_reg(int op)
         tcc_error("unsupported Thumb-1 immediate operation registers");
       thumb1_o(instruction);
     }
-    if (!(op == '+'
-          ? thumb1_add_imm(&instruction, (unsigned)destination, immediate)
-          : thumb1_sub_imm(&instruction, (unsigned)destination, immediate)))
+    if (!(subtract
+          ? thumb1_sub_imm(&instruction, (unsigned)destination, immediate)
+          : thumb1_add_imm(&instruction, (unsigned)destination, immediate)))
       tcc_error("unsupported Thumb-1 arithmetic immediate");
     thumb1_o(instruction);
     vtop--;
