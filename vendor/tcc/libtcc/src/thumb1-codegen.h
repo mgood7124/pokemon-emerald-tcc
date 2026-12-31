@@ -199,6 +199,12 @@ size_t thumb1_codegen_return_local_binary_args(uint8_t *out, size_t capacity,
 /* Convenience ADD specialization of the local binary operation helper. */
 size_t thumb1_codegen_return_local_sum_args(uint8_t *out, size_t capacity);
 
+/* Emit one low-register Thumb-1 ALU instruction.
+   Operations: 0 ADD, 1 SUB, 2 AND, 3 EOR, 4 ORR, 5 MUL, 6 BIC.
+   The destination is also the first input for every operation. */
+int thumb1_codegen_alu_reg(uint16_t *instruction, unsigned operation,
+                           unsigned destination, unsigned source);
+
 /* Emit ADD, SUB, AND, EOR, ORR, MUL or BIC on AAPCS arguments r0/r1. */
 size_t thumb1_codegen_return_binary_args(uint8_t *out, size_t capacity,
                                          unsigned operation);
