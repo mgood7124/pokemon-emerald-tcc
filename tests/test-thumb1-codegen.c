@@ -1,5 +1,6 @@
 #include <assert.h>
 #include <stdint.h>
+#include <limits.h>
 #include <string.h>
 #include "../vendor/tcc/libtcc/src/thumb1-codegen.h"
 
@@ -71,6 +72,12 @@ int main(void)
                    prologue, sizeof(prologue), epilogue, sizeof(epilogue),
                    0x0100u, 0));
         assert(prologue[0] == 0xa5 && prologue[7] == 0xa5);
+        /* Alignment padding must not wrap a near-UINT_MAX frame. */
+        assert(!thumb1_codegen_patch_allocated_frame(
+                   prologue, sizeof(prologue), epilogue, sizeof(epilogue),
+                   0x0010u, UINT_MAX - 3u));
+        assert(prologue[0] == 0xa5 && prologue[7] == 0xa5);
+        assert(epilogue[0] == 0x5a && epilogue[7] == 0x5a);
     }
 
     /* Allocation-driven frames preserve used callee-saved registers. */
