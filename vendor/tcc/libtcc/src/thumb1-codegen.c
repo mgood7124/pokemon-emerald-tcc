@@ -264,6 +264,18 @@ int thumb1_codegen_patch_allocated_frame(uint8_t *prologue, size_t prologue_capa
     return 1;
 }
 
+/* Emit a variable Thumb-1 shift. The destination is also the value
+   input; source supplies the register shift count. */
+int thumb1_codegen_shift_reg(uint16_t *instruction, unsigned operation,
+                             unsigned destination, unsigned source)
+{
+    static const unsigned opcodes[] = { 2, 3, 4 };
+    if (!instruction || operation >= sizeof(opcodes) / sizeof(opcodes[0]) ||
+        destination > 7 || source > 7)
+        return 0;
+    return thumb1_alu_reg(instruction, opcodes[operation], destination, source);
+}
+
 int thumb1_codegen_alu_reg(uint16_t *instruction, unsigned operation,
                            unsigned destination, unsigned source)
 {
