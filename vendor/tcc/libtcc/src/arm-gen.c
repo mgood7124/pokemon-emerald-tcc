@@ -661,9 +661,16 @@ void load(int r, SValue *sv)
                       (ft & VT_BTYPE) == VT_BOOL;
       if (width != 4 && !unsigned_load)
         tcc_error("Thumb-1 signed narrow loads are not yet supported");
+      /*
+       * Thumb-1 immediate transfers encode only non-negative offsets.
+       * Keep the displacement from SValue intact; silently dropping it
+       * would load from the wrong address for pointer arithmetic.
+       */
+      if (sign)
+        tcc_error("negative Thumb-1 load displacement is not yet supported");
       if (!thumb1_ldr_str_imm(&instruction, 1, (unsigned)intr(r),
-                              (unsigned)intr(value_reg), 0, width))
-        tcc_error("unsupported Thumb-1 load operands");
+                              (unsigned)intr(value_reg), (unsigned)fc, width))
+        tcc_error("unsupported Thumb-1 load operands or displacement");
       thumb1_o(instruction);
       return;
     }
@@ -835,9 +842,12 @@ void store(int r, SValue *sv)
         width = 2;
       else
         width = 4;
+      /* Preserve positive SValue displacements; reject unencodable ones. */
+      if (sign)
+        tcc_error("negative Thumb-1 store displacement is not yet supported");
       if (!thumb1_ldr_str_imm(&instruction, 0, (unsigned)intr(r),
-                              (unsigned)intr(value_reg), 0, width))
-        tcc_error("unsupported Thumb-1 store operands");
+                              (unsigned)intr(value_reg), (unsigned)fc, width))
+        tcc_error("unsupported Thumb-1 store operands or displacement");
       thumb1_o(instruction);
       return;
     }
